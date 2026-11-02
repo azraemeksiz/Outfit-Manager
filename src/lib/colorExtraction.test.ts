@@ -226,6 +226,51 @@ describe('extractPalette: a single-colour garment gets exactly one colour', () =
   });
 });
 
+describe('extractPalette: print with two close tones (leopard) vs. shadows', () => {
+  // Cut-out photo, like the ones Cloudinary returns. Spots sit in a jittered grid.
+  const LW = 240;
+  const LH = 300;
+  const TAN: [number, number, number] = [193, 147, 94];
+  const BROWN: [number, number, number] = [135, 92, 56];
+  const garment = (x: number, y: number) => x > 20 && x < LW - 20 && y > 20 && y < LH - 20;
+
+  const leopard = (cell: number, radius: number) => (x: number, y: number): Px => {
+    if (!garment(x, y)) return [255, 255, 255, 0];
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    const mx = (cx + 0.5) * cell + noise(cx, cy, cell * 0.2);
+    const my = (cy + 0.5) * cell + noise(cy, cx, cell * 0.2);
+    const r = radius * (0.8 + 0.4 * Math.abs(noise(cx + 3, cy + 5, 1)));
+    const spot = Math.hypot(x - mx, y - my) < r;
+    const base = spot ? BROWN : TAN;
+    return [base[0] + noise(x, y, 8), base[1] + noise(y, x, 8), base[2] + noise(x + y, y, 8), 255];
+  };
+
+  it('keeps both brown tones of a leopard print (tan base + mid-brown spots)', () => {
+    const r = extractPalette(image(LW, LH, leopard(22, 6.5)), LW, LH);
+    expect(r.palette).toHaveLength(2);
+    expect(r.palette.some((p) => near(p.hex, TAN, 14))).toBe(true);
+    expect(r.palette.some((p) => near(p.hex, BROWN, 14))).toBe(true);
+  });
+
+  it('keeps both tones when the spots cover only about 12% of the piece', () => {
+    const r = extractPalette(image(LW, LH, leopard(26, 4.8)), LW, LH);
+    expect(r.palette).toHaveLength(2);
+  });
+
+  it('a plain brown piece with folds, shadows and noise is still one colour', () => {
+    const data = image(LW, LH, (x, y) => {
+      if (!garment(x, y)) return [255, 255, 255, 0];
+      // soft folds: wide lighter/darker bands, plus a shadow towards the bottom
+      const fold = Math.sin(x / 17) * 14 + Math.sin((x + y) / 29) * 10 - (y - 20) * 0.08;
+      return [BROWN[0] + fold + noise(x, y, 8), BROWN[1] + fold + noise(y, x, 8), BROWN[2] + fold + noise(x + y, y, 8), 255];
+    });
+    const r = extractPalette(data, LW, LH);
+    expect(r.palette).toHaveLength(1);
+    expect(r.suggestPatterned).toBe(false);
+  });
+});
+
 describe('extractPalette: robustness', () => {
   it('is deterministic', () => {
     const data = image(W, H, (x, y) => (inGarment(x, y) ? [RED[0] + noise(x, y, 20), RED[1], RED[2], 255] : [255, 255, 255, 255]));
