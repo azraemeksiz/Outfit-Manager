@@ -12,6 +12,7 @@
   let category = 'top';
   // The colours of the piece (1-4). All of them count in the colour theory.
   let palette: string[] = ['#3b82f6'];
+  let photoUrl: string | null = null;
   let seasons: string[] = [];
   let occasions: string[] = [];
   let is_patterned = false;
@@ -50,6 +51,7 @@
       category = data.category;
       is_patterned = data.is_patterned || false;
       palette = paletteForItem(data.selected_color, data.colors);
+      photoUrl = data.photo_url ?? null;
       seasons = data.seasons || [];
       occasions = data.occasions || [];
       fit = data.fit ?? null;
@@ -184,7 +186,7 @@
 
         <div class="space-y-2">
           <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Color</label>
-          <ColorPalette bind:colors={palette} />
+          <ColorPalette bind:colors={palette} image={photoUrl} />
         </div>
 
         {#if message}
