@@ -70,6 +70,11 @@
         🔁 Worn recently
       </span>
     {/if}
+    {#if suggestion.scoreBreakdown.offStyle}
+      <span class="text-[11px] font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
+        ⚠ Off-style: too much print or colour for this style
+      </span>
+    {/if}
     {#if suggestion.scoreBreakdown.colorHarmony}
       <span class="text-[11px] font-bold bg-yellow-50 text-yellow-600 px-2.5 py-1 rounded-full">
         🎨 {harmonyLabels[suggestion.scoreBreakdown.colorHarmony]}

@@ -1,4 +1,4 @@
-import type { HarmonyType, ToneType } from './colorHarmony';
+import type { PaletteProfile } from './colorStyle';
 import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
 import type { SilhouetteType } from './silhouette';
 
@@ -7,8 +7,7 @@ import type { SilhouetteType } from './silhouette';
  * (soft preference). Adding a style = adding one row to STYLES.
  *
  * Four aspects differ per style:
- * - colorScores: how much each colour harmony type is liked,
- * - toneScores: soft (pastel/muted) vs vivid colours,
+ * - palette: how neutral the outfit should be, how vivid colour may be, how much clash is forgiven,
  * - pattern: how much print is liked (see PatternProfile),
  * - silhouetteScores: how much each silhouette (from the fit tags) is liked.
  *
@@ -34,8 +33,7 @@ export interface StyleProfile {
   id: StyleId;
   label: string;
   emoji: string;
-  colorScores: Record<HarmonyType, number>;
-  toneScores: Record<ToneType, number>;
+  palette: PaletteProfile;
   pattern: PatternProfile;
   silhouetteScores: Record<SilhouetteType, number>;
 }
@@ -45,8 +43,7 @@ export const STYLES: StyleProfile[] = [
     id: 'minimal',
     label: 'Minimal',
     emoji: '🤍',
-    colorScores: { neutral: 1.0, accent: 0.9, monochrome: 0.95, analogous: 0.65, complementary: 0.5, mixed: 0.35, clash: 0.2 },
-    toneScores: { none: 1.0, soft: 0.8, vivid: 0.45, mixed: 0.35 },
+    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0 },
     pattern: { plain: 1.0, free: 0.5, half: 1.0 },
     silhouetteScores: { regular: 1.0, fitted: 0.85, relaxed: 0.8, contrast: 0.65, oversized: 0.6 }
   },
@@ -54,8 +51,7 @@ export const STYLES: StyleProfile[] = [
     id: 'streetwear',
     label: 'Streetwear',
     emoji: '🧢',
-    colorScores: { neutral: 0.8, accent: 0.9, monochrome: 0.8, analogous: 0.75, complementary: 0.85, mixed: 0.65, clash: 0.45 },
-    toneScores: { none: 0.7, soft: 0.45, vivid: 0.95, mixed: 0.6 },
+    palette: { neutralMin: 0.5, neutralMax: 1, vivid: 1, clash: 0.25 },
     pattern: { plain: 0.8, free: 1.5, half: 1.5 },
     silhouetteScores: { oversized: 1.0, relaxed: 0.95, contrast: 0.8, regular: 0.8, fitted: 0.4 }
   },
@@ -63,8 +59,7 @@ export const STYLES: StyleProfile[] = [
     id: 'girl-casual',
     label: 'Girl casual',
     emoji: '🎀',
-    colorScores: { neutral: 0.75, accent: 0.9, monochrome: 0.9, analogous: 0.9, complementary: 0.7, mixed: 0.6, clash: 0.35 },
-    toneScores: { none: 0.6, soft: 1.0, vivid: 0.5, mixed: 0.55 },
+    palette: { neutralMin: 0.4, neutralMax: 1, vivid: 0.6, clash: 0.1 },
     pattern: { plain: 0.8, free: 1.0, half: 1.25 },
     silhouetteScores: { fitted: 0.9, regular: 0.85, contrast: 0.85, relaxed: 0.65, oversized: 0.55 }
   },
@@ -72,9 +67,7 @@ export const STYLES: StyleProfile[] = [
     id: 'sporty',
     label: 'Sporty',
     emoji: '👟',
-    // Neutrals (black/white/grey) are a core part of sportswear, so they score well too.
-    colorScores: { neutral: 0.85, accent: 0.9, monochrome: 0.8, analogous: 0.75, complementary: 0.95, mixed: 0.7, clash: 0.45 },
-    toneScores: { none: 0.8, soft: 0.45, vivid: 1.0, mixed: 0.7 },
+    palette: { neutralMin: 0.55, neutralMax: 1, vivid: 0.75, clash: 0.15 },
     pattern: { plain: 1.0, free: 0.5, half: 1.25 },
     silhouetteScores: { regular: 0.9, fitted: 0.85, relaxed: 0.85, oversized: 0.6, contrast: 0.6 }
   },
@@ -82,9 +75,7 @@ export const STYLES: StyleProfile[] = [
     id: 'maximalist',
     label: 'Maximalist',
     emoji: '🌈',
-    // Unrelated, even absurd colour combinations score highest; all-neutral is the least liked.
-    colorScores: { neutral: 0.45, accent: 0.6, monochrome: 0.55, analogous: 0.75, complementary: 0.9, mixed: 0.95, clash: 1.0 },
-    toneScores: { none: 0.4, soft: 0.7, vivid: 0.9, mixed: 1.0 },
+    palette: { neutralMin: 0, neutralMax: 0.5, vivid: 1, clash: 0.85 },
     pattern: { plain: 0.4, free: 2.5, half: 2.5 },
     // Nearly flat: every silhouette is fine, looser pieces are only slightly ahead.
     silhouetteScores: { oversized: 0.95, contrast: 0.95, relaxed: 0.9, regular: 0.85, fitted: 0.8 }
@@ -95,14 +86,9 @@ export function getStyle(id: StyleId | null | undefined): StyleProfile | null {
   return STYLES.find((s) => s.id === id) ?? null;
 }
 
-/** Score table to pass to scoreOutfitColor; empty (= neutral default table) when no style is selected. */
-export function colorScoresForStyle(id: StyleId | null | undefined): Partial<Record<HarmonyType, number>> {
-  return getStyle(id)?.colorScores ?? {};
-}
-
-/** Tone table for scoreOutfitColor; undefined when no style is selected (tone is then ignored). */
-export function toneScoresForStyle(id: StyleId | null | undefined): Record<ToneType, number> | undefined {
-  return getStyle(id)?.toneScores;
+/** Palette of a style for the colour score; null (universal rules only) when no style is selected. */
+export function paletteForStyle(id: StyleId | null | undefined): PaletteProfile | null {
+  return getStyle(id)?.palette ?? null;
 }
 
 export type OccasionFit = 'good' | 'ok' | 'poor';

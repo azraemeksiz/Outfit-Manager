@@ -1,7 +1,7 @@
-import { scoreOutfitColor } from './colorHarmony';
+import { scoreOutfitColorForPalette } from './colorStyle';
 import { classifySilhouette } from './silhouette';
 import { patternLoad } from './patternLoad';
-import { colorScoresForStyle, patternScoreForStyle, silhouetteScoreForStyle, toneScoresForStyle } from './styles';
+import { paletteForStyle, patternScoreForStyle, silhouetteScoreForStyle } from './styles';
 import type { StyleId } from './styles';
 import type {
   CalendarEntry,
@@ -279,6 +279,11 @@ export function scoreHistoryNorm(item: Item, ctx: RecommenderContext): number {
   return 1.0;
 }
 
+/** A pattern or colour score at or below this is a clear miss of the style's main rule. */
+export const STYLE_MISS = 0.5;
+/** Highest total of an outfit that clearly misses its style (below the "Good" label). */
+export const OFF_STYLE_CAP = 69;
+
 export function computeScore(
   ctx: RecommenderContext,
   top: Item | null,
@@ -294,7 +299,7 @@ export function computeScore(
     ? allItems.reduce((s, item) => s + scoreWeatherNorm(item, ctx), 0) / allItems.length
     : 0.5;
 
-  const colorResult = scoreOutfitColor(allItems, colorScoresForStyle(ctx.style), toneScoresForStyle(ctx.style));
+  const colorResult = scoreOutfitColorForPalette(allItems, paletteForStyle(ctx.style));
   const c = colorResult.score;
 
   // A selected style decides the pattern tolerance; without one the old rule applies.
@@ -327,8 +332,13 @@ export function computeScore(
   const history = Math.round(h * max.history);
   // An explicit occasion tag on the main pieces is rewarded; untagged pieces are neutral, never banned.
   const occasion = Math.round((ctx.occasion ? scoreOccasionNorm(coreItems, ctx.occasion) : 0) * max.occasion);
+  // With a style: a pattern or colour score at or below one half is a clear miss of its main rule.
+  // Such an outfit can still be suggested, but it cannot read "Good": the total is capped.
+  const offStyle = !!ctx.style && (p <= STYLE_MISS || c <= STYLE_MISS);
+  const rawTotal = weather + color + pattern + silhouette + history + occasion;
   return {
-    total: weather + color + pattern + silhouette + history + occasion,
+    total: offStyle ? Math.min(rawTotal, OFF_STYLE_CAP) : rawTotal,
+    offStyle,
     weather,
     color,
     pattern,
@@ -437,7 +447,7 @@ function pickBest(list: Item[], score: (item: Item) => number): Item | null {
 }
 
 const colorOf = (items: Item[], ctx: RecommenderContext) =>
-  scoreOutfitColor(items, colorScoresForStyle(ctx.style), toneScoresForStyle(ctx.style)).score;
+  scoreOutfitColorForPalette(items, paletteForStyle(ctx.style)).score;
 
 /** Picks the piece that fits the already chosen pieces best: colour harmony first, weather as a weighted extra. */
 function pickComplement(candidates: Item[], base: Item[], ctx: RecommenderContext, weatherWeight: number): Item | null {

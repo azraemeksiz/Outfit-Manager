@@ -93,11 +93,12 @@ function classifyColorUncached(hex: string): ParsedColor | null {
 
   const achromatic = s < 12 || l < 12 || l > 93;
   const navy = between(h, 200, 260) && l < 28;
-  const beige = between(h, 20, 55) && s <= 50 && l >= 65;
+  const beige = between(h, 20, 55) && s <= 50 && l >= 50; // beige, camel
   const brown = between(h, 10, 45) && l < 35 && s <= 70;
   const denim = between(h, 195, 230) && between(s, 25, 65) && between(l, 30, 60);
+  const olive = between(h, 45, 100) && s <= 45 && between(l, 20, 60); // olive, khaki, army green
 
-  return { h, s, l, kind: achromatic || navy || beige || brown || denim ? 'neutral' : 'chromatic' };
+  return { h, s, l, kind: achromatic || navy || beige || brown || denim || olive ? 'neutral' : 'chromatic' };
 }
 
 const circDist = (a: number, b: number) => {
@@ -163,7 +164,7 @@ export type ToneType = 'none' | 'soft' | 'vivid' | 'mixed';
 export const TONE_WEIGHT = 0.35;
 
 /** A chromatic colour is soft when it is light (pastel) or low in saturation (muted). */
-function isSoft(c: ParsedColor): boolean {
+export function isSoftColor(c: ParsedColor): boolean {
   return c.l >= 72 || c.s < 40;
 }
 
@@ -172,7 +173,7 @@ export function classifyTone(hexes: string[]): ToneType {
     .map(classifyColor)
     .filter((c): c is ParsedColor => c !== null && c.kind === 'chromatic');
   if (!chromatic.length) return 'none';
-  const soft = chromatic.filter(isSoft).length;
+  const soft = chromatic.filter(isSoftColor).length;
   if (soft === chromatic.length) return 'soft';
   if (soft === 0) return 'vivid';
   return 'mixed';

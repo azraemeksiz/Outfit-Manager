@@ -47,6 +47,8 @@ S3. Colour: two layers + near-neutrals
  - Universal family rule + style neutral-share/accent-vividness (knobs 1-2). Drop the 7-type x 4-tone tables.
  - Accept: the three screenshot outfits no longer score "Good" in Minimal; a neutral outfit with one accent scores highest in Minimal; coloured pieces remain possible in Everyday.
 
+   DONE 2026-11-03 (branch stage-v3-s3-colour). Colour score = 0.30 universal harmony (default table, a style forgives part of it via `clash`) + 0.45 neutral-share fit (`neutralMin`/`neutralMax`) + 0.25 vividness (`vivid`). Palettes: minimal 0.8-1 neutral / vivid 0.35 / clash 0; girl-casual 0.4-1 / 0.6 / 0.1; streetwear 0.5-1 / 1 / 0.25; sporty 0.55-1 / 0.75 / 0.15; maximalist 0-0.5 / 1 / 0.85. Olive/khaki/army green and camel count as neutral. ADDED (not in the first plan): an outfit whose pattern or colour score is at or below one half (a clear miss of the style's main rule) is flagged "off-style" and its total capped at 69, so it cannot read "Good"; without this, three loud prints in Minimal still read 71-81 because the other criteria stay high. Measured on approximations of the three screenshot outfits (Minimal + Casual): before 72/79/76 "Good", after all <= 69; a calm outfit stays >= 80.
+
 S4. Side pieces and variety
  - Coat and shoes chosen with pattern-awareness and freshness; reuse penalty capped.
  - Ranking-only penalty (-10) for the same top+bottom pair worn in the last 7 days (the shown score is unchanged).

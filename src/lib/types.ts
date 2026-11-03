@@ -53,6 +53,8 @@ export interface ScoreBreakdown {
   occasion: number;
   history: number;
   combinationStatus: CombinationStatus;
+  /** True when a style is selected and the outfit clearly misses its pattern or colour rule (total capped below "Good"). */
+  offStyle: boolean;
   /** Harmony type of the outfit's colours (null when no piece has a colour). */
   colorHarmony: HarmonyType | null;
   /** Silhouette of top + bottom (or the dress); null when a fit tag is missing. */
