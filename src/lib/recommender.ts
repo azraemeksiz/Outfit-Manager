@@ -208,12 +208,6 @@ export function scorePatternNorm(item1: Item | null, item2: Item | null, ctx: Re
   return 0.65 + (1 - ctx.userProfile.patternAffinity) * 0.2;
 }
 
-export function scoreColorAffinityBonus(outfitItems: Item[], ctx: RecommenderContext): number {
-  if (!ctx.userProfile.colorAffinities.length) return 0;
-  const matches = outfitItems.filter((i) => i.selected_color && ctx.userProfile.colorAffinities.includes(i.selected_color)).length;
-  return Math.min(matches * 0.12, 0.3);
-}
-
 type PairStatus = 'recent_repeat' | 'co_occurrence';
 const historyIndexCache = new WeakMap<object, { now: number; length: number; map: Map<string, PairStatus> }>();
 
@@ -299,9 +293,8 @@ export function computeScore(
     ? allItems.reduce((s, item) => s + scoreWeatherNorm(item, ctx), 0) / allItems.length
     : 0.5;
 
-  const affinityBonus = scoreColorAffinityBonus(allItems, ctx);
   const colorResult = scoreOutfitColor(allItems, colorScoresForStyle(ctx.style), toneScoresForStyle(ctx.style));
-  const c = Math.min(1.0, colorResult.score + affinityBonus);
+  const c = colorResult.score;
 
   // A selected style decides the pattern tolerance; without one the old rule applies.
   const p = ctx.style
@@ -317,11 +310,8 @@ export function computeScore(
   let combinationStatus: CombinationStatus = 'none';
   if (!isDress && top && bottom) {
     combinationStatus = checkCombinationHistory(top.id, bottom.id, ctx);
-    if (combinationStatus === 'recent_repeat') {
-      h = 0.0;
-    } else if (combinationStatus === 'co_occurrence') {
-      h = Math.min(1.0, h + 0.3);
-    }
+    // The exact pair worn in the last 7 days is kept out; a pair worn longer ago gets no bonus.
+    if (combinationStatus === 'recent_repeat') h = 0.0;
   }
 
   // Silhouette only counts when a style is selected; then it takes points from colour, pattern and freshness.
@@ -351,17 +341,22 @@ export function computeScore(
   };
 }
 
-/** Points per criterion (sum 100). Without a style there is no silhouette criterion. */
-export const MAX_POINTS_NO_STYLE = { weather: 40, color: 30, pattern: 15, silhouette: 0, history: 15, occasion: 0 };
-export const MAX_POINTS_WITH_STYLE = { weather: 40, color: 25, pattern: 10, silhouette: 15, history: 10, occasion: 0 };
-/** Points an explicit occasion match is worth; they come out of the weather points, which a hard filter already guards. */
+/** Points an explicit occasion match is worth. */
 export const OCCASION_POINTS = 10;
 
+/**
+ * Points per criterion (sum 100). Weather is already a hard filter (pieces that do not fit are gone
+ * before scoring), so it only keeps a small share; most points go to what actually tells outfits apart.
+ * Without a style there is no silhouette criterion.
+ */
+export const MAX_POINTS_NO_STYLE = { weather: 25, color: 35, pattern: 15, silhouette: 0, history: 15, occasion: OCCASION_POINTS };
+export const MAX_POINTS_WITH_STYLE = { weather: 15, color: 30, pattern: 15, silhouette: 15, history: 15, occasion: OCCASION_POINTS };
+
+/** Without an occasion its points go to colour and pattern (what the look decides), not to the near-constant weather. */
 export function maxPointsFor(ctx: RecommenderContext) {
   const base = ctx.style ? MAX_POINTS_WITH_STYLE : MAX_POINTS_NO_STYLE;
-  return ctx.occasion
-    ? { ...base, weather: base.weather - OCCASION_POINTS, occasion: OCCASION_POINTS }
-    : { ...base };
+  if (ctx.occasion) return { ...base };
+  return { ...base, color: base.color + OCCASION_POINTS / 2, pattern: base.pattern + OCCASION_POINTS / 2, occasion: 0 };
 }
 
 /** 1 for a piece explicitly tagged with the occasion, 0.5 for an untagged piece (it fits anywhere); averaged over the main pieces. */
