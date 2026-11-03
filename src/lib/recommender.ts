@@ -1,5 +1,6 @@
 import { scoreOutfitColor } from './colorHarmony';
 import { classifySilhouette } from './silhouette';
+import { patternLoad } from './patternLoad';
 import { colorScoresForStyle, patternScoreForStyle, silhouetteScoreForStyle, toneScoresForStyle } from './styles';
 import type { StyleId } from './styles';
 import type {
@@ -298,7 +299,7 @@ export function computeScore(
 
   // A selected style decides the pattern tolerance; without one the old rule applies.
   const p = ctx.style
-    ? patternScoreForStyle(ctx.style, allItems.filter((i) => i.is_patterned).length)
+    ? patternScoreForStyle(ctx.style, patternLoad(allItems))
     : isDress
       ? 0.75
       : scorePatternNorm(top, bottom, ctx);
