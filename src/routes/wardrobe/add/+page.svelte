@@ -42,14 +42,41 @@
     }
   }
 
-async function handleFileSelect(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      photoFile = input.files[0];
-      photoPreview = URL.createObjectURL(photoFile);
-      colorDetected = false;
+  let uploadPromise: Promise<string> | null = null;
+  let uploadStatus: 'idle' | 'uploading' | 'done' | 'error' = 'idle';
+  // The cut-out Cloudinary returns: the colour picker reads from it, so the backdrop is not pickable.
+  let cutoutUrl: string | null = null;
+  // Bumped on every new photo, so a slow answer for an older photo is ignored.
+  let selectToken = 0;
 
+  // Phone photos are 3-5 MB; ~1000px WebP keeps the Cloudinary round trip short.
+  function compressImage(file: File): Promise<File> {
+    return new Promise((resolve) => {
       const img = new Image();
+      img.onload = () => {
+        const maxDim = 1000;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(file); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+          if (!blob) { resolve(file); return; }
+          resolve(new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' }));
+        }, 'image/webp', 0.82);
+      };
+      img.onerror = () => resolve(file);
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // Reads the colours of an image. Resolves null when it cannot be read.
+  function detectColors(src: string, crossOrigin: boolean): Promise<ReturnType<typeof extractPalette> | null> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      if (crossOrigin) img.crossOrigin = 'anonymous';
       img.onload = () => {
         try {
           // Keep the photo's proportions (the old code squeezed it into a square).
@@ -61,22 +88,65 @@ async function handleFileSelect(event: Event) {
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
-          if (!ctx) return;
+          if (!ctx) { resolve(null); return; }
           ctx.drawImage(img, 0, 0, w, h);
-
-          const result = extractPalette(ctx.getImageData(0, 0, w, h).data, w, h);
-          if (result.palette.length > 0) {
-            palette = result.palette.map((p) => p.hex);
-            detectedColors = palette;
-            // Only ever switches ON: a user who set "Patterned" keeps it.
-            if (result.suggestPatterned) is_patterned = true;
-            colorDetected = true;
-          }
-        } catch (e) {
-          colorDetected = false;
+          resolve(extractPalette(ctx.getImageData(0, 0, w, h).data, w, h));
+        } catch {
+          resolve(null);
         }
       };
-      img.src = photoPreview;
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function handleFileSelect(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const original = input.files?.[0];
+    if (!original) return;
+
+    const token = ++selectToken;
+    photoPreview = URL.createObjectURL(original);
+    photoFile = null;
+    colorDetected = false;
+    uploadStatus = 'uploading';
+    uploadPromise = null;
+    cutoutUrl = null;
+    // The colours are only filled in if the user has not corrected them meanwhile.
+    const paletteAtSelect = JSON.stringify(palette);
+
+    const file = await compressImage(original);
+    if (token !== selectToken) return;
+    photoFile = file;
+
+    // Upload now, in the background: Cloudinary removes the background on upload, and the
+    // colours are read from that cut-out, so the plain backdrop never counts as a colour.
+    const upload = uploadToCloudinary(file);
+    uploadPromise = upload;
+    upload
+      .then(() => { if (token === selectToken) uploadStatus = 'done'; })
+      .catch(() => { if (token === selectToken) uploadStatus = 'error'; });
+
+    let result: ReturnType<typeof extractPalette> | null = null;
+    try {
+      const url = await upload;
+      if (token === selectToken) cutoutUrl = url;
+      result = await detectColors(url, true);
+    } catch {
+      // Upload failed: fall back to the local photo below.
+    }
+    if (token !== selectToken) return;
+    if (!result || result.palette.length === 0) {
+      result = await detectColors(photoPreview, false);
+      if (token !== selectToken) return;
+    }
+
+    if (result && result.palette.length > 0 && JSON.stringify(palette) === paletteAtSelect) {
+      palette = result.palette.map((p) => p.hex);
+      detectedColors = palette;
+      // Only ever switches ON: a user who set "Patterned" keeps it.
+      if (result.suggestPatterned) is_patterned = true;
+      colorDetected = true;
     }
   }
 
@@ -109,10 +179,16 @@ async function handleFileSelect(event: Event) {
 
     let photo_url: string | null = null;
 
-    if (photoFile) {
+    if (uploadPromise) {
       uploading = true;
       try {
-        photo_url = await uploadToCloudinary(photoFile);
+        try {
+          photo_url = await uploadPromise;
+        } catch {
+          // The background upload failed: try once more before giving up.
+          if (!photoFile) throw new Error('no photo');
+          photo_url = await uploadToCloudinary(photoFile);
+        }
       } catch {
         message = 'Error: Photo upload failed.';
         loading = false;
@@ -162,6 +238,13 @@ async function handleFileSelect(event: Event) {
           {#if photoPreview}
             <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-gray-50">
               <img src={photoPreview} alt="Preview" class="w-full h-full object-cover" />
+              {#if uploadStatus === 'uploading'}
+                <span class="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold px-3 py-1 rounded-full">Removing background…</span>
+              {:else if uploadStatus === 'done'}
+                <span class="absolute top-2 right-2 bg-green-500/90 text-white text-xs font-bold px-3 py-1 rounded-full">Ready ✓</span>
+              {:else if uploadStatus === 'error'}
+                <span class="absolute top-2 right-2 bg-red-500/90 text-white text-xs font-bold px-3 py-1 rounded-full">Upload failed</span>
+              {/if}
               <div class="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                 <span class="text-white font-bold text-sm">Change Photo</span>
               </div>
@@ -248,9 +331,11 @@ async function handleFileSelect(event: Event) {
           <label class="text-xs font-black uppercase tracking-widest text-gray-400">Color</label>
           {#if colorDetected}
             <span class="text-xs font-bold text-green-500">Auto-detected ✓</span>
+          {:else if uploadStatus === 'uploading'}
+            <span class="text-xs font-bold text-gray-400">Detecting…</span>
           {/if}
         </div>
-        <ColorPalette bind:colors={palette} />
+        <ColorPalette bind:colors={palette} image={cutoutUrl ?? photoPreview} />
         <p class="text-xs text-gray-400 ml-1">
           Tip: photograph the piece laid flat or hanging on a plain background that is not the same color.
         </p>

@@ -4,6 +4,8 @@
  * Pipeline: sample pixels -> drop the background (transparent cut-out, or a plain uniform one) ->
  * k-means in CIE Lab (perceptual space) -> merge clusters that are only shades of one another ->
  * drop tiny clusters (logos, stitching) -> shares.
+ * A shade is only a shade when the change is smooth (folds, shadow). When the picture has many sharp
+ * colour jumps (spots, prints), two tones of one hue are two colours: the shade rule is off.
  * Neutrals (black, white, grey, beige, navy) are real colours and are kept.
  */
 
@@ -38,10 +40,14 @@ const BACKGROUND_REMOVAL = 18; // ΔE from the background colour that is dropped
 const MIN_GARMENT_SHARE = 0.05; // below this the "background" was probably the garment itself
 const TRANSPARENT_SHARE = 0.05;
 const INIT_SEPARATION = 25; // ΔE between initial centroids
+const INIT_SEPARATION_PRINTED = 16; // printed piece: two close tones may start as two clusters (= MERGE_DISTANCE)
 const MERGE_DISTANCE = 16; // ΔE under which two clusters are one colour
 const SHADE_AB = 12; // same hue ...
 const SHADE_L = 30; // ... and only lighter/darker: a shade of the same colour
 const SOLID_SHARE = 0.8; // one colour covering this much of the garment = a single-colour piece
+const SOLID_SHARE_PRINTED = 0.92; // ... but on a printed piece small spots are not noise
+const EDGE_DELTA = 12; // ΔE between neighbouring samples that counts as a sharp jump
+const PRINT_EDGE_SHARE = 0.05; // share of neighbour pairs with a sharp jump above which the piece is printed
 const MIN_SHARE = 0.08; // in a multi-colour piece, smaller colours are logos/noise
 const PATTERNED_SECOND_SHARE = 0.2;
 
@@ -99,6 +105,9 @@ interface Sample {
   lab: Lab;
   fx: number;
   fy: number;
+  /** Position on the sampling grid, to find neighbours. */
+  gx: number;
+  gy: number;
 }
 
 interface Cluster {
@@ -125,7 +134,7 @@ function nearestIndex(lab: Lab, centroids: Lab[]): number {
 }
 
 /** Deterministic start: the most common (coarsely binned) colours that are far enough from each other. */
-function initialCentroids(pixels: Lab[], k: number): Lab[] {
+function initialCentroids(pixels: Lab[], k: number, separation: number): Lab[] {
   const bins = new Map<string, { sum: Lab; count: number }>();
   for (const p of pixels) {
     const key = `${Math.round(p[0] / 8)},${Math.round(p[1] / 8)},${Math.round(p[2] / 8)}`;
@@ -143,14 +152,14 @@ function initialCentroids(pixels: Lab[], k: number): Lab[] {
   const centroids: Lab[] = [];
   for (const [, bin] of ranked) {
     const lab: Lab = [bin.sum[0] / bin.count, bin.sum[1] / bin.count, bin.sum[2] / bin.count];
-    if (centroids.every((c) => deltaE(c, lab) > INIT_SEPARATION)) centroids.push(lab);
+    if (centroids.every((c) => deltaE(c, lab) > separation)) centroids.push(lab);
     if (centroids.length >= k) break;
   }
   return centroids;
 }
 
-function kMeans(pixels: Lab[], k: number): Cluster[] {
-  let centroids = initialCentroids(pixels, k);
+function kMeans(pixels: Lab[], k: number, separation: number): Cluster[] {
+  let centroids = initialCentroids(pixels, k, separation);
   let assignment = new Int32Array(pixels.length).fill(-1);
 
   for (let iter = 0; iter < 12; iter++) {
@@ -178,13 +187,48 @@ function kMeans(pixels: Lab[], k: number): Cluster[] {
   return centroids.map((lab, i) => ({ lab, count: counts[i] })).filter((c) => c.count > 0);
 }
 
-/** Two clusters are the same colour if they are close, or the same hue in a lighter/darker shade. */
-function shouldMerge(a: Lab, b: Lab): boolean {
+/**
+ * Share of neighbouring sample pairs whose colours jump sharply. Folds and shadows change
+ * gradually (almost no jumps); spots, stripes and prints change at every edge.
+ * Samples near the garment's outline are skipped: they average garment and background, so the
+ * outline itself would look like a sharp edge on every plain piece.
+ */
+function sharpEdgeShare(samples: Sample[], margin: number): number {
+  const byCell = new Map<string, Lab>();
+  for (const s of samples) byCell.set(`${s.gx},${s.gy}`, s.lab);
+  const interior = (s: Sample) => {
+    for (let dy = -margin; dy <= margin; dy++) {
+      for (let dx = -margin; dx <= margin; dx++) {
+        if (!byCell.has(`${s.gx + dx},${s.gy + dy}`)) return false;
+      }
+    }
+    return true;
+  };
+  let pairs = 0;
+  let sharp = 0;
+  for (const s of samples) {
+    if (!interior(s)) continue;
+    for (const key of [`${s.gx + 1},${s.gy}`, `${s.gx},${s.gy + 1}`]) {
+      const other = byCell.get(key);
+      if (!other) continue;
+      pairs++;
+      if (deltaE(s.lab, other) > EDGE_DELTA) sharp++;
+    }
+  }
+  return pairs ? sharp / pairs : 0;
+}
+
+/**
+ * Two clusters are the same colour if they are close, or (smooth pieces only) the same hue in a
+ * lighter/darker shade. On a printed piece the lighter and darker tone are different colours.
+ */
+function shouldMerge(a: Lab, b: Lab, printed: boolean): boolean {
   if (deltaE(a, b) < MERGE_DISTANCE) return true;
+  if (printed) return false;
   return Math.abs(a[1] - b[1]) < SHADE_AB && Math.abs(a[2] - b[2]) < SHADE_AB && Math.abs(a[0] - b[0]) < SHADE_L;
 }
 
-function mergeClusters(clusters: Cluster[]): Cluster[] {
+function mergeClusters(clusters: Cluster[], printed: boolean): Cluster[] {
   const list = clusters.map((c) => ({ lab: [...c.lab] as Lab, count: c.count }));
   for (;;) {
     let bi = -1;
@@ -192,7 +236,7 @@ function mergeClusters(clusters: Cluster[]): Cluster[] {
     let best = Infinity;
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
-        if (!shouldMerge(list[i].lab, list[j].lab)) continue;
+        if (!shouldMerge(list[i].lab, list[j].lab, printed)) continue;
         const d = deltaE(list[i].lab, list[j].lab);
         if (d < best) {
           best = d;
@@ -260,7 +304,7 @@ export function extractPalette(
         transparent++;
         continue;
       }
-      opaque.push({ lab: rgbToLab(r / n, g / n, b / n), fx: x / width, fy: y / height });
+      opaque.push({ lab: rgbToLab(r / n, g / n, b / n), fx: x / width, fy: y / height, gx: x / step, gy: y / step });
     }
   }
   if (!opaque.length) return empty;
@@ -292,13 +336,14 @@ export function extractPalette(
 
   // 3. cluster, merge shades, drop tiny clusters
   const pixels = garment.map((s) => s.lab);
-  const merged = mergeClusters(kMeans(pixels, Math.min(k, pixels.length)));
+  const printed = sharpEdgeShare(garment, Math.ceil(block / step)) >= PRINT_EDGE_SHARE;
+  const merged = mergeClusters(kMeans(pixels, Math.min(k, pixels.length), printed ? INIT_SEPARATION_PRINTED : INIT_SEPARATION), printed);
   const total = merged.reduce((s, c) => s + c.count, 0);
   const ranked = [...merged].sort((a, b) => b.count - a.count || (labToHex(a.lab) < labToHex(b.lab) ? -1 : 1));
 
   // A piece is single-colour when one colour covers most of it: shadows, texture, a small logo
   // or a hanger must not turn it into a multi-colour piece. Only then do the other colours count.
-  const isSolid = ranked[0].count / total >= SOLID_SHARE;
+  const isSolid = ranked[0].count / total >= (printed ? SOLID_SHARE_PRINTED : SOLID_SHARE);
   const kept = isSolid ? [ranked[0]] : ranked.filter((c) => c.count / total >= MIN_SHARE).slice(0, maxColors);
   const keptTotal = kept.reduce((s, c) => s + c.count, 0);
   const palette = kept.map((c) => ({ hex: labToHex(c.lab), share: c.count / keptTotal }));
