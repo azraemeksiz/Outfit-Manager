@@ -4,6 +4,7 @@
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
+  import { tagError } from '$lib/tags';
 
   const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
   const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -167,6 +168,12 @@
   }
 
   async function handleAddItem() {
+    // Season and occasion are required: an untagged piece would pass every weather and occasion filter.
+    const tagProblem = tagError({ seasons, occasions });
+    if (tagProblem) {
+      message = `Error: ${tagProblem}`;
+      return;
+    }
     loading = true;
     message = '';
 
@@ -297,7 +304,7 @@
       {/if}
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season</label>
+        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
         <div class="grid grid-cols-2 gap-2">
           {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
             <button
@@ -312,7 +319,7 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion</label>
+        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
         <div class="grid grid-cols-3 gap-2">
           {#each ['Formal', 'Casual', 'Sport', 'Party', 'Indoor'] as o}
             <button

@@ -5,6 +5,7 @@
   import { page } from '$app/stores';
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { paletteForItem, paletteToSave } from '$lib/palette';
+  import { tagError } from '$lib/tags';
 
   const id = $page.params.id;
 
@@ -61,6 +62,12 @@
   });
 
   async function handleUpdate() {
+    // Season and occasion are required: an untagged piece would pass every weather and occasion filter.
+    const tagProblem = tagError({ seasons, occasions });
+    if (tagProblem) {
+      message = `Error: ${tagProblem}`;
+      return;
+    }
     saving = true;
     message = '';
 
@@ -144,7 +151,7 @@
         {/if}
 
         <div class="space-y-2">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season</label>
+          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
           <div class="grid grid-cols-2 gap-2">
             {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
               <button
@@ -159,7 +166,7 @@
         </div>
 
         <div class="space-y-2">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion</label>
+          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
           <div class="grid grid-cols-3 gap-2">
             {#each ['Formal', 'Casual', 'Sport', 'Party', 'Indoor'] as o}
               <button
