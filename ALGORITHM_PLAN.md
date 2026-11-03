@@ -54,6 +54,8 @@ S4. Side pieces and variety
  - Ranking-only penalty (-10) for the same top+bottom pair worn in the last 7 days (the shown score is unchanged).
  - Accept: 14-day simulation on a typical closet: fewer consecutive repeats of coat/shoes; never a worse outfit shown just for variety.
 
+   DONE 2026-11-03 (branch stage-v3-s4-side-pieces). Coat/shoes are picked by `sideValue` = whole-outfit colour + 0.5 x weather + 0.5 x pattern score of the whole outfit (style only) + 0.2 x freshness of the piece (small on purpose: it breaks ties, never beats a clearly better colour match); in-list reuse penalty stays 0.12 per use but stops growing after 2 uses. The extra ranking-only -10 for the same top+bottom pair worn in the last 7 days was NOT added: that pair already gets 0 freshness (and worn pieces score 0-0.2), and the 14-day simulation shows tops and bottoms already rotate. Measured (14 days, typical closet, always wearing the top suggestion): consecutive-day repeats coat 13 -> 4, shoes 13 -> 0, tops 1, bottoms 0; distinct pieces 10 -> 13; lowest daily score 81. Tied scores are now common at the top (hundreds of outfits score 95), so the pruning test compares list quality, not outfit identities.
+
 S5. Occasions
  - Add Work and Out to the add/edit/suggest forms; "Any" coherence rule.
  - Accept: Any never mixes Sport- and Formal-tagged pieces.

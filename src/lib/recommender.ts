@@ -449,13 +449,35 @@ function pickBest(list: Item[], score: (item: Item) => number): Item | null {
 const colorOf = (items: Item[], ctx: RecommenderContext) =>
   scoreOutfitColorForPalette(items, paletteForStyle(ctx.style)).score;
 
-/** Picks the piece that fits the already chosen pieces best: colour harmony first, weather as a weighted extra. */
+/** Weights of the extra terms when a coat or shoes are picked; the colour of the whole outfit counts 1. */
+export const SIDE_PATTERN_WEIGHT = 0.5;
+/** Small on purpose: freshness breaks ties between equally good pieces, it never beats a clearly better colour match. */
+export const SIDE_FRESHNESS_WEIGHT = 0.2;
+
+/**
+ * How well a coat or shoes fit the pieces already chosen: colour harmony first, then the print load of the
+ * whole outfit (with a style), the weather, and how long the piece has been resting.
+ */
+function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weatherWeight: number): number {
+  const outfit = [...base, candidate];
+  const pattern = ctx.style ? patternScoreForStyle(ctx.style, patternLoad(outfit)) : 0;
+  return (
+    colorOf(outfit, ctx) +
+    weatherWeight * scoreWeatherNorm(candidate, ctx) +
+    SIDE_PATTERN_WEIGHT * pattern +
+    SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx)
+  );
+}
+
+/** Picks the piece that fits the already chosen pieces best (see sideValue). */
 function pickComplement(candidates: Item[], base: Item[], ctx: RecommenderContext, weatherWeight: number): Item | null {
-  return pickBest(candidates, (c) => colorOf([...base, c], ctx) + weatherWeight * scoreWeatherNorm(c, ctx));
+  return pickBest(candidates, (c) => sideValue(c, base, ctx, weatherWeight));
 }
 
 /** Score taken off a side piece (outerwear, shoes) for every earlier suggestion that already wears it. */
 export const SIDE_REPEAT_PENALTY = 0.12;
+/** The penalty stops growing after this many uses, so a thin wardrobe is not pushed into bad matches. */
+export const SIDE_REPEAT_CAP = 2;
 
 const SIDE_WEATHER_WEIGHT = { outerwear: 0.5, shoes: 0.5 } as const;
 
@@ -489,9 +511,8 @@ function rotateSidePieces(
       chosen[cat] = pickBest(
         pools[cat],
         (c) =>
-          colorOf([...base, c], ctx) +
-          SIDE_WEATHER_WEIGHT[cat] * scoreWeatherNorm(c, ctx) -
-          SIDE_REPEAT_PENALTY * (uses[cat].get(c.id) ?? 0)
+          sideValue(c, base, ctx, SIDE_WEATHER_WEIGHT[cat]) -
+          SIDE_REPEAT_PENALTY * Math.min(uses[cat].get(c.id) ?? 0, SIDE_REPEAT_CAP)
       );
       const final = chosen[cat];
       if (final) uses[cat].set(final.id, (uses[cat].get(final.id) ?? 0) + 1);
