@@ -31,30 +31,28 @@ describe('style tables', () => {
     for (const style of STYLES) for (const type of HARMONY_TYPES) expect(style.colorScores[type]).toBeGreaterThan(0);
   });
 
-  it('gives every style a tone table and a pattern table, all values in 0..1 and above 0', () => {
+  it('gives every style a tone table and a pattern profile, all values in 0..1 and above 0', () => {
     for (const style of STYLES) {
       for (const v of Object.values(style.toneScores)) {
         expect(v, style.id).toBeGreaterThan(0);
         expect(v, style.id).toBeLessThanOrEqual(1);
       }
-      expect(style.patternScores).toHaveLength(3);
-      for (const v of style.patternScores) {
-        expect(v, style.id).toBeGreaterThan(0);
-        expect(v, style.id).toBeLessThanOrEqual(1);
-      }
+      const { plain, free, half } = style.pattern;
+      expect(plain, style.id).toBeGreaterThan(0);
+      expect(plain, style.id).toBeLessThanOrEqual(1);
+      expect(free, style.id).toBeGreaterThanOrEqual(0);
+      expect(half, style.id).toBeGreaterThan(0);
     }
   });
 
   it('pattern tolerance differs: minimal dislikes patterns, maximalist likes them', () => {
-    const minimal = getStyle('minimal')!;
-    const maximalist = getStyle('maximalist')!;
     expect(patternScoreForStyle('minimal', 0)).toBeGreaterThan(patternScoreForStyle('minimal', 2));
     expect(patternScoreForStyle('maximalist', 2)).toBeGreaterThan(patternScoreForStyle('maximalist', 0));
-    expect(minimal.patternScores[2]).toBeLessThan(maximalist.patternScores[2]);
+    expect(patternScoreForStyle('minimal', 2)).toBeLessThan(patternScoreForStyle('maximalist', 2));
   });
 
-  it('counts of 3 or more patterned pieces use the same score as 2', () => {
-    expect(patternScoreForStyle('sporty', 5)).toBe(patternScoreForStyle('sporty', 2));
+  it('the more print, the lower the score for a calm style (no longer capped at 2 pieces)', () => {
+    expect(patternScoreForStyle('sporty', 5)).toBeLessThan(patternScoreForStyle('sporty', 2));
   });
 
   it('tone preference differs: girl casual likes soft, sporty and streetwear like vivid', () => {
@@ -109,15 +107,15 @@ describe('style tables', () => {
     expect(s.toneScores.vivid).toBeGreaterThan(s.toneScores.none);
   });
 
-  it('no style scores any silhouette, tone or pattern value below 0.1 or any colour type below 0.1', () => {
+  it('no style scores any silhouette, tone or colour type below 0.1, and a pattern score is never 0', () => {
     for (const style of STYLES) {
       const all = [
         ...Object.values(style.colorScores),
         ...Object.values(style.toneScores),
-        ...style.patternScores,
         ...Object.values(style.silhouetteScores)
       ];
       expect(Math.min(...all), style.id).toBeGreaterThanOrEqual(0.1);
+      for (const load of [0, 1, 2, 4, 8]) expect(patternScoreForStyle(style.id, load), `${style.id} ${load}`).toBeGreaterThan(0);
     }
   });
 
