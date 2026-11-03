@@ -12,7 +12,7 @@ const clash = [piece('#d62828'), piece('#28d628'), piece('#2828d6')];
 
 describe('style tables', () => {
   it('defines the five styles with unique ids', () => {
-    expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'streetwear', 'girl-casual', 'sporty', 'maximalist']);
+    expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'streetwear', 'everyday', 'sporty', 'maximalist']);
   });
 
   it('gives every style a pattern profile, all values sensible', () => {
@@ -66,9 +66,11 @@ describe('style tables', () => {
     }
   });
 
-  it('silhouette preference differs: streetwear likes oversized, girl casual likes fitted, minimal likes regular', () => {
+  it('silhouette preference differs: streetwear likes oversized, Everyday and minimal like regular', () => {
     expect(getStyle('streetwear')!.silhouetteScores.oversized).toBeGreaterThan(getStyle('streetwear')!.silhouetteScores.fitted);
-    expect(getStyle('girl-casual')!.silhouetteScores.fitted).toBeGreaterThan(getStyle('girl-casual')!.silhouetteScores.oversized);
+    const e = getStyle('everyday')!.silhouetteScores;
+    expect(e.regular).toBeGreaterThanOrEqual(Math.max(...Object.values(e)));
+    expect(e.regular).toBeGreaterThan(e.oversized);
     const m = getStyle('minimal')!.silhouetteScores;
     expect(m.regular).toBeGreaterThanOrEqual(Math.max(...Object.values(m)));
   });

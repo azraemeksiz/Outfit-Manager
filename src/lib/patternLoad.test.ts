@@ -62,7 +62,7 @@ describe('patternScoreForStyle by load', () => {
   const score = patternScoreForStyle;
 
   it('one patterned top with plain pieces stays fully acceptable where prints are normal', () => {
-    expect(score('girl-casual', 1)).toBeGreaterThanOrEqual(0.95);
+    expect(score('everyday', 1)).toBeGreaterThanOrEqual(0.95);
     expect(score('streetwear', 1)).toBeGreaterThanOrEqual(0.95);
     expect(score('minimal', 1)).toBeGreaterThanOrEqual(0.75);
     expect(score('sporty', 1)).toBeGreaterThanOrEqual(0.8);
@@ -70,14 +70,14 @@ describe('patternScoreForStyle by load', () => {
 
   it('a lot of print collapses it for the calm styles, however many pieces carry the flag', () => {
     expect(score('minimal', 3)).toBeLessThanOrEqual(0.2);
-    expect(score('girl-casual', 3)).toBeLessThanOrEqual(0.35);
+    expect(score('everyday', 3)).toBeLessThanOrEqual(0.35);
     expect(score('sporty', 3)).toBeLessThanOrEqual(0.25);
     expect(score('minimal', 4)).toBeLessThan(score('minimal', 3));
   });
 
   it('a plain outfit is the best for the calm styles', () => {
     expect(score('minimal', 0)).toBe(1);
-    expect(score('girl-casual', 0)).toBeGreaterThan(score('girl-casual', 3));
+    expect(score('everyday', 0)).toBeGreaterThan(score('everyday', 3));
   });
 
   it('maximalist wants prints: plain is low, a lot of print is fine', () => {
@@ -138,7 +138,7 @@ describe('pattern points of a whole outfit', () => {
 
   it('a patterned top with plain pieces keeps almost all of the pattern points', () => {
     const o = quiet();
-    const b = computeScore(ctx('girl-casual'), o.top, o.bottom, o.coat, o.shoes);
+    const b = computeScore(ctx('everyday'), o.top, o.bottom, o.coat, o.shoes);
     expect(b.pattern).toBeGreaterThanOrEqual(Math.floor(b.max.pattern * 0.9));
   });
 

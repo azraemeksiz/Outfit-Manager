@@ -519,9 +519,9 @@ describe('recommender scenarios', () => {
       const total = (p: { top: Item; bottom: Item }, style: RecommenderContext['style']) =>
         computeScore(ctxAt(20, { style }), p.top, p.bottom, null, null).total;
 
-      it('streetwear prefers loose over slim; girl casual prefers fitted over oversized', () => {
+      it('streetwear prefers loose over slim; Everyday prefers fitted over oversized', () => {
         expect(total(fitted('loose', 'loose'), 'streetwear')).toBeGreaterThan(total(fitted('slim', 'slim'), 'streetwear'));
-        expect(total(fitted('slim', 'slim'), 'girl-casual')).toBeGreaterThan(total(fitted('loose', 'loose'), 'girl-casual'));
+        expect(total(fitted('slim', 'slim'), 'everyday')).toBeGreaterThan(total(fitted('loose', 'loose'), 'everyday'));
       });
 
       it('fit is ignored when no style is selected', () => {

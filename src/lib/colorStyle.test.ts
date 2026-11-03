@@ -135,12 +135,12 @@ describe('scoreOutfitColorForPalette', () => {
   describe('Everyday: colour is welcome around a neutral base', () => {
     it('a red top with black jeans and white sneakers is fine', () => {
       const o = [piece('top', RED), piece('bottom', BLACK), piece('shoes', WHITE)];
-      expect(score('girl-casual', o)).toBeGreaterThanOrEqual(0.75);
+      expect(score('everyday', o)).toBeGreaterThanOrEqual(0.75);
     });
 
     it('is more forgiving of colour than Minimal', () => {
       const o = [piece('top', RED), piece('bottom', BEIGE), piece('shoes', MINT)];
-      expect(score('girl-casual', o)).toBeGreaterThan(score('minimal', o));
+      expect(score('everyday', o)).toBeGreaterThan(score('minimal', o));
     });
   });
 

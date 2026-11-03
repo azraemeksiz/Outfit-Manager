@@ -15,7 +15,7 @@ import type { SilhouetteType } from './silhouette';
  * they are to be validated with the user test, not treated as ground truth.
  */
 
-export type StyleId = 'minimal' | 'streetwear' | 'girl-casual' | 'sporty' | 'maximalist';
+export type StyleId = 'minimal' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist';
 
 /**
  * Pattern tolerance of a style, as a function of the outfit's pattern load (see patternLoad):
@@ -56,12 +56,15 @@ export const STYLES: StyleProfile[] = [
     silhouetteScores: { oversized: 1.0, relaxed: 0.95, contrast: 0.8, regular: 0.8, fitted: 0.4 }
   },
   {
-    id: 'girl-casual',
-    label: 'Girl casual',
-    emoji: '🎀',
-    palette: { neutralMin: 0.4, neutralMax: 1, vivid: 0.6, clash: 0.1 },
-    pattern: { plain: 0.8, free: 1.0, half: 1.25 },
-    silhouetteScores: { fitted: 0.9, regular: 0.85, contrast: 0.85, relaxed: 0.65, oversized: 0.55 }
+    // What most people wear day to day: jeans or chinos, a tee, a knit or a hoodie, sneakers. A neutral base
+    // with one or two colours, one patterned piece is fine, regular and relaxed cuts. A product label (no
+    // authoritative definition exists); the numbers are starting values to be checked with the user test.
+    id: 'everyday',
+    label: 'Everyday',
+    emoji: '☀️',
+    palette: { neutralMin: 0.55, neutralMax: 1, vivid: 0.7, clash: 0.1 },
+    pattern: { plain: 1.0, free: 1.0, half: 1.25 },
+    silhouetteScores: { regular: 1.0, relaxed: 0.9, fitted: 0.8, contrast: 0.8, oversized: 0.65 }
   },
   {
     id: 'sporty',
@@ -100,7 +103,7 @@ export type OccasionFit = 'good' | 'ok' | 'poor';
 const STYLE_OCCASION_FIT: Record<StyleId, Partial<Record<string, OccasionFit>>> = {
   minimal: { Casual: 'good', Sport: 'poor', Indoor: 'good', Party: 'ok', Formal: 'good' },
   streetwear: { Casual: 'good', Sport: 'good', Indoor: 'good', Party: 'ok', Formal: 'poor' },
-  'girl-casual': { Casual: 'good', Sport: 'ok', Indoor: 'good', Party: 'good', Formal: 'ok' },
+  everyday: { Casual: 'good', Sport: 'ok', Indoor: 'good', Party: 'ok', Formal: 'poor' },
   sporty: { Casual: 'good', Sport: 'good', Indoor: 'good', Party: 'poor', Formal: 'poor' },
   maximalist: { Casual: 'ok', Sport: 'poor', Indoor: 'good', Party: 'good', Formal: 'poor' }
 };

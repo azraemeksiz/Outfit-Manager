@@ -137,7 +137,7 @@ describe('Suggest page: weather', () => {
 describe('Suggest page: occasion and style', () => {
   it('offers every occasion and every style', async () => {
     await open();
-    for (const label of ['Any', 'Casual', 'Sport', 'Indoor', 'Party', 'Formal', 'Minimal', 'Streetwear', 'Girl casual', 'Sporty', 'Maximalist']) {
+    for (const label of ['Any', 'Casual', 'Sport', 'Indoor', 'Party', 'Formal', 'Minimal', 'Streetwear', 'Everyday', 'Sporty', 'Maximalist']) {
       expect(pageText(), label).toContain(label);
     }
   });
