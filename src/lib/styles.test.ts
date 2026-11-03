@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { STYLES, colorScoresForStyle, getStyle, patternScoreForStyle } from './styles';
-import { DEFAULT_HARMONY_SCORES, scoreOutfitColor } from './colorHarmony';
-import type { HarmonyType } from './colorHarmony';
+import { STYLES, getStyle, paletteForStyle, patternScoreForStyle } from './styles';
+import { DEFAULT_HARMONY_SCORES } from './colorHarmony';
+import { scoreOutfitColorForPalette } from './colorStyle';
 import type { Item } from './types';
-
-const HARMONY_TYPES = Object.keys(DEFAULT_HARMONY_SCORES) as HarmonyType[];
 
 const piece = (color: string): Item => ({ id: 1, name: 'x', category: 'top', selected_color: color });
 
@@ -17,26 +15,8 @@ describe('style tables', () => {
     expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'streetwear', 'girl-casual', 'sporty', 'maximalist']);
   });
 
-  it('gives every style a score in 0..1 for every harmony type', () => {
+  it('gives every style a pattern profile, all values sensible', () => {
     for (const style of STYLES) {
-      for (const type of HARMONY_TYPES) {
-        const v = style.colorScores[type];
-        expect(v, `${style.id}/${type}`).toBeGreaterThanOrEqual(0);
-        expect(v, `${style.id}/${type}`).toBeLessThanOrEqual(1);
-      }
-    }
-  });
-
-  it('no style bans anything: every harmony type keeps a score above 0', () => {
-    for (const style of STYLES) for (const type of HARMONY_TYPES) expect(style.colorScores[type]).toBeGreaterThan(0);
-  });
-
-  it('gives every style a tone table and a pattern profile, all values in 0..1 and above 0', () => {
-    for (const style of STYLES) {
-      for (const v of Object.values(style.toneScores)) {
-        expect(v, style.id).toBeGreaterThan(0);
-        expect(v, style.id).toBeLessThanOrEqual(1);
-      }
       const { plain, free, half } = style.pattern;
       expect(plain, style.id).toBeGreaterThan(0);
       expect(plain, style.id).toBeLessThanOrEqual(1);
@@ -55,10 +35,25 @@ describe('style tables', () => {
     expect(patternScoreForStyle('sporty', 5)).toBeLessThan(patternScoreForStyle('sporty', 2));
   });
 
-  it('tone preference differs: girl casual likes soft, sporty and streetwear like vivid', () => {
-    expect(getStyle('girl-casual')!.toneScores.soft).toBeGreaterThan(getStyle('girl-casual')!.toneScores.vivid);
-    expect(getStyle('sporty')!.toneScores.vivid).toBeGreaterThan(getStyle('sporty')!.toneScores.soft);
-    expect(getStyle('streetwear')!.toneScores.vivid).toBeGreaterThan(getStyle('streetwear')!.toneScores.soft);
+  it('vivid colour: streetwear and maximalist take it, minimal does not, sporty is in between', () => {
+    const vivid = (id: Parameters<typeof getStyle>[0]) => getStyle(id)!.palette.vivid;
+    expect(vivid('streetwear')).toBeGreaterThan(vivid('sporty'));
+    expect(vivid('sporty')).toBeGreaterThan(vivid('minimal'));
+    expect(vivid('maximalist')).toBeGreaterThan(vivid('minimal'));
+  });
+
+  it('neutral share: minimal wants the most neutral, maximalist the least (and caps it)', () => {
+    const minNeutral = Math.min(...STYLES.map((s) => s.palette.neutralMin));
+    const maxNeutral = Math.max(...STYLES.map((s) => s.palette.neutralMin));
+    expect(getStyle('maximalist')!.palette.neutralMin).toBe(minNeutral);
+    expect(getStyle('minimal')!.palette.neutralMin).toBe(maxNeutral);
+    expect(getStyle('maximalist')!.palette.neutralMax).toBeLessThan(1);
+  });
+
+  it('clash is forgiven most by maximalist and not at all by minimal', () => {
+    const clashOf = (id: Parameters<typeof getStyle>[0]) => getStyle(id)!.palette.clash;
+    expect(clashOf('maximalist')).toBe(Math.max(...STYLES.map((s) => s.palette.clash)));
+    expect(clashOf('minimal')).toBe(0);
   });
 
   it('gives every style a silhouette table, all five types, values in (0, 1]', () => {
@@ -85,13 +80,6 @@ describe('style tables', () => {
     expect(s.fitted).toBeLessThan(s.regular);
   });
 
-  it('maximalist: unrelated colours score highest, all-neutral lowest', () => {
-    const c = getStyle('maximalist')!.colorScores;
-    expect(c.clash).toBe(Math.max(...Object.values(c)));
-    expect(c.neutral).toBe(Math.min(...Object.values(c)));
-    expect(c.clash).toBeGreaterThan(c.complementary);
-  });
-
   it('maximalist: silhouettes are nearly equal, looser ones slightly ahead', () => {
     const s = getStyle('maximalist')!.silhouetteScores;
     const values = Object.values(s);
@@ -100,35 +88,29 @@ describe('style tables', () => {
     expect(s.relaxed).toBeGreaterThan(s.regular);
   });
 
-  it('sporty gives neutrals a real place: close to its best colour types', () => {
-    const s = getStyle('sporty')!;
-    expect(s.colorScores.neutral).toBeGreaterThanOrEqual(0.8);
-    expect(s.toneScores.none).toBeGreaterThanOrEqual(0.8);
-    expect(s.toneScores.vivid).toBeGreaterThan(s.toneScores.none);
+  it('sporty accepts a neutral base with a pop of colour', () => {
+    const p = getStyle('sporty')!.palette;
+    expect(p.neutralMin).toBeLessThanOrEqual(0.6);
+    expect(p.vivid).toBeGreaterThanOrEqual(0.6);
   });
 
-  it('no style scores any silhouette, tone or colour type below 0.1, and a pattern score is never 0', () => {
+  it('no style scores any silhouette below 0.1, and a pattern score is never 0', () => {
     for (const style of STYLES) {
-      const all = [
-        ...Object.values(style.colorScores),
-        ...Object.values(style.toneScores),
-        ...Object.values(style.silhouetteScores)
-      ];
-      expect(Math.min(...all), style.id).toBeGreaterThanOrEqual(0.1);
+      expect(Math.min(...Object.values(style.silhouetteScores)), style.id).toBeGreaterThanOrEqual(0.1);
       for (const load of [0, 1, 2, 4, 8]) expect(patternScoreForStyle(style.id, load), `${style.id} ${load}`).toBeGreaterThan(0);
     }
   });
 
-  it('returns no table (neutral default) when no style is selected', () => {
-    expect(colorScoresForStyle(null)).toEqual({});
-    expect(colorScoresForStyle(undefined)).toEqual({});
+  it('returns no palette (universal rules only) when no style is selected', () => {
+    expect(paletteForStyle(null)).toBeNull();
+    expect(paletteForStyle(undefined)).toBeNull();
     expect(getStyle(null)).toBeNull();
   });
 });
 
 describe('style-dependent colour scoring', () => {
-  const score = (items: Item[], style: Parameters<typeof colorScoresForStyle>[0]) =>
-    scoreOutfitColor(items, colorScoresForStyle(style)).score;
+  const score = (items: Item[], style: Parameters<typeof paletteForStyle>[0]) =>
+    scoreOutfitColorForPalette(items, paletteForStyle(style)).score;
 
   it('minimal prefers neutral over clashing by a wide margin', () => {
     expect(score(neutral, 'minimal') - score(clash, 'minimal')).toBeGreaterThan(0.6);
@@ -142,7 +124,7 @@ describe('style-dependent colour scoring', () => {
     expect(score(clash, 'maximalist')).toBeGreaterThan(score(clash, 'minimal'));
   });
 
-  it('without a style the default table is used', () => {
+  it('without a style only the universal harmony table is used', () => {
     expect(score(neutral, null)).toBe(DEFAULT_HARMONY_SCORES.neutral);
   });
 });

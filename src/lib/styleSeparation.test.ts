@@ -89,10 +89,10 @@ describe('styles produce clearly different suggestions', () => {
     expect(count(lists.minimal)).toBeLessThan(count(lists.maximalist));
   });
 
-  it('girl casual leans to soft colours and sporty to vivid ones', () => {
-    const soft = ['pink top', 'mint top'];
-    const count = (l: string[]) => l.filter((o) => soft.some((p) => o.includes(p))).length;
-    expect(count(lists['girl-casual'])).toBeGreaterThan(count(lists.sporty));
+  it('minimal avoids vivid tops more than streetwear', () => {
+    const vivid = ['red top', 'yellow top', 'floral top'];
+    const count = (l: string[]) => l.filter((o) => vivid.some((p) => o.includes(p))).length;
+    expect(count(lists.minimal)).toBeLessThan(count(lists.streetwear));
   });
 
   it('no style hides outfits: each style still returns 10 suggestions', () => {
