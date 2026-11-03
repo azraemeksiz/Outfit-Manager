@@ -2,11 +2,22 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { paletteForItem } from '$lib/palette';
+  import { isTagged, seasonLabel } from '$lib/tags';
+  import QuickTag from './QuickTag.svelte';
 
   let items: any[] = [];
   let loading = true;
   let deletingId: number | null = null;
   let activeFilter = 'All';
+
+  // Pieces without a season or an occasion pass every filter, so they are flagged and can be tagged here.
+  let tagging = false;
+  let skipped: number[] = [];
+  let saveError = '';
+  let savingTags = false;
+  $: untagged = items.filter((i) => !isTagged(i));
+  $: pending = untagged.filter((i) => !skipped.includes(i.id));
+  $: current = pending[0] ?? null;
 
   // Accessories are no longer added or suggested; old ones stay visible under "All".
   const filters = ['All', 'Top', 'Bottom', 'Dress', 'Outerwear', 'Shoes'];
@@ -48,6 +59,29 @@
     deletingId = null;
   }
 
+  async function saveTags(e: CustomEvent<{ seasons: string[]; occasions: string[] }>) {
+    if (!current) return;
+    const id = current.id;
+    const { seasons, occasions } = e.detail;
+    savingTags = true;
+    saveError = '';
+    const { error } = await supabase.from('items').update({ seasons, occasions }).eq('id', id);
+    if (error) saveError = error.message;
+    else items = items.map((i) => (i.id === id ? { ...i, seasons, occasions } : i));
+    savingTags = false;
+  }
+
+  function skipTag() {
+    if (current) skipped = [...skipped, current.id];
+    saveError = '';
+  }
+
+  function closeTagging() {
+    tagging = false;
+    skipped = [];
+    saveError = '';
+  }
+
   async function cycleStatus(item: any) {
     const currentIndex = statusCycle.indexOf(item.status || 'Clean');
     const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
@@ -84,6 +118,32 @@
         </button>
       {/each}
     </div>
+
+    {#if untagged.length > 0 && !tagging}
+      <div class="mb-5 bg-amber-50 border border-amber-100 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-black text-amber-700">{untagged.length} {untagged.length === 1 ? 'piece needs' : 'pieces need'} tags</p>
+          <p class="text-xs text-amber-600 mt-0.5">Season and occasion decide when a piece is suggested.</p>
+        </div>
+        <button on:click={() => (tagging = true)} class="shrink-0 px-3 py-2 rounded-xl bg-white text-amber-700 font-bold text-xs border border-amber-200">Tag them now</button>
+      </div>
+    {/if}
+
+    {#if tagging}
+      <div class="mb-5">
+        {#if current}
+          {#key current.id}
+            <QuickTag item={current} remaining={pending.length} error={saveError} saving={savingTags} on:save={saveTags} on:skip={skipTag} />
+          {/key}
+          <button on:click={closeTagging} class="mt-2 text-xs font-bold text-gray-400 underline">Close</button>
+        {:else}
+          <div class="bg-white rounded-[24px] p-5 border border-green-100 text-center">
+            <p class="font-black text-green-600">{untagged.length === 0 ? 'All tagged ✓' : `Nothing left right now · ${untagged.length} skipped`}</p>
+            <button on:click={closeTagging} class="mt-3 px-4 py-2 rounded-xl bg-gray-50 font-bold text-sm text-gray-500">Done</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     {#if loading}
       <div class="flex flex-col items-center justify-center h-64 space-y-4">
@@ -122,7 +182,7 @@
               {/if}
 
               <div class="absolute bottom-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-gray-600 uppercase">
-                {item.seasons?.[0] || 'All Season'}
+                {#if isTagged(item)}{seasonLabel(item.seasons[0])}{:else}Needs tags{/if}
               </div>
 
               <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all hover:scale-105 {statusColors[item.status || 'Clean']}">
