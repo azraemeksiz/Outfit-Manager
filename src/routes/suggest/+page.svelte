@@ -257,7 +257,6 @@
               {suggestion}
               index={i}
               {occasion}
-              {userProfile}
               saved={calendarSavedIndex === i}
               on:add={() => openCalendarModal(suggestion)}
             />

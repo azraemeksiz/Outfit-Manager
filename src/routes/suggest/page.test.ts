@@ -171,15 +171,16 @@ describe('Suggest page: generating', () => {
     }
   });
 
-  it('shows the real maximum of the weather points: 40 normally, 30 when an occasion takes 10', async () => {
+  it('shows the real maxima: weather 25 without a style, and the occasion chip (10) only when an occasion is chosen', async () => {
     await open();
     await press('GENERATE OUTFIT');
-    await waitForText(/Weather \d+\/40/);
+    await waitForText(/Weather \d+\/25/);
+    expect(pageText()).not.toMatch(/Casual \d+\/10/);
 
     await press('Casual');
     await press('GENERATE OUTFIT');
-    await waitForText(/Weather \d+\/30/);
-    expect(pageText()).toMatch(/Casual \d+\/10/);
+    await waitForText(/Casual \d+\/10/);
+    expect(pageText()).toMatch(/Weather \d+\/25/);
   });
 
   it('shows the fit chip only when a style is chosen', async () => {

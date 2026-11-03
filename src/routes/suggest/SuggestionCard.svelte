@@ -1,12 +1,12 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
-  import type { Suggestion, UserStyleProfile } from '$lib/types';
+  import type { Suggestion } from '$lib/types';
+  import { scoreBadgeColor, scoreLabel } from '$lib/scoreLabel';
 
   /** One suggested outfit: score, score breakdown chips, its pieces and the "Add to Calendar" button. */
   export let suggestion: Suggestion;
   export let index: number;
   export let occasion: string;
-  export let userProfile: UserStyleProfile;
   /** True once this outfit has been saved to the calendar. */
   export let saved = false;
 
@@ -29,20 +29,6 @@
     mixed: 'Mixed colors',
     clash: 'Bold clash'
   };
-
-  function scoreBadgeColor(score: number): string {
-    if (score >= 80) return 'bg-emerald-50 text-emerald-600';
-    if (score >= 60) return 'bg-blue-50 text-pink-500';
-    if (score >= 40) return 'bg-amber-50 text-amber-600';
-    return 'bg-gray-50 text-gray-500';
-  }
-
-  function scoreLabel(score: number): string {
-    if (score >= 80) return 'Excellent';
-    if (score >= 60) return 'Good';
-    if (score >= 40) return 'Fair';
-    return 'Low';
-  }
 </script>
 
 <div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50">
@@ -79,18 +65,9 @@
     <span class="text-[11px] font-bold bg-green-50 text-green-600 px-2.5 py-1 rounded-full">
       ⏱ Freshness {suggestion.scoreBreakdown.history}/{suggestion.scoreBreakdown.max.history}
     </span>
-    {#if suggestion.scoreBreakdown.combinationStatus === 'co_occurrence'}
-      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
-        ⭐ Proven pair
-      </span>
-    {:else if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}
+    {#if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}
       <span class="text-[11px] font-bold bg-red-50 text-red-400 px-2.5 py-1 rounded-full">
         🔁 Worn recently
-      </span>
-    {/if}
-    {#if userProfile.colorAffinities.some(c => suggestion.items.some((item) => item.selected_color === c))}
-      <span class="text-[11px] font-bold bg-indigo-50 text-indigo-500 px-2.5 py-1 rounded-full">
-        💙 Your palette
       </span>
     {/if}
     {#if suggestion.scoreBreakdown.colorHarmony}
