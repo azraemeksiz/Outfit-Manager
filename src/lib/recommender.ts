@@ -1,6 +1,7 @@
 import { scoreOutfitColorForPalette } from './colorStyle';
 import { classifySilhouette } from './silhouette';
 import { occasionClash, occasionLabel, occasionMatch } from './occasions';
+import { occasionLook } from './occasionLook';
 import { patternLoad } from './patternLoad';
 import { paletteForStyle, patternScoreForStyle, silhouetteScoreForStyle } from './styles';
 import type { StyleId } from './styles';
@@ -330,7 +331,12 @@ export function computeScore(
   const silhouette = Math.round(s * max.silhouette);
   const history = Math.round(h * max.history);
   // An explicit occasion tag on the main pieces is rewarded; untagged pieces are neutral, never banned.
-  const occasion = Math.round((ctx.occasion ? scoreOccasionNorm(coreItems, ctx.occasion) : 0) * max.occasion);
+  // Half of the occasion's points read the tags, half the outfit's look (Work calm, Going out one accent).
+  const occasionNorm = ctx.occasion
+    ? OCCASION_TAG_SHARE * scoreOccasionNorm(coreItems, ctx.occasion) +
+      (1 - OCCASION_TAG_SHARE) * occasionLook(allItems, ctx.occasion)
+    : 0;
+  const occasion = Math.round(occasionNorm * max.occasion);
   // With a style: a pattern or colour score at or below one half is a clear miss of its main rule.
   // Such an outfit can still be suggested, but it cannot read "Good": the total is capped.
   const offStyle = !!ctx.style && (p <= STYLE_MISS || c <= STYLE_MISS);
@@ -353,6 +359,8 @@ export function computeScore(
 
 /** Points an explicit occasion match is worth. */
 export const OCCASION_POINTS = 10;
+/** Share of the occasion points that read the tags; the rest is the outfit's look for that occasion. */
+export const OCCASION_TAG_SHARE = 0.5;
 
 /**
  * Points per criterion (sum 100). Weather is already a hard filter (pieces that do not fit are gone
