@@ -16,7 +16,7 @@ import type { SilhouetteType } from './silhouette';
  * they are to be validated with the user test, not treated as ground truth.
  */
 
-export type StyleId = 'minimal' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist';
+export type StyleId = 'minimal' | 'smart' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist';
 
 /**
  * Pattern tolerance of a style, as a function of the outfit's pattern load (see patternLoad):
@@ -47,6 +47,17 @@ export const STYLES: StyleProfile[] = [
     palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0 },
     pattern: { plain: 1.0, free: 0.5, half: 1.0 },
     silhouetteScores: { regular: 1.0, fitted: 0.85, relaxed: 0.8, contrast: 0.65, oversized: 0.6 }
+  },
+  {
+    // Neat but not formal: a shirt or a knit, chinos or trousers, loafers, a jacket. Calmer than Everyday,
+    // looser than Minimal: a muted colour and one stripe or check are fine, a regular or fitted cut is liked,
+    // a loose oversized look is not. A product label (no authoritative definition); starting values.
+    id: 'smart',
+    label: 'Smart',
+    emoji: '👔',
+    palette: { neutralMin: 0.75, neutralMax: 1, vivid: 0.4, clash: 0.05 },
+    pattern: { plain: 1.0, free: 1.0, half: 1.0 },
+    silhouetteScores: { regular: 1.0, fitted: 0.95, relaxed: 0.6, contrast: 0.6, oversized: 0.3 }
   },
   {
     id: 'streetwear',
@@ -103,6 +114,7 @@ export type OccasionFit = 'good' | 'ok' | 'poor';
  */
 const STYLE_OCCASION_FIT: Record<StyleId, Partial<Record<string, OccasionFit>>> = {
   minimal: { Casual: 'good', Work: 'good', Out: 'good', Sport: 'poor', Indoor: 'good', Party: 'ok', Formal: 'good' },
+  smart: { Casual: 'good', Work: 'good', Out: 'good', Sport: 'poor', Indoor: 'ok', Party: 'ok', Formal: 'good' },
   streetwear: { Casual: 'good', Work: 'ok', Out: 'good', Sport: 'good', Indoor: 'good', Party: 'ok', Formal: 'poor' },
   everyday: { Casual: 'good', Work: 'good', Out: 'good', Sport: 'ok', Indoor: 'good', Party: 'ok', Formal: 'poor' },
   sporty: { Casual: 'good', Work: 'poor', Out: 'ok', Sport: 'good', Indoor: 'good', Party: 'poor', Formal: 'poor' },

@@ -23,21 +23,22 @@ const mk = (name: string, category: string, color: string, extra: Partial<Item> 
   ...extra
 });
 
+// Fit tags make the silhouette part of the comparison (Smart and Everyday differ mostly there).
 const wardrobe: Item[] = [
-  mk('black tee', 'top', '#101010'),
-  mk('white tee', 'top', '#f5f5f5'),
-  mk('red top', 'top', '#d62828'),
-  mk('yellow top', 'top', '#f2c12e'),
-  mk('floral top', 'top', '#d62828', { is_patterned: true, colors: ['#d62828', '#28d628', '#f5f5f5'] }),
-  mk('stripe shirt', 'top', '#1f2a44', { is_patterned: true }),
-  mk('pink top', 'top', '#f4a6c0'),
-  mk('mint top', 'top', '#a8c5b5'),
-  mk('jeans', 'bottom', '#4a6fa5'),
-  mk('black pants', 'bottom', '#101010'),
-  mk('green skirt', 'bottom', '#28a050'),
-  mk('beige pants', 'bottom', '#d9c3a0'),
-  mk('purple pants', 'bottom', '#7a3fb0'),
-  mk('plaid skirt', 'bottom', '#8a2a2a', { is_patterned: true }),
+  mk('black tee', 'top', '#101010', { fit: 'loose' }),
+  mk('white tee', 'top', '#f5f5f5', { fit: 'regular' }),
+  mk('red top', 'top', '#d62828', { fit: 'slim' }),
+  mk('yellow top', 'top', '#f2c12e', { fit: 'regular' }),
+  mk('floral top', 'top', '#d62828', { is_patterned: true, colors: ['#d62828', '#28d628', '#f5f5f5'], fit: 'loose' }),
+  mk('stripe shirt', 'top', '#1f2a44', { is_patterned: true, fit: 'regular' }),
+  mk('pink top', 'top', '#f4a6c0', { fit: 'slim' }),
+  mk('mint top', 'top', '#a8c5b5', { fit: 'regular' }),
+  mk('jeans', 'bottom', '#4a6fa5', { fit: 'regular' }),
+  mk('black pants', 'bottom', '#101010', { fit: 'slim' }),
+  mk('green skirt', 'bottom', '#28a050', { fit: 'slim' }),
+  mk('beige pants', 'bottom', '#d9c3a0', { fit: 'regular' }),
+  mk('purple pants', 'bottom', '#7a3fb0', { fit: 'loose' }),
+  mk('plaid skirt', 'bottom', '#8a2a2a', { is_patterned: true, fit: 'regular' }),
   mk('white sneakers', 'shoes', '#f5f5f5'),
   mk('black boots', 'shoes', '#101010'),
   mk('red sneakers', 'shoes', '#d62828')
