@@ -1,4 +1,5 @@
 import type { PaletteProfile } from './colorStyle';
+import { occasionLabel } from './occasions';
 import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
 import type { SilhouetteType } from './silhouette';
 
@@ -101,11 +102,11 @@ export type OccasionFit = 'good' | 'ok' | 'poor';
  * and never hides an outfit (a style never bans anything). Missing entries mean 'ok'.
  */
 const STYLE_OCCASION_FIT: Record<StyleId, Partial<Record<string, OccasionFit>>> = {
-  minimal: { Casual: 'good', Sport: 'poor', Indoor: 'good', Party: 'ok', Formal: 'good' },
-  streetwear: { Casual: 'good', Sport: 'good', Indoor: 'good', Party: 'ok', Formal: 'poor' },
-  everyday: { Casual: 'good', Sport: 'ok', Indoor: 'good', Party: 'ok', Formal: 'poor' },
-  sporty: { Casual: 'good', Sport: 'good', Indoor: 'good', Party: 'poor', Formal: 'poor' },
-  maximalist: { Casual: 'ok', Sport: 'poor', Indoor: 'good', Party: 'good', Formal: 'poor' }
+  minimal: { Casual: 'good', Work: 'good', Out: 'good', Sport: 'poor', Indoor: 'good', Party: 'ok', Formal: 'good' },
+  streetwear: { Casual: 'good', Work: 'ok', Out: 'good', Sport: 'good', Indoor: 'good', Party: 'ok', Formal: 'poor' },
+  everyday: { Casual: 'good', Work: 'good', Out: 'good', Sport: 'ok', Indoor: 'good', Party: 'ok', Formal: 'poor' },
+  sporty: { Casual: 'good', Work: 'poor', Out: 'ok', Sport: 'good', Indoor: 'good', Party: 'poor', Formal: 'poor' },
+  maximalist: { Casual: 'ok', Work: 'poor', Out: 'good', Sport: 'poor', Indoor: 'good', Party: 'good', Formal: 'poor' }
 };
 
 export function styleOccasionHint(
@@ -116,7 +117,7 @@ export function styleOccasionHint(
   const fit = (style && STYLE_OCCASION_FIT[style.id][occasion]) || 'ok';
   const message =
     style && fit === 'poor'
-      ? `${style.label} does not usually suit ${occasion}. You still get the best matches, it only changes the order.`
+      ? `${style.label} does not usually suit ${occasionLabel(occasion)}. You still get the best matches, it only changes the order.`
       : '';
   return { fit, message };
 }

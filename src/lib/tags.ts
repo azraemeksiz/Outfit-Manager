@@ -1,3 +1,4 @@
+import { OCCASIONS } from './occasions';
 import { normalizeSeasons } from './recommender';
 
 /**
@@ -6,7 +7,7 @@ import { normalizeSeasons } from './recommender';
  */
 
 export const SEASON_TAGS = ['all-season', 'winter', 'summer', 'spring-fall'] as const;
-export const OCCASION_TAGS = ['Formal', 'Casual', 'Sport', 'Party', 'Indoor'] as const;
+export const OCCASION_TAGS = OCCASIONS;
 
 export interface Taggable {
   seasons?: string[] | null;

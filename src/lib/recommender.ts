@@ -1,5 +1,6 @@
 import { scoreOutfitColorForPalette } from './colorStyle';
 import { classifySilhouette } from './silhouette';
+import { occasionClash, occasionLabel, occasionMatch } from './occasions';
 import { patternLoad } from './patternLoad';
 import { paletteForStyle, patternScoreForStyle, silhouetteScoreForStyle } from './styles';
 import type { StyleId } from './styles';
@@ -158,9 +159,7 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
 
 export function filterItems(allItems: Item[], ctx: RecommenderContext): Item[] {
   return allItems.filter((item) => {
-    if (ctx.occasion && item.occasions && item.occasions.length > 0) {
-      if (!item.occasions.includes(ctx.occasion)) return false;
-    }
+    if (ctx.occasion && occasionMatch(item, ctx.occasion) === 'none') return false;
     return fitsWeather(item, ctx);
   });
 }
@@ -370,10 +369,14 @@ export function maxPointsFor(ctx: RecommenderContext) {
   return { ...base, color: base.color + OCCASION_POINTS / 2, pattern: base.pattern + OCCASION_POINTS / 2, occasion: 0 };
 }
 
-/** 1 for a piece explicitly tagged with the occasion, 0.5 for an untagged piece (it fits anywhere); averaged over the main pieces. */
+/**
+ * 1 for a piece explicitly tagged with the occasion, 0.75 for a compatible tag (e.g. Casual for Work),
+ * 0.5 for an untagged piece (it fits anywhere); averaged over the main pieces.
+ */
 export function scoreOccasionNorm(coreItems: Item[], occasion: string): number {
   if (!coreItems.length) return 0.5;
-  const sum = coreItems.reduce((s, i) => s + (i.occasions?.includes(occasion) ? 1 : 0.5), 0);
+  const points = { exact: 1, compatible: 0.75, untagged: 0.5, none: 0.5 };
+  const sum = coreItems.reduce((s, i) => s + points[occasionMatch(i, occasion)], 0);
   return sum / coreItems.length;
 }
 
@@ -396,13 +399,13 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
   }
 
   const byOccasion = allItems.filter(
-    (i) => !(ctx.occasion && i.occasions && i.occasions.length > 0 && !i.occasions.includes(ctx.occasion))
+    (i) => !(ctx.occasion && occasionMatch(i, ctx.occasion) === 'none')
   );
   if (!hasOutfitBase(byOccasion) && hasOutfitBase(allItems)) {
     const removed = allItems.length - byOccasion.length;
     return {
       reason: 'occasion',
-      message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${ctx.occasion}. Choose "Any" or tag more pieces with ${ctx.occasion}.`
+      message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${occasionLabel(ctx.occasion)}. Choose "Any" or tag more pieces with ${occasionLabel(ctx.occasion)}.`
     };
   }
 
@@ -508,8 +511,10 @@ function rotateSidePieces(
         continue;
       }
       const base = [...core, ...order.map((c) => chosen[c]).filter((i): i is Item => !!i)];
+      // Never swap in a piece that clashes with the outfit (sport-only with formal-only); keep the old one if none fits.
+      const fitting = pools[cat].filter((c) => !occasionClash([...base, c]));
       chosen[cat] = pickBest(
-        pools[cat],
+        fitting.length ? fitting : [had],
         (c) =>
           sideValue(c, base, ctx, SIDE_WEATHER_WEIGHT[cat]) -
           SIDE_REPEAT_PENALTY * Math.min(uses[cat].get(c.id) ?? 0, SIDE_REPEAT_CAP)
@@ -561,7 +566,11 @@ export function generateOutfitCombinations(
   const combinations: Suggestion[] = [];
   const needsOuterwear = outerwearMode(ctx) === 'required';
 
-  let pairs: [Item, Item][] = tops.flatMap((top) => bottoms.map((bottom): [Item, Item] => [top, bottom]));
+  // A sport-only piece and a formal-only piece never share an outfit.
+  const fitsWith = (base: Item[], pool: Item[]) => pool.filter((c) => !occasionClash([...base, c]));
+  let pairs: [Item, Item][] = tops.flatMap((top) =>
+    bottoms.filter((bottom) => !occasionClash([top, bottom])).map((bottom): [Item, Item] => [top, bottom])
+  );
   if (pairs.length > pairLimit) {
     pairs = pairs
       .map((pair) => ({ pair, base: computeScore(ctx, pair[0], pair[1], null, null).total }))
@@ -571,8 +580,9 @@ export function generateOutfitCombinations(
   }
 
   for (const [top, bottom] of pairs) {
-    const bestOuterwear = pickComplement(outerwear, [top, bottom], ctx, 0.5);
-    const bestShoes = pickComplement(shoes, [top, bottom, bestOuterwear].filter((i): i is Item => !!i), ctx, 0.5);
+    const bestOuterwear = pickComplement(fitsWith([top, bottom], outerwear), [top, bottom], ctx, 0.5);
+    const shoesBase = [top, bottom, bestOuterwear].filter((i): i is Item => !!i);
+    const bestShoes = pickComplement(fitsWith(shoesBase, shoes), shoesBase, ctx, 0.5);
     const scoreData = computeScore(ctx, top, bottom, bestOuterwear, bestShoes);
     if (scoreData.total >= 30) {
       combinations.push({
@@ -586,8 +596,9 @@ export function generateOutfitCombinations(
   }
 
   for (const dress of dresses) {
-    const bestOuterwear = pickComplement(outerwear, [dress], ctx, 0.5);
-    const bestShoes = pickComplement(shoes, [dress, bestOuterwear].filter((i): i is Item => !!i), ctx, 0.5);
+    const bestOuterwear = pickComplement(fitsWith([dress], outerwear), [dress], ctx, 0.5);
+    const dressShoesBase = [dress, bestOuterwear].filter((i): i is Item => !!i);
+    const bestShoes = pickComplement(fitsWith(dressShoesBase, shoes), dressShoesBase, ctx, 0.5);
     const scoreData = computeScore(ctx, null, dress, bestOuterwear, bestShoes, true);
     if (scoreData.total >= 30) {
       combinations.push({

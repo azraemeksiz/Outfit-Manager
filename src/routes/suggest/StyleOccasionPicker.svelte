@@ -1,12 +1,13 @@
 <script lang="ts">
   import { STYLES, styleOccasionHint } from '$lib/styles';
   import type { StyleId } from '$lib/styles';
+  import { OCCASIONS, occasionLabel } from '$lib/occasions';
 
   /** Where the outfit is for, then today's style. Styles that rarely suit the occasion are faded, never hidden. */
   export let occasion = '';
   export let style: StyleId | null = null;
 
-  const occasions = ['Casual', 'Sport', 'Indoor', 'Party', 'Formal', ''];
+  const occasions = [...OCCASIONS, ''];
 </script>
 
 <div class="bg-white rounded-[24px] p-6 mb-6 shadow-sm border border-gray-50">
@@ -17,7 +18,7 @@
         on:click={() => occasion = occ}
         class="px-4 py-2 rounded-2xl font-bold text-sm transition-all {occasion === occ ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-500 hover:bg-gray-100'}"
       >
-        {occ === '' ? 'Any' : occ}
+        {occasionLabel(occ)}
       </button>
     {/each}
   </div>

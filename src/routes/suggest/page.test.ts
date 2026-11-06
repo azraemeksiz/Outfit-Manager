@@ -183,6 +183,17 @@ describe('Suggest page: generating', () => {
     expect(pageText()).toMatch(/Weather \d+\/25/);
   });
 
+  it('offers Work/School and Going out, and the card shows the friendly name', async () => {
+    await open();
+    expect(buttonWith('Work/School')).toBeTruthy();
+    expect(buttonWith('Going out')).toBeTruthy();
+
+    // the pieces are tagged Casual: they suit Going out, so there are suggestions
+    await press('Going out');
+    await press('GENERATE OUTFIT');
+    await waitForText(/Going out \d+\/10/);
+  });
+
   it('shows the fit chip only when a style is chosen', async () => {
     await open();
     await press('GENERATE OUTFIT');

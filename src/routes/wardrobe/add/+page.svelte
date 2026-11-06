@@ -4,7 +4,8 @@
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
-  import { tagError } from '$lib/tags';
+  import { OCCASION_TAGS, tagError } from '$lib/tags';
+  import { occasionLabel } from '$lib/occasions';
 
   const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
   const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -321,13 +322,13 @@
       <div class="space-y-2">
         <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
         <div class="grid grid-cols-3 gap-2">
-          {#each ['Formal', 'Casual', 'Sport', 'Party', 'Indoor'] as o}
+          {#each OCCASION_TAGS as o}
             <button
               type="button"
               on:click={() => toggleOccasion(o)}
               class="py-3 rounded-2xl font-bold text-sm transition-all {occasions.includes(o) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
             >
-              {o}
+              {occasionLabel(o)}
             </button>
           {/each}
         </div>
