@@ -42,7 +42,9 @@ unless the type lists its own. Fit (slim/loose) is **not** suggested: a flat pho
 | Long-sleeve top | 1 | Spring/Fall | Casual | not a winter piece on its own |
 | Sweater | 2 | Winter, Spring/Fall | Casual, Work | also worn in spring/autumn |
 | Hoodie | 1 | Winter, Spring/Fall | Casual | |
-| Jeans / trousers | 1 / 2 | All Season | Casual / Casual, Work | |
+| Jeans | 1 | All Season | Casual | |
+| Tailored trousers (was "Trousers") | 3 | All Season | (from formality) | split 2026-11-18: a formal red trouser showed up with a T-shirt in Everyday; "trousers" could mean a suit trouser or a chino. Tailored is not shown in Everyday |
+| Casual trousers (chino, linen) | 2 | All Season | (from formality) | the everyday fabric trouser |
 | Sweatpants | 1 | none | Casual, Sport | no Party, no Indoor |
 | Shorts, tank | 1 | Summer | Casual | |
 | Coat, cardigan | 2 | Winter, Spring/Fall | Casual, Work | |

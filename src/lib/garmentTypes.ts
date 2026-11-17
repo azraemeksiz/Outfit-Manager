@@ -37,7 +37,10 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
   ],
   bottom: [
     { id: 'jeans', label: 'Jeans', prompt: 'a pair of jeans', formality: 1, seasons: ['all-season'] },
-    { id: 'trousers', label: 'Trousers', prompt: 'a pair of tailored trousers', formality: 2, seasons: ['all-season'] },
+    // Two kinds of fabric trousers, because "trousers" alone could be a suit trouser or a chino:
+    // tailored = formal (pressed crease, suit fabric); casual = chino, linen, everyday fabric trousers.
+    { id: 'trousers', label: 'Tailored trousers', prompt: 'a pair of formal tailored suit trousers with a pressed crease', formality: 3, seasons: ['all-season'] },
+    { id: 'casual-trousers', label: 'Casual trousers', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
     { id: 'sweatpants', label: 'Sweatpants / joggers', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
     { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
     { id: 'skirt', label: 'Skirt', prompt: 'a skirt', formality: 2 },

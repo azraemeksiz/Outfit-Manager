@@ -71,8 +71,19 @@ describe('the look list', () => {
 describe('excluded types (never appear in the look)', () => {
   const ex = (id: string) => getLook(id as never).exclude;
 
-  it('Everyday: only the evening dress', () => {
-    expect(ex('everyday')).toEqual(['evening-dress']);
+  it('Everyday: the evening dress and tailored (formal) trousers; casual trousers are fine', () => {
+    expect([...ex('everyday')].sort()).toEqual(['evening-dress', 'trousers']);
+    expect(ex('everyday')).not.toContain('casual-trousers');
+  });
+
+  it('trousers come in two types: tailored (formal, 3) and casual (chino/linen, 2)', () => {
+    const bottoms = Object.fromEntries((GARMENT_TYPES.bottom ?? []).map((t) => [t.id, t]));
+    expect(bottoms['trousers'].label).toBe('Tailored trousers');
+    expect(bottoms['trousers'].formality).toBe(3);
+    expect(bottoms['casual-trousers'].label).toBe('Casual trousers');
+    expect(bottoms['casual-trousers'].formality).toBe(2);
+    expect(getLook('smart').favored).toEqual(expect.arrayContaining(['trousers', 'casual-trousers']));
+    expect(getLook('formal').favored).toContain('trousers');
   });
 
   it('Smart (semi-formal): no tank/crop, shorts, sweatpants, leggings, sandals, slippers, hoodie or evening dress', () => {
