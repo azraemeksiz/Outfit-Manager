@@ -65,6 +65,33 @@ overrides the other seasons; a piece tagged for the current season can get 1.0. 
   Dresses are unchanged. The "layer between coat and nothing" is the Spring/Fall tagged outerwear that already existed:
   no new rule. Not done: a wider band for T-shirts (the light-jacket-limit setting does that).
 
+## 4b. One list of looks, decided by garment type (plan v4, S1 + S2, 2026-11-17/18)
+
+- **Problem:** occasion and style overlapped (Smart was Work/School, Going out was Party) and could contradict each other
+  (Formal with a loud top under Maximalist). Occasion tags on pieces decided what appeared, so Work/School showed casual shorts
+  and, once made stricter, showed nothing for a wardrobe without Work tags. Garment types were saved but ignored: black leggings
+  + T-shirt and sweatpants + shirt scored the same (`scripts/typeCombos.ts`).
+- **Choice:** one picker of nine looks (Everyday, Smart, Going out, Formal, Sport, Indoor, Streetwear, Minimal, Maximalist).
+  Work/School became **Smart** (semi-formal, not Formal); Going out includes Party. Each look is a row of a table (`src/lib/looks.ts`):
+  excluded types (never appear), favoured types (look points 1, others 0.6, 10 of 100 points), a fit preference per outfit shape
+  (feeds the existing 15 silhouette points), and its colour/print style. Shoes and outerwear are picked with the same preference.
+  The occasion tag is no longer asked for; type, season and (for clothes) fit are required.
+- **Fit per look:** Streetwear loose first, regular still possible, slim on slim hardly; Formal slim/regular best, a loose blazer or
+  wide trousers with a fitted top fine; Sport and Indoor: fit does not matter.
+- **Evidence (quality noted):** Liu et al. 2012, "Hi, magic closet, tell me what to wear!", ACM Multimedia, DOI 10.1145/2393347.2393433
+  (occasion-aware clothing recommendation learned from data; abstract only read). University career-centre attire guides:
+  Pacific Lutheran University "Work Attire" (full text read), Duke Career Hub attire guide (summary) - support the Smart exclusions
+  and "not oversized, not too tight". Streetwear: an industry report by a streetwear publisher (commercial bias) and a blog.
+  No peer-reviewed per-type definition of these styles was found; the tables are design hypotheses.
+- **Rationale (draft for the thesis):** a learned ranker needs a labelled dataset of outfits from users' own wardrobes, which does not
+  exist; closets are small; the user must see why an outfit is proposed. Occasion-aware recommenders learn the link between garment
+  category and occasion from annotated data; here the link is written down directly from dress-code guidance as a short, editable
+  table. Exclusion removes clear violations (shorts in Smart); a favoured type earns full points while a neutral one keeps 0.6, so
+  neutral pieces are acceptable rather than penalised and the type cannot outweigh colour harmony. Limits: dress codes are culturally
+  specific (the guides are North American) and historically gendered; small closets may leave only neutral options; style categories
+  are subjective. A user test of 20-30 outfit pairs rated good/ok/bad per look checks the tables.
+- **Measured (synthetic typed closet, 18 C):** top-5 overlap Everyday vs Streetwear 1/5, Smart vs Formal 0/5 (`scripts/lookCompare.ts`).
+
 ## 5. Open problems found while testing (not yet decided)
 
 1. **Work/School shows casual shorts.** Work accepts the Casual tag as "compatible" (0.75). With type-suggested tags almost everything is Casual.

@@ -4,8 +4,7 @@
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
-  import { OCCASION_TAGS, tagError } from '$lib/tags';
-  import { occasionLabel } from '$lib/occasions';
+  import { fitError, tagError, typeError } from '$lib/tags';
   import { onMount } from 'svelte';
   import { suggestedTags, typesFor } from '$lib/garmentTypes';
   import { decideType, scoreTypes } from '$lib/typeGuess';
@@ -19,7 +18,6 @@
   // The colours found in the photo (1-4). All of them count in the colour theory.
   let palette: string[] = ['#3b82f6'];
   let seasons: string[] = [];
-  let occasions: string[] = [];
   let is_patterned = false;
   let fit: string | null = null;
   // Fit only makes sense for pieces that make up the silhouette.
@@ -74,19 +72,17 @@
     typeStatus = embedding ? 'done' : 'unavailable';
   }
 
-  // Tags pre-selected from a confident type. Once the user touches a group, it is theirs.
+  // Seasons pre-selected from a confident type. Once the user touches them, they are theirs.
+  // (Plan v4: no occasion tag any more; the look decides by type.)
   let seasonsTouched = false;
-  let occasionsTouched = false;
   let tagsSuggestedFor: string | null = null;
   $: confidentType = typeDecision?.mode === 'auto' && type === typeDecision.best.id ? type : null;
   $: if (confidentType && tagsSuggestedFor !== confidentType) {
     tagsSuggestedFor = confidentType;
     const s = suggestedTags(confidentType);
     if (!seasonsTouched && s.seasons.length) seasons = s.seasons;
-    if (!occasionsTouched && s.occasions.length) occasions = s.occasions;
   }
   $: seasonsSuggested = !!tagsSuggestedFor && !seasonsTouched && seasons.length > 0;
-  $: occasionsSuggested = !!tagsSuggestedFor && !occasionsTouched && occasions.length > 0;
 
   function toggleSeason(s: string) {
     seasonsTouched = true;
@@ -94,15 +90,6 @@
       seasons = seasons.filter(x => x !== s);
     } else {
       seasons = [...seasons, s];
-    }
-  }
-
-  function toggleOccasion(o: string) {
-    occasionsTouched = true;
-    if (occasions.includes(o)) {
-      occasions = occasions.filter(x => x !== o);
-    } else {
-      occasions = [...occasions, o];
     }
   }
 
@@ -182,7 +169,6 @@
     categoryTouched = false; // a new photo: the category is guessed again
     // Tags that were only suggested are taken back; the ones the user chose stay.
     if (!seasonsTouched && tagsSuggestedFor) seasons = [];
-    if (!occasionsTouched && tagsSuggestedFor) occasions = [];
     tagsSuggestedFor = null;
     // The colours are only filled in if the user has not corrected them meanwhile.
     const paletteAtSelect = JSON.stringify(palette);
@@ -243,10 +229,16 @@
   }
 
   async function handleAddItem() {
-    // Season and occasion are required: an untagged piece would pass every weather and occasion filter.
-    const tagProblem = tagError({ seasons, occasions });
+    // Season is required (weather); the type is required too: the looks decide by it.
+    const tagProblem = tagError({ seasons }) ?? typeError(category, type);
     if (tagProblem) {
       message = `Error: ${tagProblem}`;
+      return;
+    }
+    // Fit is required where it shapes the silhouette: the looks use it (Streetwear loose, Formal not very loose).
+    const fitProblem = fitError(category, fit);
+    if (fitProblem) {
+      message = `Error: ${fitProblem}`;
       return;
     }
     loading = true;
@@ -285,7 +277,6 @@
       category,
       ...paletteToSave(palette),
       seasons,
-      occasions,
       is_patterned,
       // Only sent when chosen, so adding items keeps working before the DB column exists.
       ...(showFit && fit ? { fit } : {}),
@@ -372,7 +363,7 @@
       {#if typeOptions.length}
         <div class="space-y-2">
           <div class="flex items-center justify-between ml-1">
-            <label class="text-xs font-black uppercase tracking-widest text-gray-400">Type (Optional)</label>
+            <label class="text-xs font-black uppercase tracking-widest text-gray-400">Type <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
             {#if typeStatus === 'thinking'}
               <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
             {:else if typeDecision?.mode === 'auto' && !typeTouched}
@@ -402,7 +393,7 @@
 
       {#if showFit}
         <div class="space-y-2">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Fit (Optional)</label>
+          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
           <div class="grid grid-cols-3 gap-2">
             {#each [['slim', 'Slim'], ['regular', 'Regular'], ['loose', 'Loose']] as [value, label]}
               <button
@@ -429,22 +420,6 @@
               class="py-3 rounded-2xl font-bold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
             >
               {s === 'all-season' ? 'All Season' : s === 'spring-fall' ? 'Spring/Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
-            </button>
-          {/each}
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
-          {#if occasionsSuggested}<span class="normal-case tracking-normal font-bold text-green-500">· suggested ✓ change if needed</span>{/if}</label>
-        <div class="grid grid-cols-3 gap-2">
-          {#each OCCASION_TAGS as o}
-            <button
-              type="button"
-              on:click={() => toggleOccasion(o)}
-              class="py-3 rounded-2xl font-bold text-sm transition-all {occasions.includes(o) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-            >
-              {occasionLabel(o)}
             </button>
           {/each}
         </div>

@@ -18,7 +18,7 @@
     patternAffinity: 0.5,
     colorAffinities: []
   };
-  // One choice: the look sets the occasion filter and the style (plan v4 / S1).
+  // One choice: the look (plan v4). Its garment-type table filters and scores; "occasion" only marks Indoor.
   let look: LookId = DEFAULT_LOOK;
   let occasion = '';
   let style: StyleId | null = null;
@@ -132,6 +132,7 @@
       heatThreshold,
       lightOuterwearMax,
       style,
+      look,
       userProfile,
       wornHistory
     };

@@ -3,8 +3,12 @@ import { classifySilhouette } from './silhouette';
 import { occasionClash, occasionLabel, occasionMatch } from './occasions';
 import { occasionLook } from './occasionLook';
 import { patternLoad } from './patternLoad';
-import { paletteForStyle, patternScoreForStyle, silhouetteScoreForStyle } from './styles';
+import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
+import { excludedByLook, getLook, lookSilhouette, lookTypeScore } from './looks';
+import type { LookId } from './looks';
+import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
+import type { SilhouetteType } from './silhouette';
 import type {
   CalendarEntry,
   CombinationStatus,
@@ -22,6 +26,11 @@ export interface RecommenderContext {
   heatThreshold: number;
   /** Style picked for today; null/undefined = no style (neutral colour table). */
   style?: StyleId | null;
+  /**
+   * Look picked for today (plan v4): garment types filter and score it, item occasion tags are ignored.
+   * Without a look the old occasion-tag path is used (kept for older callers and tests).
+   */
+  look?: LookId | null;
   /** Highest temperature (°C) where a light jacket is still added; defaults to coldThreshold + LIGHT_OUTERWEAR_BUFFER. */
   lightOuterwearMax?: number | null;
   userProfile: UserStyleProfile;
@@ -169,10 +178,21 @@ export function isWarmTop(top: Item): boolean {
 }
 
 export function filterItems(allItems: Item[], ctx: RecommenderContext): Item[] {
+  const look = ctx.look ? getLook(ctx.look) : null;
   return allItems.filter((item) => {
-    if (ctx.occasion && occasionMatch(item, ctx.occasion) === 'none') return false;
+    if (look) {
+      if (excludedByLook(item, look)) return false;
+    } else if (ctx.occasion && occasionMatch(item, ctx.occasion) === 'none') {
+      return false;
+    }
     return fitsWeather(item, ctx);
   });
+}
+
+/** Fit preference used for the silhouette points: the look's, else the style's, else none (no fit criterion). */
+function silhouetteTableFor(ctx: RecommenderContext): Record<SilhouetteType, number> | null {
+  if (ctx.look) return lookSilhouette(ctx.look);
+  return getStyle(ctx.style)?.silhouetteScores ?? null;
 }
 
 export function scoreWeatherNorm(item: Item, ctx: RecommenderContext): number {
@@ -330,9 +350,11 @@ export function computeScore(
     if (combinationStatus === 'recent_repeat') h = 0.0;
   }
 
-  // Silhouette only counts when a style is selected; then it takes points from colour, pattern and freshness.
+  // Silhouette counts when the look (or the style) has a fit preference; then it takes points from colour,
+  // pattern and freshness. A missing fit tag stays neutral.
   const silhouetteType = classifySilhouette(isDress ? null : top, bottom);
-  const s = ctx.style ? silhouetteScoreForStyle(ctx.style, silhouetteType) : 0;
+  const silTable = silhouetteTableFor(ctx);
+  const s = silTable ? (silhouetteType ? silTable[silhouetteType] : SILHOUETTE_UNKNOWN_SCORE) : 0;
   const max = maxPointsFor(ctx);
 
   const weather = Math.round(w * max.weather);
@@ -342,10 +364,14 @@ export function computeScore(
   const history = Math.round(h * max.history);
   // An explicit occasion tag on the main pieces is rewarded; untagged pieces are neutral, never banned.
   // Half of the occasion's points read the tags, half the outfit's look (Work calm, Going out one accent).
-  const occasionNorm = ctx.occasion
-    ? OCCASION_TAG_SHARE * scoreOccasionNorm(coreItems, ctx.occasion) +
-      (1 - OCCASION_TAG_SHARE) * occasionLook(allItems, ctx.occasion)
-    : 0;
+  // With a look (plan v4) all 10 points come from the garment types (favoured 1, neutral 0.6).
+  const look = ctx.look ? getLook(ctx.look) : null;
+  const occasionNorm = look
+    ? lookTypeScore(allItems, look)
+    : ctx.occasion
+      ? OCCASION_TAG_SHARE * scoreOccasionNorm(coreItems, ctx.occasion) +
+        (1 - OCCASION_TAG_SHARE) * occasionLook(allItems, ctx.occasion)
+      : 0;
   const occasion = Math.round(occasionNorm * max.occasion);
   // With a style: a pattern or colour score at or below one half is a clear miss of its main rule.
   // Such an outfit can still be suggested, but it cannot read "Good": the total is capped.
@@ -382,8 +408,8 @@ export const MAX_POINTS_WITH_STYLE = { weather: 15, color: 30, pattern: 15, silh
 
 /** Without an occasion its points go to colour and pattern (what the look decides), not to the near-constant weather. */
 export function maxPointsFor(ctx: RecommenderContext) {
-  const base = ctx.style ? MAX_POINTS_WITH_STYLE : MAX_POINTS_NO_STYLE;
-  if (ctx.occasion) return { ...base };
+  const base = silhouetteTableFor(ctx) ? MAX_POINTS_WITH_STYLE : MAX_POINTS_NO_STYLE;
+  if (ctx.occasion || ctx.look) return { ...base };
   return { ...base, color: base.color + OCCASION_POINTS / 2, pattern: base.pattern + OCCASION_POINTS / 2, occasion: 0 };
 }
 
@@ -416,11 +442,18 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     return { reason: 'no-items', message: 'You have no clean items. Add items or finish the laundry.' };
   }
 
-  const byOccasion = allItems.filter(
-    (i) => !(ctx.occasion && occasionMatch(i, ctx.occasion) === 'none')
+  const look = ctx.look ? getLook(ctx.look) : null;
+  const byOccasion = allItems.filter((i) =>
+    look ? !excludedByLook(i, look) : !(ctx.occasion && occasionMatch(i, ctx.occasion) === 'none')
   );
   if (!hasOutfitBase(byOccasion) && hasOutfitBase(allItems)) {
     const removed = allItems.length - byOccasion.length;
+    if (look) {
+      return {
+        reason: 'occasion',
+        message: `${removed} of your ${allItems.length} clean items do not suit ${look.label} (by their type), so no outfit is left. Choose another look or add pieces for ${look.label}.`
+      };
+    }
     return {
       reason: 'occasion',
       message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${occasionLabel(ctx.occasion)}. Choose another look or tag more pieces with ${occasionLabel(ctx.occasion)}.`
@@ -474,6 +507,11 @@ const colorOf = (items: Item[], ctx: RecommenderContext) =>
 export const SIDE_PATTERN_WEIGHT = 0.5;
 /** Small on purpose: freshness breaks ties between equally good pieces, it never beats a clearly better colour match. */
 export const SIDE_FRESHNESS_WEIGHT = 0.2;
+/**
+ * Weight of the look's type preference when a coat or shoes are picked (plan v4): a favoured piece gets 1 x this,
+ * a neutral one 0.6 x this, so the gap (0.4) is larger than freshness but smaller than a clear colour difference.
+ */
+export const SIDE_LOOK_WEIGHT = 1;
 
 /**
  * How well a coat or shoes fit the pieces already chosen: colour harmony first, then the print load of the
@@ -482,11 +520,13 @@ export const SIDE_FRESHNESS_WEIGHT = 0.2;
 function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weatherWeight: number): number {
   const outfit = [...base, candidate];
   const pattern = ctx.style ? patternScoreForStyle(ctx.style, patternLoad(outfit)) : 0;
+  const look = ctx.look ? getLook(ctx.look) : null;
   return (
     colorOf(outfit, ctx) +
     weatherWeight * scoreWeatherNorm(candidate, ctx) +
     SIDE_PATTERN_WEIGHT * pattern +
-    SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx)
+    SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx) +
+    (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look) : 0)
   );
 }
 

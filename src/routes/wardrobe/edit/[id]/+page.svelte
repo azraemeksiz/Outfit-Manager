@@ -5,8 +5,8 @@
   import { page } from '$app/stores';
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { paletteForItem, paletteToSave } from '$lib/palette';
-  import { OCCASION_TAGS, tagError } from '$lib/tags';
-  import { occasionLabel } from '$lib/occasions';
+  import { fitError, tagError, typeError } from '$lib/tags';
+  import { typesFor } from '$lib/garmentTypes';
   import PhotoCrop from '$lib/components/PhotoCrop.svelte';
   import { withCrop } from '$lib/photoCrop';
   import type { CropMargins } from '$lib/photoCrop';
@@ -21,11 +21,15 @@
   let initialPhotoUrl: string | null = null;
   let cropping = false;
   let seasons: string[] = [];
-  let occasions: string[] = [];
   let is_patterned = false;
   let fit: string | null = null;
   let initialFit: string | null = null;
   $: showFit = ['top', 'bottom', 'dress', 'outerwear'].includes(category);
+  // Garment type (plan v4: required, the looks decide by it). Old occasion tags stay untouched in the database.
+  let type: string | null = null;
+  let initialType: string | null = null;
+  $: typeOptions = typesFor(category);
+  $: if (type && !typeOptions.some((t) => t.id === type)) type = null;
   let loading = true;
   let saving = false;
   let message = '';
@@ -35,14 +39,6 @@
       seasons = seasons.filter(x => x !== s);
     } else {
       seasons = [...seasons, s];
-    }
-  }
-
-  function toggleOccasion(o: string) {
-    if (occasions.includes(o)) {
-      occasions = occasions.filter(x => x !== o);
-    } else {
-      occasions = [...occasions, o];
     }
   }
 
@@ -61,9 +57,10 @@
       photoUrl = data.photo_url ?? null;
       initialPhotoUrl = photoUrl;
       seasons = data.seasons || [];
-      occasions = data.occasions || [];
       fit = data.fit ?? null;
       initialFit = fit;
+      type = data.type ?? null;
+      initialType = type;
     }
     loading = false;
   });
@@ -74,10 +71,15 @@
   }
 
   async function handleUpdate() {
-    // Season and occasion are required: an untagged piece would pass every weather and occasion filter.
-    const tagProblem = tagError({ seasons, occasions });
+    // Season is required (weather); the type is required too: the looks decide by it.
+    const tagProblem = tagError({ seasons }) ?? typeError(category, type);
     if (tagProblem) {
       message = `Error: ${tagProblem}`;
+      return;
+    }
+    const fitProblem = fitError(category, fit);
+    if (fitProblem) {
+      message = `Error: ${fitProblem}`;
       return;
     }
     saving = true;
@@ -92,9 +94,9 @@
         category,
         ...paletteToSave(palette),
         seasons,
-        occasions,
         is_patterned,
         ...(nextFit !== initialFit ? { fit: nextFit } : {}),
+        ...(type !== initialType ? { type } : {}),
         // The crop is part of the photo address; the original picture stays on Cloudinary.
         ...(photoUrl !== initialPhotoUrl ? { photo_url: photoUrl } : {})
       })
@@ -165,9 +167,26 @@
           </select>
         </div>
 
+        {#if typeOptions.length}
+          <div class="space-y-2">
+            <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Type <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
+            <div class="grid grid-cols-2 gap-2">
+              {#each typeOptions as t}
+                <button
+                  type="button"
+                  on:click={() => (type = type === t.id ? null : t.id)}
+                  class="py-3 rounded-2xl font-bold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
+                >
+                  {t.label}
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/if}
+
         {#if showFit}
           <div class="space-y-2">
-            <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Fit (Optional)</label>
+            <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
             <div class="grid grid-cols-3 gap-2">
               {#each [['slim', 'Slim'], ['regular', 'Regular'], ['loose', 'Loose']] as [value, label]}
                 <button
@@ -193,21 +212,6 @@
                 class="py-3 rounded-2xl font-bold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
               >
                 {s === 'all-season' ? 'All Season' : s === 'spring-fall' ? 'Spring/Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
-              </button>
-            {/each}
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
-          <div class="grid grid-cols-3 gap-2">
-            {#each OCCASION_TAGS as o}
-              <button
-                type="button"
-                on:click={() => toggleOccasion(o)}
-                class="py-3 rounded-2xl font-bold text-sm transition-all {occasions.includes(o) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-              >
-                {occasionLabel(o)}
               </button>
             {/each}
           </div>

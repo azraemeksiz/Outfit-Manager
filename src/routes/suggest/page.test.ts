@@ -81,8 +81,8 @@ beforeEach(() => {
   fake.inserts = [];
   fake.outfitError = null;
   fake.items = [
-    piece(1, { name: 'grey tee', category: 'top', selected_color: '#808080', occasions: ['Casual'] }),
-    piece(2, { name: 'black jeans', category: 'bottom', selected_color: '#101010', occasions: ['Casual'] })
+    piece(1, { name: 'grey tee', category: 'top', type: 'tshirt', selected_color: '#808080', occasions: ['Casual'] }),
+    piece(2, { name: 'black jeans', category: 'bottom', type: 'jeans', selected_color: '#101010', occasions: ['Casual'] })
   ];
   vi.stubGlobal('navigator', {
     geolocation: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 1, longitude: 1 } }) }
@@ -134,13 +134,13 @@ describe('Suggest page: weather', () => {
   });
 });
 
-describe('Suggest page: one list of looks (plan v4 / S1)', () => {
-  const LOOK_LABELS = ['Everyday', 'Work/School', 'Going out', 'Formal', 'Sport', 'Indoor', 'Streetwear', 'Minimal', 'Maximalist'];
+describe('Suggest page: one list of looks (plan v4)', () => {
+  const LOOK_LABELS = ['Everyday', 'Smart', 'Going out', 'Formal', 'Sport', 'Indoor', 'Streetwear', 'Minimal', 'Maximalist'];
 
-  it('offers the nine looks as buttons, without Any, Smart or Party', async () => {
+  it('offers the nine looks as buttons, without Any, Party or Work/School', async () => {
     await open();
     for (const label of LOOK_LABELS) expect(buttonWith(label), label).toBeTruthy();
-    for (const gone of ['Any', 'Smart', 'Party']) expect(buttonWith(gone), gone).toBeUndefined();
+    for (const gone of ['Any', 'Party', 'Work/School']) expect(buttonWith(gone), gone).toBeUndefined();
   });
 
   it('opens with Everyday selected, and one tap selects another look', async () => {
@@ -162,38 +162,30 @@ describe('Suggest page: generating', () => {
     }
   });
 
-  it('shows the real maxima of the chosen look, and the look chip (10) only for a look with an occasion', async () => {
+  it('shows the real maxima of the chosen look; every look has its look chip (10)', async () => {
     await open();
-    // Everyday: Casual tags + the Everyday style -> weather 15, chip named after the look
+    // Everyday has a fit preference -> weather 15; the chip is named after the look
     await press('GENERATE OUTFIT');
     await waitForText(/Everyday \d+\/10/);
     expect(pageText()).toMatch(/Weather \d+\/15/);
 
-    // Going out has no style yet -> weather 25
-    await press('Going out');
+    // Indoor has no fit criterion -> weather 25
+    await press('Indoor');
     await press('GENERATE OUTFIT');
-    await waitForText(/Going out \d+\/10/);
+    await waitForText(/Indoor \d+\/10/);
     expect(pageText()).toMatch(/Weather \d+\/25/);
-
-    // Streetwear is a style only (no occasion filter) -> no look chip
-    await press('Streetwear');
-    await press('GENERATE OUTFIT');
-    await waitForText(/Weather \d+\/15/);
-    expect(pageText()).not.toMatch(/🎯/); // the look chip; "/10" alone would also match the "/100" total
   });
 
-  it('Work/School does not use Casual-only pieces: it explains the empty result', async () => {
+  it('Smart uses the types, not the tags: a T-shirt and jeans tagged Casual still work (neutral, 6/10)', async () => {
     await open();
-    // the pieces are tagged Casual only
-    await press('Work/School');
+    await press('Smart');
     await press('GENERATE OUTFIT');
-    await waitForText('No suitable outfits found.');
-    expect(pageText()).toContain('tagged for other occasions');
+    await waitForText(/Smart 6\/10/);
   });
 
-  it('shows the fit chip only for a look with a style', async () => {
+  it('shows the fit chip only for a look with a fit preference', async () => {
     await open();
-    await press('Going out');
+    await press('Indoor');
     await press('GENERATE OUTFIT');
     await waitForText('Outfit 1');
     expect(pageText()).not.toContain('Fit ');
@@ -202,12 +194,12 @@ describe('Suggest page: generating', () => {
     await waitForText(/Fit \d+\/15/);
   });
 
-  it('explains an empty result when every piece is tagged for another occasion', async () => {
+  it('explains an empty result when the pieces do not suit the look (by type)', async () => {
     await open();
     await press('Formal');
     await press('GENERATE OUTFIT');
     await waitForText('No suitable outfits found.');
-    expect(pageText()).toContain('tagged for other occasions');
+    expect(pageText()).toContain('do not suit Formal');
   });
 });
 

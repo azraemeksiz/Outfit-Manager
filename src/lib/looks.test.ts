@@ -1,18 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK, LOOKS, getLook, lookContext } from './looks';
-import { OCCASIONS } from './occasions';
+import { GARMENT_TYPES } from './garmentTypes';
+import { DEFAULT_LOOK, LOOKS, getLook, lookContext, lookSilhouette, lookTypeScore } from './looks';
 import { STYLES } from './styles';
+import type { Item } from './types';
 
 /**
- * Plan v4 / S1: occasion and style become ONE list of looks. A look is a row of a table: the occasion tag
- * filter it uses and the style knobs it uses. Smart is folded into Work/School, Party into Going out.
- * There is no "Any": the page always has a look (Everyday by default).
+ * Plan v4. S1: occasion and style are ONE list of looks. S2: a look is decided by garment TYPES
+ * (a short table per look: excluded types never appear, favoured types earn the look points) and by a
+ * fit preference. Item occasion tags are no longer used. All numbers are starting hypotheses.
  */
-describe('looks', () => {
-  it('is one list of nine looks, in this order, without Any, Smart or Party', () => {
+const ALL_TYPES = Object.values(GARMENT_TYPES).flat().map((t) => t!);
+const ids = (f: (t: (typeof ALL_TYPES)[number]) => boolean) => ALL_TYPES.filter(f).map((t) => t.id);
+
+let nextId = 1;
+const piece = (type: string | null, category = 'top', fit: string | null = null): Item => ({
+  id: nextId++,
+  name: type ?? 'untyped',
+  category,
+  type,
+  fit
+});
+
+describe('the look list', () => {
+  it('is nine looks, Work/School renamed Smart (semi-formal), no Any and no Party', () => {
     expect(LOOKS.map((l) => l.id)).toEqual([
       'everyday',
-      'work',
+      'smart',
       'out',
       'formal',
       'sport',
@@ -21,10 +34,9 @@ describe('looks', () => {
       'minimal',
       'maximalist'
     ]);
-    const labels = LOOKS.map((l) => l.label);
-    expect(labels).toEqual([
+    expect(LOOKS.map((l) => l.label)).toEqual([
       'Everyday',
-      'Work/School',
+      'Smart',
       'Going out',
       'Formal',
       'Sport',
@@ -33,36 +45,122 @@ describe('looks', () => {
       'Minimal',
       'Maximalist'
     ]);
-    for (const gone of ['Any', 'Smart', 'Party', 'Casual']) expect(labels).not.toContain(gone);
-  });
-
-  it('opens with Everyday', () => {
     expect(DEFAULT_LOOK).toBe('everyday');
+    expect(getLook('nope' as never).id).toBe('everyday');
   });
 
-  it('maps every look to the occasion filter and the style knobs it uses', () => {
-    expect(lookContext('everyday')).toEqual({ occasion: 'Casual', style: 'everyday' });
-    expect(lookContext('work')).toEqual({ occasion: 'Work', style: 'smart' });
-    expect(lookContext('sport')).toEqual({ occasion: 'Sport', style: 'sporty' });
-    // No style of their own yet (decided for S1): scored as without a style, like before.
-    expect(lookContext('out')).toEqual({ occasion: 'Out', style: null });
-    expect(lookContext('formal')).toEqual({ occasion: 'Formal', style: null });
-    expect(lookContext('indoor')).toEqual({ occasion: 'Indoor', style: null });
-    // Style only, no occasion filter (decided for S1): the type rules of S2 clean them up.
-    expect(lookContext('streetwear')).toEqual({ occasion: '', style: 'streetwear' });
-    expect(lookContext('minimal')).toEqual({ occasion: '', style: 'minimal' });
-    expect(lookContext('maximalist')).toEqual({ occasion: '', style: 'maximalist' });
-  });
-
-  it('only uses occasions and styles that exist', () => {
+  it('only names types and styles that exist', () => {
+    const typeIds = ALL_TYPES.map((t) => t.id);
     const styleIds = STYLES.map((s) => s.id) as string[];
     for (const l of LOOKS) {
-      if (l.occasion) expect(OCCASIONS as readonly string[]).toContain(l.occasion);
+      for (const t of [...l.exclude, ...l.favored]) expect(typeIds, `${l.id}: ${t}`).toContain(t);
       if (l.style) expect(styleIds).toContain(l.style);
+      // a type is never both excluded and favoured
+      for (const t of l.favored) expect(l.exclude, `${l.id}: ${t}`).not.toContain(t);
     }
   });
 
-  it('falls back to Everyday for an unknown id', () => {
-    expect(getLook('nope' as never).id).toBe('everyday');
+  it('gives the recommender the look, the style, and "Indoor" only for the indoor look (no coat, no weather)', () => {
+    expect(lookContext('everyday')).toEqual({ look: 'everyday', occasion: '', style: 'everyday' });
+    expect(lookContext('smart')).toEqual({ look: 'smart', occasion: '', style: 'smart' });
+    expect(lookContext('indoor')).toEqual({ look: 'indoor', occasion: 'Indoor', style: null });
+    expect(lookContext('streetwear').style).toBe('streetwear');
+  });
+});
+
+describe('excluded types (never appear in the look)', () => {
+  const ex = (id: string) => getLook(id as never).exclude;
+
+  it('Everyday: only the evening dress', () => {
+    expect(ex('everyday')).toEqual(['evening-dress']);
+  });
+
+  it('Smart (semi-formal): no tank/crop, shorts, sweatpants, leggings, sandals, slippers, hoodie or evening dress', () => {
+    for (const t of ['tank', 'shorts', 'sweatpants', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress']) {
+      expect(ex('smart'), t).toContain(t);
+    }
+    // a plain T-shirt, jeans, sneakers, a blazer and heels stay possible: Smart is not Formal
+    for (const t of ['tshirt', 'jeans', 'sneakers', 'blazer', 'heels', 'boots']) expect(ex('smart'), t).not.toContain(t);
+  });
+
+  it('Going out: no sweatpants, no slippers', () => {
+    expect([...ex('out')].sort()).toEqual(['slippers', 'sweatpants']);
+  });
+
+  it('Formal: every casual (formality 1) type, and boots', () => {
+    for (const t of [...ids((t) => t.formality === 1), 'boots']) expect(ex('formal'), t).toContain(t);
+    for (const t of ['blazer', 'evening-dress', 'heels', 'trousers', 'shirt', 'loafers', 'knit', 'smart-dress']) {
+      expect(ex('formal'), t).not.toContain(t);
+    }
+  });
+
+  it('Sport: everything but sport pieces (crop tops and long sleeves are fine)', () => {
+    const allowed = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer'];
+    expect([...ex('sport')].sort()).toEqual(ids((t) => !allowed.includes(t.id)).sort());
+  });
+
+  it('Indoor: no heels, boots, evening dress, blazer or coats', () => {
+    expect([...ex('indoor')].sort()).toEqual(['blazer', 'boots', 'coat', 'evening-dress', 'heels', 'puffer']);
+  });
+
+  it('Streetwear: no heels, flats, evening dress or smart dress (crop tops allowed)', () => {
+    expect([...ex('streetwear')].sort()).toEqual(['evening-dress', 'flats', 'heels', 'smart-dress']);
+  });
+
+  it('Minimal and Maximalist exclude nothing: their colour and print knobs do the work', () => {
+    expect(ex('minimal')).toEqual([]);
+    expect(ex('maximalist')).toEqual([]);
+  });
+});
+
+describe('look points from the types (favoured 1, neutral 0.6)', () => {
+  it('everything favoured gives 1, everything neutral 0.6', () => {
+    const smart = getLook('smart');
+    expect(lookTypeScore([piece('trousers', 'bottom'), piece('shirt'), piece('loafers', 'shoes')], smart)).toBe(1);
+    expect(lookTypeScore([piece('jeans', 'bottom'), piece('tshirt'), piece('sneakers', 'shoes')], smart)).toBeCloseTo(0.6, 6);
+  });
+
+  it('a mix is the average; an untyped (old) piece counts as neutral', () => {
+    const smart = getLook('smart');
+    expect(lookTypeScore([piece('trousers', 'bottom'), piece('tshirt')], smart)).toBeCloseTo(0.8, 6);
+    expect(lookTypeScore([piece('trousers', 'bottom'), piece(null)], smart)).toBeCloseTo(0.8, 6);
+  });
+
+  it('a look without favoured types (Maximalist) gives full points to every outfit', () => {
+    expect(lookTypeScore([piece('jeans', 'bottom'), piece('tshirt')], getLook('maximalist'))).toBe(1);
+  });
+
+  it('Going out does not favour the evening dress (too much for a night out); Formal does', () => {
+    expect(getLook('out').favored).not.toContain('evening-dress');
+    expect(getLook('formal').favored).toContain('evening-dress');
+  });
+});
+
+describe('fit preference per look (feeds the silhouette points)', () => {
+  it('Streetwear: loose first, regular still has a place, slim on slim hardly', () => {
+    const s = lookSilhouette('streetwear')!;
+    expect(s.oversized).toBe(1);
+    expect(s.regular).toBeGreaterThanOrEqual(0.6);
+    expect(s.fitted).toBeLessThanOrEqual(0.3);
+    // a crop top (slim) over loose trousers is a streetwear look
+    expect(s.contrast).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it('Formal: slim and regular best, a loose blazer or wide trousers still fine', () => {
+    const s = lookSilhouette('formal')!;
+    expect(s.fitted).toBe(1);
+    expect(s.regular).toBe(1);
+    expect(s.contrast).toBe(1); // wide trousers with a fitted top
+    expect(s.oversized).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('Sport: fit does not matter; Indoor: no fit criterion at all', () => {
+    expect(new Set(Object.values(lookSilhouette('sport')!))).toEqual(new Set([1]));
+    expect(lookSilhouette('indoor')).toBeNull();
+  });
+
+  it('looks with a style and no fit table of their own use the style (Everyday, Smart, Minimal, Maximalist)', () => {
+    const everyday = STYLES.find((s) => s.id === 'everyday')!.silhouetteScores;
+    expect(lookSilhouette('everyday')).toEqual(everyday);
   });
 });
