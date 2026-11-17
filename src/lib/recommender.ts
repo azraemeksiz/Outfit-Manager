@@ -423,7 +423,7 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     const removed = allItems.length - byOccasion.length;
     return {
       reason: 'occasion',
-      message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${occasionLabel(ctx.occasion)}. Choose "Any" or tag more pieces with ${occasionLabel(ctx.occasion)}.`
+      message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${occasionLabel(ctx.occasion)}. Choose another look or tag more pieces with ${occasionLabel(ctx.occasion)}.`
     };
   }
 
@@ -449,7 +449,7 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     };
   }
 
-  return { reason: 'unknown', message: 'No outfit scored high enough. Try another occasion or style.' };
+  return { reason: 'unknown', message: 'No outfit scored high enough. Try another look.' };
 }
 
 /** Highest score wins; on a tie the lowest id wins, so the wardrobe order never matters. */

@@ -4,10 +4,12 @@
   import { buildUserStyleProfile, diagnoseEmpty, filterItems, generateOutfitCombinations } from '$lib/recommender';
   import type { RecommenderContext } from '$lib/recommender';
   import CalendarModal from './CalendarModal.svelte';
-  import StyleOccasionPicker from './StyleOccasionPicker.svelte';
+  import LookPicker from './LookPicker.svelte';
   import SuggestionCard from './SuggestionCard.svelte';
   import WeatherCard from './WeatherCard.svelte';
   import type { StyleId } from '$lib/styles';
+  import { DEFAULT_LOOK, getLook, lookContext } from '$lib/looks';
+  import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
 
   let items: Item[] = [];
@@ -16,8 +18,11 @@
     patternAffinity: 0.5,
     colorAffinities: []
   };
+  // One choice: the look sets the occasion filter and the style (plan v4 / S1).
+  let look: LookId = DEFAULT_LOOK;
   let occasion = '';
   let style: StyleId | null = null;
+  $: ({ occasion, style } = lookContext(look));
   let emptyMessage = '';
   let loading = false;
   let weatherLoading = false;
@@ -236,7 +241,7 @@
       </div>
     {/if}
 
-    <StyleOccasionPicker bind:occasion bind:style />
+    <LookPicker bind:look />
 
     <button on:click={generate} disabled={loading}
       class="w-full bg-pink-500 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-pink-100 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 mb-8">
@@ -248,7 +253,7 @@
         <div class="bg-white rounded-[24px] p-8 text-center shadow-sm border border-gray-50">
           <p class="text-2xl mb-2">😕</p>
           <p class="font-bold text-gray-700">No suitable outfits found.</p>
-          <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or changing the occasion.'}</p>
+          <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or choosing another look.'}</p>
         </div>
       {:else}
         <div class="space-y-4">
@@ -256,7 +261,7 @@
             <SuggestionCard
               {suggestion}
               index={i}
-              {occasion}
+              lookLabel={getLook(look).label}
               saved={calendarSavedIndex === i}
               on:add={() => openCalendarModal(suggestion)}
             />

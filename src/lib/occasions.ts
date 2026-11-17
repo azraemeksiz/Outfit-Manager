@@ -2,8 +2,8 @@ import type { Item } from './types';
 
 /**
  * Occasions. The stored values are the tag names; the app shows friendly labels.
- * Work/School and Going out are new: they accept compatible tags, so a wardrobe that is only tagged with
- * the older occasions still has pieces for them.
+ * They are the item tags (where a piece MAY be worn); the page picks a look (looks.ts) that filters on one of them.
+ * Going out also accepts Party and Casual pieces; Work/School accepts only Work and Formal (plan v4 / S1).
  */
 export const OCCASIONS = ['Casual', 'Work', 'Out', 'Party', 'Formal', 'Sport', 'Indoor'] as const;
 
@@ -25,7 +25,8 @@ export function occasionLabel(occasion: string): string {
 /** The tags a piece may carry to suit an occasion (the occasion's own tag first). */
 const ACCEPTS: Record<string, string[]> = {
   Casual: ['Casual'],
-  Work: ['Work', 'Formal', 'Casual'],
+  // Plan v4 / S1: no longer Casual (casual shorts and tank tops came up for work and school).
+  Work: ['Work', 'Formal'],
   Out: ['Out', 'Party', 'Casual'],
   Party: ['Party'],
   Formal: ['Formal'],

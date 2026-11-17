@@ -60,9 +60,14 @@ describe('occasionMatch: which tags suit an occasion', () => {
   it('an exact tag, a compatible tag, no tag, or a mismatch', () => {
     expect(occasionMatch(piece('top', ['Work']), 'Work')).toBe('exact');
     expect(occasionMatch(piece('top', ['Formal']), 'Work')).toBe('compatible');
-    expect(occasionMatch(piece('top', ['Casual']), 'Work')).toBe('compatible');
     expect(occasionMatch(piece('top', []), 'Work')).toBe('untagged');
     expect(occasionMatch(piece('top', ['Sport']), 'Work')).toBe('none');
+  });
+
+  it('plan v4 / S1: Work/School no longer takes a Casual-only piece (casual shorts came up for work)', () => {
+    expect(occasionMatch(piece('bottom', ['Casual']), 'Work')).toBe('none');
+    // A piece tagged both Casual and Work is still fine.
+    expect(occasionMatch(piece('top', ['Casual', 'Work']), 'Work')).toBe('exact');
   });
 
   it('Going out takes Out, Party and Casual pieces', () => {
@@ -81,7 +86,7 @@ describe('occasionMatch: which tags suit an occasion', () => {
 });
 
 describe('filtering and scoring with the new occasions', () => {
-  it('Work keeps Work, Formal, Casual and untagged pieces and drops the rest', () => {
+  it('Work keeps Work, Formal and untagged pieces and drops the rest (Casual-only too, plan v4 / S1)', () => {
     const items = [
       piece('top', ['Work']),
       piece('top', ['Formal']),
@@ -91,27 +96,27 @@ describe('filtering and scoring with the new occasions', () => {
       piece('top', ['Party'])
     ];
     const kept = filterItems(items, ctx('Work')).map((i) => i.occasions?.join() ?? '');
-    expect(kept.sort()).toEqual(['', 'Casual', 'Formal', 'Work']);
+    expect(kept.sort()).toEqual(['', 'Formal', 'Work']);
   });
 
-  it('an existing Casual-only wardrobe still gets suggestions for Work and Going out', () => {
+  it('a Casual-only wardrobe still gets suggestions for Going out, but not for Work/School', () => {
     const items = [piece('top', ['Casual']), piece('bottom', ['Casual'])];
-    for (const occasion of ['Work', 'Out']) {
-      const c = ctx(occasion);
-      expect(generateOutfitCombinations(filterItems(items, c), c).length, occasion).toBe(1);
-    }
+    const out = ctx('Out');
+    expect(generateOutfitCombinations(filterItems(items, out), out).length).toBe(1);
+    const work = ctx('Work');
+    expect(generateOutfitCombinations(filterItems(items, work), work).length).toBe(0);
   });
 
   it('the occasion criterion: exact tag 1, compatible tag 0.75, untagged 0.5', () => {
     expect(scoreOccasionNorm([piece('top', ['Work'])], 'Work')).toBe(1);
-    expect(scoreOccasionNorm([piece('top', ['Casual'])], 'Work')).toBe(0.75);
+    expect(scoreOccasionNorm([piece('top', ['Formal'])], 'Work')).toBe(0.75);
     expect(scoreOccasionNorm([piece('top', [])], 'Work')).toBe(0.5);
-    expect(scoreOccasionNorm([piece('top', ['Work']), piece('bottom', ['Casual'])], 'Work')).toBe(0.875);
+    expect(scoreOccasionNorm([piece('top', ['Work']), piece('bottom', ['Formal'])], 'Work')).toBe(0.875);
   });
 
   it('an explicitly tagged outfit outranks one that is only compatible', () => {
     const exactTop = piece('top', ['Work']);
-    const compatTop = piece('top', ['Casual']);
+    const compatTop = piece('top', ['Formal']);
     const bottom = piece('bottom', ['Work']);
     const c = ctx('Work');
     const result = generateOutfitCombinations(filterItems([compatTop, exactTop, bottom], c), c);

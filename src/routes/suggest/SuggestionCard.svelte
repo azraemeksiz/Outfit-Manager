@@ -2,12 +2,11 @@
   import { createEventDispatcher } from 'svelte';
   import type { Suggestion } from '$lib/types';
   import { scoreBadgeColor, scoreLabel } from '$lib/scoreLabel';
-  import { occasionLabel } from '$lib/occasions';
-
   /** One suggested outfit: score, score breakdown chips, its pieces and the "Add to Calendar" button. */
   export let suggestion: Suggestion;
   export let index: number;
-  export let occasion: string;
+  /** Name of the chosen look, shown on the occasion chip. */
+  export let lookLabel: string;
   /** True once this outfit has been saved to the calendar. */
   export let saved = false;
 
@@ -55,7 +54,7 @@
     </span>
     {#if suggestion.scoreBreakdown.max.occasion > 0}
       <span class="text-[11px] font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
-        🎯 {occasionLabel(occasion)} {suggestion.scoreBreakdown.occasion}/{suggestion.scoreBreakdown.max.occasion}
+        🎯 {lookLabel} {suggestion.scoreBreakdown.occasion}/{suggestion.scoreBreakdown.max.occasion}
       </span>
     {/if}
     {#if suggestion.scoreBreakdown.max.silhouette > 0}

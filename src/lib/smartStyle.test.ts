@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STYLES, getStyle, patternScoreForStyle, styleOccasionHint } from './styles';
+import { STYLES, getStyle, patternScoreForStyle } from './styles';
 import { scoreOutfitColorForPalette } from './colorStyle';
 import { computeScore } from './recommender';
 import type { RecommenderContext } from './recommender';
@@ -70,13 +70,6 @@ describe('Smart style', () => {
     expect(colour('smart', base('#d62828'))).toBeGreaterThanOrEqual(0.6);
     const loud = [piece('top', ['#d62828']), piece('bottom', ['#28d628']), piece('shoes', ['#2828d6'])];
     expect(colour('smart', loud)).toBeLessThanOrEqual(0.35);
-  });
-
-  it('suits Work, Going out, Casual and Formal; not Sport', () => {
-    for (const occasion of ['Work', 'Out', 'Casual', 'Formal']) {
-      expect(styleOccasionHint('smart', occasion).fit, occasion).toBe('good');
-    }
-    expect(styleOccasionHint('smart', 'Sport').fit).toBe('poor');
   });
 });
 
