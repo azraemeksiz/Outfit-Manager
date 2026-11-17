@@ -6,6 +6,10 @@
   import { paletteToSave } from '$lib/palette';
   import { OCCASION_TAGS, tagError } from '$lib/tags';
   import { occasionLabel } from '$lib/occasions';
+  import { onMount } from 'svelte';
+  import { suggestedTags, typesFor } from '$lib/garmentTypes';
+  import { decideType, scoreTypes } from '$lib/typeGuess';
+  import { embedPhoto, preloadTypeModel } from '$lib/typeModel';
 
   const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
   const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -28,7 +32,64 @@
   let colorDetected = false;
   let detectedColors: string[] = [];
 
+  // Garment type: suggested from the photo, the user confirms or changes it. Optional.
+  let type: string | null = null;
+  let typeTouched = false;
+  let typeStatus: 'idle' | 'thinking' | 'done' | 'unavailable' = 'idle';
+  let photoEmbedding: number[] | null = null;
+  let categoryTouched = false;
+  // All types compete first: the best one also tells the category (a legging photo is a bottom, not a top).
+  $: overall = photoEmbedding ? decideType(scoreTypes(photoEmbedding)) : null;
+  $: categoryAuto = overall?.mode === 'auto' && !categoryTouched;
+  $: if (categoryAuto && overall && category !== overall.best.category) category = overall.best.category;
+  $: typeOptions = typesFor(category);
+  // A type of another category (the category changed by itself) is dropped.
+  $: if (type && !typeOptions.some((t) => t.id === type)) type = null;
+  $: typeDecision = photoEmbedding ? decideType(scoreTypes(photoEmbedding, category)) : null;
+  // Confident guess: filled in, unless the user already chose.
+  $: if (typeDecision?.mode === 'auto' && !typeTouched && type === null) type = typeDecision.best.id;
+
+  // The model download starts when the form opens, so it is ready by the time a photo is picked.
+  onMount(() => preloadTypeModel());
+
+  function chooseType(id: string) {
+    typeTouched = true;
+    type = type === id ? null : id;
+  }
+
+  function onCategoryChange() {
+    // The user chose the category: it is no longer guessed. The types belong to it: start over
+    // (the guess is recomputed from the same photo).
+    categoryTouched = true;
+    type = null;
+    typeTouched = false;
+    fit = null;
+  }
+
+  async function guessTypeFrom(src: string, token: number) {
+    typeStatus = 'thinking';
+    const embedding = await embedPhoto(src);
+    if (token !== selectToken) return;
+    photoEmbedding = embedding;
+    typeStatus = embedding ? 'done' : 'unavailable';
+  }
+
+  // Tags pre-selected from a confident type. Once the user touches a group, it is theirs.
+  let seasonsTouched = false;
+  let occasionsTouched = false;
+  let tagsSuggestedFor: string | null = null;
+  $: confidentType = typeDecision?.mode === 'auto' && type === typeDecision.best.id ? type : null;
+  $: if (confidentType && tagsSuggestedFor !== confidentType) {
+    tagsSuggestedFor = confidentType;
+    const s = suggestedTags(confidentType);
+    if (!seasonsTouched && s.seasons.length) seasons = s.seasons;
+    if (!occasionsTouched && s.occasions.length) occasions = s.occasions;
+  }
+  $: seasonsSuggested = !!tagsSuggestedFor && !seasonsTouched && seasons.length > 0;
+  $: occasionsSuggested = !!tagsSuggestedFor && !occasionsTouched && occasions.length > 0;
+
   function toggleSeason(s: string) {
+    seasonsTouched = true;
     if (seasons.includes(s)) {
       seasons = seasons.filter(x => x !== s);
     } else {
@@ -37,6 +98,7 @@
   }
 
   function toggleOccasion(o: string) {
+    occasionsTouched = true;
     if (occasions.includes(o)) {
       occasions = occasions.filter(x => x !== o);
     } else {
@@ -114,6 +176,14 @@
     uploadStatus = 'uploading';
     uploadPromise = null;
     cutoutUrl = null;
+    photoEmbedding = null;
+    typeStatus = 'idle';
+    if (!typeTouched) type = null;
+    categoryTouched = false; // a new photo: the category is guessed again
+    // Tags that were only suggested are taken back; the ones the user chose stay.
+    if (!seasonsTouched && tagsSuggestedFor) seasons = [];
+    if (!occasionsTouched && tagsSuggestedFor) occasions = [];
+    tagsSuggestedFor = null;
     // The colours are only filled in if the user has not corrected them meanwhile.
     const paletteAtSelect = JSON.stringify(palette);
 
@@ -132,10 +202,14 @@
     let result: ReturnType<typeof extractPalette> | null = null;
     try {
       const url = await upload;
-      if (token === selectToken) cutoutUrl = url;
+      if (token === selectToken) {
+        cutoutUrl = url;
+        void guessTypeFrom(url, token); // in parallel with the colours
+      }
       result = await detectColors(url, true);
     } catch {
       // Upload failed: fall back to the local photo below.
+      if (token === selectToken) void guessTypeFrom(photoPreview, token);
     }
     if (token !== selectToken) return;
     if (!result || result.palette.length === 0) {
@@ -215,6 +289,8 @@
       is_patterned,
       // Only sent when chosen, so adding items keeps working before the DB column exists.
       ...(showFit && fit ? { fit } : {}),
+      // Same: only sent when set, so adding items works before the `type` column exists.
+      ...(type ? { type } : {}),
       photo_url,
       user_id: user.id
     }]);
@@ -276,8 +352,15 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Category</label>
-        <select bind:value={category} class="w-full bg-gray-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
+        <div class="flex items-center justify-between ml-1">
+          <label class="text-xs font-black uppercase tracking-widest text-gray-400">Category</label>
+          {#if typeStatus === 'thinking'}
+            <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
+          {:else if categoryAuto}
+            <span class="text-xs font-bold text-green-500">Suggested ✓ {Math.round((overall?.best.p ?? 0) * 100)}%</span>
+          {/if}
+        </div>
+        <select bind:value={category} on:change={onCategoryChange} class="w-full bg-gray-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
           <option value="top">Top</option>
           <option value="bottom">Bottom</option>
           <option value="dress">Dress</option>
@@ -285,6 +368,37 @@
           <option value="shoes">Shoes</option>
         </select>
       </div>
+
+      {#if typeOptions.length}
+        <div class="space-y-2">
+          <div class="flex items-center justify-between ml-1">
+            <label class="text-xs font-black uppercase tracking-widest text-gray-400">Type (Optional)</label>
+            {#if typeStatus === 'thinking'}
+              <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
+            {:else if typeDecision?.mode === 'auto' && !typeTouched}
+              <span class="text-xs font-bold text-green-500">Suggested ✓ {Math.round(typeDecision.best.p * 100)}%</span>
+            {:else if typeStatus === 'unavailable'}
+              <span class="text-xs font-bold text-gray-400">No suggestion (see console)</span>
+            {:else if typeDecision?.mode === 'ask' && !typeTouched}
+              <span class="text-xs font-bold text-pink-400">
+                Not sure: {typeDecision.candidates.map((c) => `${c.label} ${Math.round(c.p * 100)}%`).join(' / ')}
+              </span>
+            {/if}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            {#each typeOptions as t}
+              {@const likely = typeDecision?.mode === 'ask' && typeDecision.candidates.some((c) => c.id === t.id)}
+              <button
+                type="button"
+                on:click={() => chooseType(t.id)}
+                class="py-3 rounded-2xl font-bold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : likely && !typeTouched ? 'bg-pink-50 text-pink-500 ring-1 ring-pink-300' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
+              >
+                {t.label}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
 
       {#if showFit}
         <div class="space-y-2">
@@ -305,7 +419,8 @@
       {/if}
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
+        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
+          {#if seasonsSuggested}<span class="normal-case tracking-normal font-bold text-green-500">· suggested ✓ change if needed</span>{/if}</label>
         <div class="grid grid-cols-2 gap-2">
           {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
             <button
@@ -320,7 +435,8 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span></label>
+        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Occasion <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
+          {#if occasionsSuggested}<span class="normal-case tracking-normal font-bold text-green-500">· suggested ✓ change if needed</span>{/if}</label>
         <div class="grid grid-cols-3 gap-2">
           {#each OCCASION_TAGS as o}
             <button

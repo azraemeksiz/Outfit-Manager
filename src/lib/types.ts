@@ -17,6 +17,8 @@ export interface Item {
   is_patterned?: boolean | null;
   /** slim / regular / loose; null = not tagged. */
   fit?: string | null;
+  /** Garment type id (see garmentTypes.ts); null = not set. */
+  type?: string | null;
   photo_url?: string | null;
   last_worn_date?: string | null;
 }
