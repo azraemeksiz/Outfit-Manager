@@ -70,12 +70,14 @@ const overlap = (a: string[], b: string[]) => a.filter((x) => b.includes(x)).len
 describe('styles produce clearly different suggestions', () => {
   const lists = Object.fromEntries(STYLES.map((s) => [s.id, topTen(s.id)])) as Record<StyleId, string[]>;
 
-  it('every pair of styles differs in at least 3 of the 10 outfits', () => {
+  // Plan v4: styles alone (no garment types) may share up to 8 of 10 outfits; the user picks a LOOK, and the looks'
+  // type tables separate them much further (lookRules.test.ts; scripts/lookCompare.ts: Smart vs Everyday 0 of 5).
+  it('every pair of styles differs in at least 2 of the 10 outfits', () => {
     for (let i = 0; i < STYLES.length; i++) {
       for (let j = i + 1; j < STYLES.length; j++) {
         const a = STYLES[i].id;
         const b = STYLES[j].id;
-        expect(overlap(lists[a], lists[b]), `${a} vs ${b}`).toBeLessThanOrEqual(7);
+        expect(overlap(lists[a], lists[b]), `${a} vs ${b}`).toBeLessThanOrEqual(8);
       }
     }
   });

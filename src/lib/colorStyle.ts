@@ -72,8 +72,10 @@ function neutralFit(share: number, p: PaletteProfile): number {
 
 /** Colour score (0..1) of an outfit for a style palette; without a palette only the universal layer counts. */
 export function scoreOutfitColorForPalette(items: Item[], palette?: PaletteProfile | null): OutfitColorResult {
-  const base = scoreOutfitColor(items);
-  if (!palette || base.harmony === null) return base;
+  if (!palette) return scoreOutfitColor(items);
+  // A style that welcomes vivid colour is less bothered by bright warm colours together (plan v4).
+  const base = scoreOutfitColor(items, {}, undefined, 1 - palette.vivid);
+  if (base.harmony === null) return base;
 
   const shares = colorShares(items);
   // 1 = the best the default table gives; a style forgives part of what is missing.

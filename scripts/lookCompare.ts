@@ -25,3 +25,4 @@ for (const look of LOOKS) {
 const overlap = [...tops.everyday].filter((x) => tops.streetwear.has(x)).length;
 console.log(`\nEveryday vs Streetwear top-5 overlap: ${overlap}/5`);
 console.log(`Smart vs Formal top-5 overlap: ${[...tops.smart].filter((x) => tops.formal.has(x)).length}/5`);
+console.log(`Smart vs Everyday top-5 overlap: ${[...tops.smart].filter((x) => tops.everyday.has(x)).length}/5`);

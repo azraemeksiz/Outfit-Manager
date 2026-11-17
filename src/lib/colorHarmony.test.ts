@@ -67,12 +67,14 @@ describe('classifyHarmony', () => {
     expect(classifyHarmony(['#d62828', '#f28c28'])).toBe('analogous');
   });
 
-  it('opposite hues -> complementary', () => {
-    expect(classifyHarmony(['#d62828', '#28d6d6'])).toBe('complementary');
+  it('opposite hues -> complementary when one side is dark, muted or light; two bright ones -> loud (plan v4)', () => {
+    expect(classifyHarmony(['#7a1022', '#28d6d6'])).toBe('complementary');
+    expect(classifyHarmony(['#d62828', '#28d6d6'])).toBe('complementary-loud');
   });
 
-  it('two hues about 120 degrees apart -> mixed', () => {
-    expect(classifyHarmony(['#d62828', '#28d628'])).toBe('mixed');
+  it('about 120 degrees apart now counts as opposite (red + green); about 75 degrees -> mixed', () => {
+    expect(classifyHarmony(['#d62828', '#28d628'])).toBe('complementary-loud');
+    expect(classifyHarmony(['#d62828', '#a0d628'])).toBe('mixed');
   });
 
   it('three unrelated hues -> clash', () => {
@@ -186,8 +188,10 @@ describe('scoreOutfitColor', () => {
   });
 
   it('accepts a custom score table (for per-style preferences later)', () => {
-    const r = scoreOutfitColor([item('#d62828'), item('#28d6d6')], { complementary: 1 });
-    expect(r.score).toBe(1);
+    const pair = [item('#7a1022'), item('#28d6d6')];
+    const r = scoreOutfitColor(pair, { complementary: 1 });
+    expect(r.harmony).toBe('complementary');
+    expect(r.score).toBeGreaterThan(scoreOutfitColor(pair).score);
   });
 });
 

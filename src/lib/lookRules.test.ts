@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GARMENT_TYPES } from './garmentTypes';
 import { lookContext } from './looks';
 import type { LookId } from './looks';
 import { computeScore, diagnoseEmpty, filterItems, generateOutfitCombinations } from './recommender';
@@ -139,6 +140,26 @@ describe('fit per look (silhouette points)', () => {
     const sport = (fit: string) =>
       computeScore(ctx('sport'), piece('top', 'tshirt', { fit }), piece('bottom', 'shorts', { fit }), null, null).silhouette;
     expect(sport('slim')).toBe(sport('loose'));
+  });
+});
+
+describe('looks give clearly different lists (one typed closet, same colour everywhere)', () => {
+  const fits: Record<string, string> = { hoodie: 'loose', sweatpants: 'loose', shirt: 'slim', leggings: 'slim', tank: 'slim', longsleeve: 'slim' };
+  const closet = (Object.entries(GARMENT_TYPES) as [string, { id: string }[]][]).flatMap(([category, list]) =>
+    list.map((t) => piece(category, t.id, { fit: category === 'shoes' ? null : (fits[t.id] ?? 'regular') }))
+  );
+  const top5 = (look: LookId) =>
+    new Set(
+      generateOutfitCombinations(filterItems(closet, ctx(look, 18)), ctx(look, 18), 5).map((s) =>
+        s.items.map((i) => i.type).join('+')
+      )
+    );
+  const shared = (a: LookId, b: LookId) => [...top5(a)].filter((x) => top5(b).has(x)).length;
+
+  it('Smart vs Everyday, Smart vs Formal and Everyday vs Streetwear share at most 1 of their top 5', () => {
+    expect(shared('smart', 'everyday')).toBeLessThanOrEqual(1);
+    expect(shared('smart', 'formal')).toBeLessThanOrEqual(1);
+    expect(shared('everyday', 'streetwear')).toBeLessThanOrEqual(1);
   });
 });
 

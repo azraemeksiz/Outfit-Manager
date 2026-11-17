@@ -15,17 +15,23 @@ export type HarmonyType =
   | 'accent' // neutrals + exactly one chromatic colour
   | 'monochrome' // two or more chromatic colours of the same hue family
   | 'analogous' // hues within 60 degrees of each other
-  | 'complementary' // two hue families roughly opposite (>= 150 degrees)
-  | 'mixed' // two hue families in between (60..150 degrees)
+  | 'complementary' // two hue families far apart (>= 90 degrees), at least one of them dark, muted or light
+  | 'complementary-loud' // the same, but both bright (bright red + bright green)
+  | 'mixed' // two hue families in between (60..90 degrees)
   | 'clash'; // three or more unrelated hue families
 
-/** Baseline when no style is selected: harmonious types are close, clashing is clearly worse. */
+/**
+ * Baseline when no style is selected: harmonious types are close, clashing is clearly worse.
+ * Plan v4 (Schloss & Palmer 2011; fashion styling practice): opposite colours work when one of them is dark,
+ * muted or light (burgundy + emerald, yellow + lilac); two bright opposites (bright red + bright green) do not.
+ */
 export const DEFAULT_HARMONY_SCORES: Record<HarmonyType, number> = {
   neutral: 0.9,
   accent: 0.9,
   monochrome: 0.85,
   analogous: 0.85,
   complementary: 0.8,
+  'complementary-loud': 0.45,
   mixed: 0.6,
   clash: 0.35
 };
@@ -34,8 +40,11 @@ export const DEFAULT_HARMONY_SCORES: Record<HarmonyType, number> = {
 const SAME_FAMILY_DEG = 20;
 /** Hue span (degrees) that still counts as analogous. */
 const ANALOGOUS_SPAN_DEG = 60;
-/** Distance (degrees) from which two families count as complementary. */
-const COMPLEMENTARY_DEG = 150;
+/**
+ * Distance (degrees) from which two families count as opposite. 90 and not 180: on this (RGB-based HSL) wheel
+ * red and green are about 120 degrees apart, although people call them opposite colours.
+ */
+const COMPLEMENTARY_DEG = 90;
 
 export interface ParsedColor {
   h: number;
@@ -154,7 +163,17 @@ export function classifyHarmony(hexes: string[]): HarmonyType | null {
   if (hueSpan(hues) <= ANALOGOUS_SPAN_DEG) return 'analogous';
   if (families.length >= 3) return 'clash';
   const [a, b] = families.map(familyCenter);
-  return circDist(a, b) >= COMPLEMENTARY_DEG ? 'complementary' : 'mixed';
+  if (circDist(a, b) < COMPLEMENTARY_DEG) return 'mixed';
+  // Loud only when both families have a bright colour; a dark, muted or light side softens the pair.
+  const familyOf = (h: number) => (circDist(h, a) <= circDist(h, b) ? 0 : 1);
+  const brightIn = [false, false];
+  for (const c of chromatic) if (isBrightColor(c)) brightIn[familyOf(c.h)] = true;
+  return brightIn[0] && brightIn[1] ? 'complementary-loud' : 'complementary';
+}
+
+/** Bright = neither soft (light or muted) nor dark: a saturated mid-tone. */
+export function isBrightColor(c: ParsedColor): boolean {
+  return !isSoftColor(c) && c.l >= 30;
 }
 
 /** Character of the chromatic colours: soft (pastel/muted), vivid (saturated mid-tones), a mix, or none (all neutral). */
@@ -238,16 +257,49 @@ function statementHarmony(statement: Item, others: Item[]): HarmonyType {
   return pickedUp ? 'accent' : 'clash';
 }
 
+/** Share of the universal colour score that comes from light-dark contrast (plan v4). */
+export const LIGHTNESS_WEIGHT = 0.15;
+/** Lightness difference (0..1) from which the contrast counts in full. */
+const FULL_CONTRAST = 0.4;
+/** Taken off when two or more bright warm colours meet (bright red + yellow): warm pairs are liked less than cool ones. */
+export const WARM_PENALTY = 0.1;
+
+const isWarmHue = (h: number) => h >= 330 || h <= 70;
+
+function warmPenalty(hexes: string[]): number {
+  const brightWarm = hexes
+    .map(classifyColor)
+    .filter((c): c is ParsedColor => c !== null && c.kind === 'chromatic' && isBrightColor(c) && isWarmHue(c.h));
+  return brightWarm.length >= 2 ? WARM_PENALTY : 0;
+}
+
+/**
+ * Light-dark contrast between the pieces (0.5..1): each piece by its main colour; no contrast keeps half,
+ * a difference of FULL_CONTRAST or more is full. With fewer than two coloured pieces: 0.75 (unknown).
+ */
+export function lightnessContrast(items: Item[]): number {
+  const ls = items
+    .map((i) => itemColors(i)[0])
+    .map((hex) => (hex ? classifyColor(hex) : null))
+    .filter((c): c is ParsedColor => c !== null)
+    .map((c) => c.l / 100);
+  if (ls.length < 2) return 0.75;
+  const diff = Math.max(...ls) - Math.min(...ls);
+  return 0.5 + 0.5 * Math.min(1, diff / FULL_CONTRAST);
+}
+
 /**
  * Scores the colour harmony of all pieces together (0..1).
  * All colours of every piece count. One multi-coloured statement piece does not turn the outfit into a clash
  * by itself: the others must be neutral or pick up one of its colours. Two statement pieces are a clash.
  * No usable colour -> neutral 0.5 with harmony null.
+ * `warmScale` scales the bright-warm penalty: a style that welcomes vivid colour passes a smaller one (colorStyle.ts).
  */
 export function scoreOutfitColor(
   items: Item[],
   scores: Partial<Record<HarmonyType, number>> = {},
-  toneScores?: Partial<Record<ToneType, number>>
+  toneScores?: Partial<Record<ToneType, number>>,
+  warmScale = 1
 ): OutfitColorResult {
   const statements = items.filter(isStatementPiece);
   const hexes = items.flatMap(itemColors);
@@ -259,7 +311,9 @@ export function scoreOutfitColor(
         : classifyHarmony(hexes);
   if (!harmony) return { score: 0.5, harmony: null, tone: null };
   const tone = classifyTone(hexes);
-  const harmonyScore = scores[harmony] ?? DEFAULT_HARMONY_SCORES[harmony];
+  const typeScore = (scores[harmony] ?? DEFAULT_HARMONY_SCORES[harmony]) - warmScale * warmPenalty(hexes);
+  // Plan v4: light-dark contrast between the pieces is part of the universal colour score (small weight).
+  const harmonyScore = typeScore * (1 - LIGHTNESS_WEIGHT) + lightnessContrast(items) * LIGHTNESS_WEIGHT;
   const toneScore = toneScores?.[tone];
   const score = toneScore === undefined ? harmonyScore : harmonyScore * (1 - TONE_WEIGHT) + toneScore * TONE_WEIGHT;
   return { score, harmony, tone };

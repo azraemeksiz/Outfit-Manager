@@ -39,3 +39,40 @@ Dürüst sonuç: **hakemli, stile göre renk tercihi veren bir çalışma buluna
 2. Varsayılan (stil seçilmemiş) tablonun yönü Deng vd. ve vitrin çalışmasıyla desteklenir.
 3. Stil tabloları **tasarım hipotezi**: kaynaklar yön gösterir, sayılar kullanıcı testinde doğrulanır (kombin çiftlerinde "bu stile hangisi daha yakın" sorusu, algoritma sıralamasıyla karşılaştırma). Bu zaten `improvement_plan` içindeki değerlendirme adımıyla örtüşüyor.
 4. Kitap (Wada) sadece doğrulama setinde: 20-30 palet, uygulamaya gömülmez.
+
+## Colour harmony, colour preference and learning from feedback (checked 2026-11-18)
+Status: VERIFIED = DOI checked in Crossref; PARTLY = book, metadata from Open Library; "read" says how much was read.
+Two points are NOT confirmed and must not be cited as findings yet: the Ou & Luo 2006 "bluish pairs harmonise, reddish pairs score low"
+(search snippet only) and the Itten/Munsell hue-step counting (own reasoning).
+
+| Reference | DOI / ISBN | Status | Read |
+|---|---|---|---|
+| Itten, J. The Art of Color. Van Nostrand Reinhold (orig. Kunst der Farbe, 1961) | ISBN 0442240376 | PARTLY | metadata |
+| Itten, J. (ed. Birren) The Elements of Color. Van Nostrand Reinhold, 1970 | ISBN 0442240384 | PARTLY | metadata |
+| Moon, P., Spencer, D. E. (1944). Geometric Formulation of Classical Color Harmony. JOSA 34(1), 46 | 10.1364/JOSA.34.000046 | VERIFIED | metadata |
+| Matsuda, Y. (1995). Color design. Asakura Shoten (Japanese) | - | cited via Cohen-Or 2006 | secondary |
+| Tokumaru, M., Muranaka, N., Imanishi, S. (2002). Color design support system considering color harmony. FUZZ-IEEE'02, 378-383 | 10.1109/fuzz.2002.1005020 | VERIFIED | metadata |
+| Cohen-Or, D. et al. (2006). Color harmonization. ACM TOG 25(3), 624-630 | 10.1145/1141911.1141933 | VERIFIED | full text |
+| Ou, L.-C., Luo, M. R. (2006). A colour harmony model for two-colour combinations. Color Res. Appl. 31(3), 191-204 | 10.1002/col.20208 | VERIFIED | abstract |
+| Ou, L.-C. et al. (2011). Additivity of colour harmony. Color Res. Appl. 36(5), 355-372 | 10.1002/col.20624 | VERIFIED | abstract |
+| Ou, L.-C. et al. (2018). Universal models of colour emotion and colour harmony. Color Res. Appl. 43(5), 736-748 | 10.1002/col.22243 | VERIFIED | abstract |
+| Szabó, F., Bodrogi, P., Schanda, J. (2010). Experimental modeling of colour harmony. Color Res. Appl. 35(1), 34-49 | 10.1002/col.20558 | VERIFIED | abstract |
+| Schloss, K. B., Palmer, S. E. (2011). Aesthetic response to color combinations: preference, harmony, and similarity. Atten. Percept. Psychophys. 73(2), 551-571 | 10.3758/s13414-010-0027-0 | VERIFIED | full text |
+| Palmer, S. E., Schloss, K. B. (2010). An ecological valence theory of human color preference. PNAS 107(19), 8877-8882 | 10.1073/pnas.0906172107 | VERIFIED | abstract |
+| Palmer, S. E., Schloss, K. B., Sammartino, J. (2013). Visual Aesthetics and Human Preference. Annu. Rev. Psychol. 64, 77-107 | 10.1146/annurev-psych-120710-100504 | VERIFIED | abstract |
+| O'Donovan, P., Agarwala, A., Hertzmann, A. (2011). Color compatibility from large datasets. ACM TOG 30(4), art. 63 | 10.1145/2010324.1964958 | VERIFIED | full text |
+| Li, H.-C. et al. (2025). Establishing colour harmony evaluation and recommendation model for clothing colour matching based on machine learning and deep learning. Fashion and Textiles 12, art. 27 | 10.1186/s40691-025-00433-y | VERIFIED | abstract |
+| Hu, Y., Koren, Y., Volinsky, C. (2008). Collaborative Filtering for Implicit Feedback Datasets. ICDM 2008, 263-272 | 10.1109/ICDM.2008.22 | VERIFIED | metadata |
+| Jawaheer, G., Weller, P., Kostkova, P. (2014). Modeling User Preferences in Recommender Systems. ACM TiiS 4(2), 1-26 | 10.1145/2512208 | VERIFIED | abstract |
+| Burke, R. (2002). Hybrid Recommender Systems: Survey and Experiments. UMUAI 12(4), 331-370 | 10.1023/A:1021240730564 | VERIFIED | metadata |
+| Felfernig, A., Burke, R. (2008). Constraint-based recommender systems: technologies and research issues. ICEC '08, 1-10 | 10.1145/1409540.1409544 | VERIFIED | metadata |
+| Koren, Y. (2008). Factorization meets the neighborhood. KDD '08, 426-434 | 10.1145/1401890.1401944 | VERIFIED | metadata |
+| Gelman, A. et al. Bayesian Data Analysis, 3rd ed. CRC Press, 2013 | ISBN 9781439840955 | PARTLY | metadata |
+
+What the fully read sources say (for the thesis, with the source):
+- Schloss & Palmer 2011 (48 participants, 992 pairs): preference and harmony rise with hue similarity; "virtually no evidence" that contrasting
+  (complementary) hues are harmonious; cool colours are more harmonious and preferred than warm; saturated red gives particularly disliked
+  pairs; preference is also driven by lightness contrast. People agree more on harmony (r = .51 with the group) than on preference (r = .36).
+- O'Donovan et al. 2011: hue templates (Matsuda style) did not predict compatibility ratings; dark themes rate poorly; users agreed on only
+  52% of themes; a per-user-cluster model chosen from 5 ratings cut prediction error by about 18% (20 ratings: about 30%).
+- Cohen-Or et al. 2006: harmony templates are defined on hue only; tone (saturation/value) is left to other work.

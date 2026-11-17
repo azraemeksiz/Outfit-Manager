@@ -26,6 +26,7 @@
     monochrome: 'Monochrome',
     analogous: 'Analogous colors',
     complementary: 'Complementary colors',
+    'complementary-loud': 'Two bright opposites',
     mixed: 'Mixed colors',
     clash: 'Bold clash'
   };

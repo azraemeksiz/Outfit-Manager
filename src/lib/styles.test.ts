@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STYLES, getStyle, paletteForStyle, patternScoreForStyle } from './styles';
-import { DEFAULT_HARMONY_SCORES } from './colorHarmony';
+import { DEFAULT_HARMONY_SCORES, scoreOutfitColor } from './colorHarmony';
 import { scoreOutfitColorForPalette } from './colorStyle';
 import type { Item } from './types';
 
@@ -127,6 +127,8 @@ describe('style-dependent colour scoring', () => {
   });
 
   it('without a style only the universal harmony table is used', () => {
-    expect(score(neutral, null)).toBe(DEFAULT_HARMONY_SCORES.neutral);
+    // the universal score (harmony type + light-dark contrast, plan v4), no style layer on top
+    expect(score(neutral, null)).toBe(scoreOutfitColor(neutral).score);
+    expect(score(neutral, null)).toBeGreaterThanOrEqual(DEFAULT_HARMONY_SCORES.neutral * 0.85);
   });
 });
