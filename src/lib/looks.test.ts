@@ -103,8 +103,8 @@ describe('excluded types (never appear in the look)', () => {
     expect([...ex('indoor')].sort()).toEqual(['blazer', 'boots', 'coat', 'evening-dress', 'heels', 'puffer']);
   });
 
-  it('Streetwear: no heels, flats, evening dress or smart dress (crop tops allowed)', () => {
-    expect([...ex('streetwear')].sort()).toEqual(['evening-dress', 'flats', 'heels', 'smart-dress']);
+  it('Streetwear (hip hop): no heels, flats, evening dress, smart dress or leggings (crop tops allowed)', () => {
+    expect([...ex('streetwear')].sort()).toEqual(['evening-dress', 'flats', 'heels', 'leggings', 'smart-dress']);
   });
 
   it('Minimal and Maximalist exclude nothing: their colour and print knobs do the work', () => {

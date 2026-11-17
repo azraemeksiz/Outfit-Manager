@@ -11,8 +11,8 @@ const complementary = [piece('#d62828'), piece('#28d6d6')];
 const clash = [piece('#d62828'), piece('#28d628'), piece('#2828d6')];
 
 describe('style tables', () => {
-  it('defines the six styles with unique ids', () => {
-    expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'smart', 'streetwear', 'everyday', 'sporty', 'maximalist']);
+  it('defines the seven styles with unique ids (formal added for the Formal look, plan v4)', () => {
+    expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'smart', 'streetwear', 'everyday', 'sporty', 'maximalist', 'formal']);
   });
 
   it('gives every style a pattern profile, all values sensible', () => {

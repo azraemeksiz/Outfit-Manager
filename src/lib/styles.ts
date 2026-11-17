@@ -15,7 +15,7 @@ import type { SilhouetteType } from './silhouette';
  * they are to be validated with the user test, not treated as ground truth.
  */
 
-export type StyleId = 'minimal' | 'smart' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist';
+export type StyleId = 'minimal' | 'smart' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist' | 'formal';
 
 /**
  * Pattern tolerance of a style, as a function of the outfit's pattern load (see patternLoad):
@@ -93,6 +93,17 @@ export const STYLES: StyleProfile[] = [
     pattern: { plain: 0.4, free: 2.5, half: 2.5 },
     // Nearly flat: every silhouette is fine, looser pieces are only slightly ahead.
     silhouetteScores: { oversized: 0.95, contrast: 0.95, relaxed: 0.9, regular: 0.85, fitted: 0.8 }
+  },
+  {
+    // Plan v4, the Formal look: a neutral base; one vivid colour that goes with it is fine (red with white or black),
+    // two loud colours together are not (they push the neutral share below the minimum); no harmony problem is
+    // forgiven; little print. The look's own fit table (looks.ts) is used instead of the silhouette scores below.
+    id: 'formal',
+    label: 'Formal',
+    emoji: '🎩',
+    palette: { neutralMin: 0.6, neutralMax: 1, vivid: 0.6, clash: 0 },
+    pattern: { plain: 1.0, free: 0.5, half: 0.75 },
+    silhouetteScores: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
   }
 ];
 

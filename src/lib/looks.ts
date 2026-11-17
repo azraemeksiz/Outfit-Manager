@@ -74,11 +74,11 @@ export const LOOKS: Look[] = [
   },
   {
     // Only formal pieces: every casual type and boots are out. A big blazer or wide trousers are fine,
-    // especially over or under a fitted piece.
+    // especially over or under a fitted piece. Colours: the formal style (neutral base, one fitting accent).
     id: 'formal',
     label: 'Formal',
     emoji: '🎩',
-    style: null,
+    style: 'formal',
     exclude: [...casualTypes, 'boots'],
     favored: ['blazer', 'evening-dress', 'heels', 'trousers', 'shirt', 'loafers', 'coat'],
     silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
@@ -104,12 +104,13 @@ export const LOOKS: Look[] = [
     favored: ['sweatpants', 'hoodie', 'tshirt', 'longsleeve', 'leggings', 'slippers', 'cardigan']
   },
   {
-    // Loose first; regular still has a place; slim on slim hardly. A crop top over loose trousers is fine.
+    // Hip hop streetwear. Loose first; regular still has a place; slim on slim hardly. A crop top over loose
+    // trousers is fine; leggings are not.
     id: 'streetwear',
     label: 'Streetwear',
     emoji: '🧢',
     style: 'streetwear',
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress'],
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings'],
     favored: ['hoodie', 'sweatpants', 'tshirt', 'jeans', 'leather-jacket', 'puffer', 'denim-jacket', 'sneakers'],
     silhouette: { oversized: 1, relaxed: 0.95, contrast: 0.9, regular: 0.7, fitted: 0.2 }
   },
