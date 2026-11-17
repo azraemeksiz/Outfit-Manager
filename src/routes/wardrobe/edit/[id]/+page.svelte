@@ -7,6 +7,9 @@
   import { paletteForItem, paletteToSave } from '$lib/palette';
   import { OCCASION_TAGS, tagError } from '$lib/tags';
   import { occasionLabel } from '$lib/occasions';
+  import PhotoCrop from '$lib/components/PhotoCrop.svelte';
+  import { withCrop } from '$lib/photoCrop';
+  import type { CropMargins } from '$lib/photoCrop';
 
   const id = $page.params.id;
 
@@ -15,6 +18,8 @@
   // The colours of the piece (1-4). All of them count in the colour theory.
   let palette: string[] = ['#3b82f6'];
   let photoUrl: string | null = null;
+  let initialPhotoUrl: string | null = null;
+  let cropping = false;
   let seasons: string[] = [];
   let occasions: string[] = [];
   let is_patterned = false;
@@ -54,6 +59,7 @@
       is_patterned = data.is_patterned || false;
       palette = paletteForItem(data.selected_color, data.colors);
       photoUrl = data.photo_url ?? null;
+      initialPhotoUrl = photoUrl;
       seasons = data.seasons || [];
       occasions = data.occasions || [];
       fit = data.fit ?? null;
@@ -61,6 +67,11 @@
     }
     loading = false;
   });
+
+  function applyCrop(margins: CropMargins) {
+    if (photoUrl) photoUrl = withCrop(photoUrl, margins);
+    cropping = false;
+  }
 
   async function handleUpdate() {
     // Season and occasion are required: an untagged piece would pass every weather and occasion filter.
@@ -83,7 +94,9 @@
         seasons,
         occasions,
         is_patterned,
-        ...(nextFit !== initialFit ? { fit: nextFit } : {})
+        ...(nextFit !== initialFit ? { fit: nextFit } : {}),
+        // The crop is part of the photo address; the original picture stays on Cloudinary.
+        ...(photoUrl !== initialPhotoUrl ? { photo_url: photoUrl } : {})
       })
       .eq('id', id);
 
@@ -111,6 +124,25 @@
       </div>
     {:else}
       <form on:submit|preventDefault={handleUpdate} class="space-y-6">
+
+        {#if photoUrl}
+          <div class="space-y-2">
+            <span class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Photo</span>
+            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-white border border-gray-100">
+              <img src={photoUrl} alt={name} class="w-full h-full object-contain" />
+            </div>
+            <button
+              type="button"
+              on:click={() => (cropping = true)}
+              class="w-full py-3 rounded-2xl font-bold text-sm bg-gray-50 text-gray-500 hover:bg-gray-100 transition-all"
+            >
+              ✂️ Crop photo
+            </button>
+            {#if photoUrl !== initialPhotoUrl}
+              <p class="text-xs text-gray-400 ml-1">Crop changed: press "Save changes" to keep it. The colours below were not changed; fix them if the crop removed something coloured (feet, shoes).</p>
+            {/if}
+          </div>
+        {/if}
 
         <div class="space-y-2">
           <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Item Name</label>
@@ -211,3 +243,7 @@
     {/if}
   </div>
 </div>
+
+{#if cropping && photoUrl}
+  <PhotoCrop src={photoUrl} on:apply={(e) => applyCrop(e.detail)} on:cancel={() => (cropping = false)} />
+{/if}
