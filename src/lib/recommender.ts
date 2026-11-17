@@ -158,6 +158,16 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
   return true;
 }
 
+/**
+ * A warm top (sweater, hoodie): tagged winter, and neither summer nor all-season. In the cool range where only a
+ * light jacket is added, such a top needs none; a light top (t-shirt, untagged, all-season) does get one.
+ * Below the cold threshold a coat is still required for every top.
+ */
+export function isWarmTop(top: Item): boolean {
+  const seasons = normalizeSeasons(top);
+  return seasons.includes('winter') && !seasons.includes('summer') && !seasons.includes('all-season');
+}
+
 export function filterItems(allItems: Item[], ctx: RecommenderContext): Item[] {
   return allItems.filter((item) => {
     if (ctx.occasion && occasionMatch(item, ctx.occasion) === 'none') return false;
@@ -572,7 +582,8 @@ export function generateOutfitCombinations(
   const outerwear = filtered.filter((i) => i.category === 'outerwear');
   const shoes = filtered.filter((i) => i.category === 'shoes');
   const combinations: Suggestion[] = [];
-  const needsOuterwear = outerwearMode(ctx) === 'required';
+  const mode = outerwearMode(ctx);
+  const needsOuterwear = mode === 'required';
 
   // A sport-only piece and a formal-only piece never share an outfit.
   const fitsWith = (base: Item[], pool: Item[]) => pool.filter((c) => !occasionClash([...base, c]));
@@ -588,7 +599,11 @@ export function generateOutfitCombinations(
   }
 
   for (const [top, bottom] of pairs) {
-    const bestOuterwear = pickComplement(fitsWith([top, bottom], outerwear), [top, bottom], ctx, 0.5);
+    // Cool range (light jacket only): a warm top such as a sweater does not need one.
+    const noJacketNeeded = mode === 'light' && isWarmTop(top);
+    const bestOuterwear = noJacketNeeded
+      ? null
+      : pickComplement(fitsWith([top, bottom], outerwear), [top, bottom], ctx, 0.5);
     const shoesBase = [top, bottom, bestOuterwear].filter((i): i is Item => !!i);
     const bestShoes = pickComplement(fitsWith(shoesBase, shoes), shoesBase, ctx, 0.5);
     const scoreData = computeScore(ctx, top, bottom, bestOuterwear, bestShoes);
