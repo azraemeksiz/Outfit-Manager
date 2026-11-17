@@ -1,4 +1,4 @@
-import { typesFor } from './garmentTypes';
+import { suggestedTags, typesFor } from './garmentTypes';
 import vectors from './typeVectors.json';
 
 /**
@@ -60,6 +60,29 @@ export function decideType(scores: TypeScore[]): TypeDecision | null {
     best: scores[0],
     candidates: scores.slice(0, 2)
   };
+}
+
+export interface PieceSuggestion {
+  /** The category to use: the guessed one when the model is sure, otherwise the current one. */
+  category: string;
+  /** Decision among the types of that category (null: the category has no types). */
+  decision: TypeDecision | null;
+  /** The type to pre-select (only when the model is sure). */
+  type: string | null;
+  seasons: string[];
+  occasions: string[];
+}
+
+/** The same rules as the add form, in one place: category, type and tags suggested for a photo vector. */
+export function suggestForPiece(embedding: number[], currentCategory: string): PieceSuggestion {
+  // An old accessory keeps its category: there are no accessory types to guess.
+  const typed = typesFor(currentCategory).length > 0;
+  const overall = typed ? decideType(scoreTypes(embedding)) : null;
+  const category = overall?.mode === 'auto' ? overall.best.category : currentCategory;
+  const decision = decideType(scoreTypes(embedding, category));
+  const type = decision?.mode === 'auto' ? decision.best.id : null;
+  const tags = suggestedTags(type);
+  return { category, decision, type, seasons: tags.seasons, occasions: tags.occasions };
 }
 
 /** Cloudinary cut-outs are transparent: the model gets a small JPEG on a white background. */

@@ -74,6 +74,12 @@
       </a>
     </header>
 
+    {#if !loading && items.some((i) => !i.type && i.category !== 'accessory')}
+      <a href="/wardrobe/retag" class="block mb-5 text-sm font-bold text-pink-600 bg-pink-50 rounded-2xl px-4 py-3">
+        ✨ {items.filter((i) => !i.type && i.category !== 'accessory').length} pieces have no type yet. Review them with suggestions →
+      </a>
+    {/if}
+
     <div class="flex gap-2 flex-wrap mb-5">
       {#each filters as filter}
         <button

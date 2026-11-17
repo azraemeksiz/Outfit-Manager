@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GARMENT_TYPES, findType, formalityOf, suggestedTags, typesFor } from './garmentTypes';
 import { isWarmTop } from './recommender';
 import { OCCASION_TAGS, SEASON_TAGS } from './tags';
-import { CONFIDENT, decideType, flatPhotoUrl, scoreTypes } from './typeGuess';
+import { CONFIDENT, decideType, flatPhotoUrl, scoreTypes, suggestForPiece } from './typeGuess';
 import vectors from './typeVectors.json';
 
 const vec = vectors as Record<string, number[]>;
@@ -109,6 +109,29 @@ describe('scoreTypes', () => {
     expect(all[0].category).toBe('shoes');
     expect(scoreTypes(vec['leggings'])[0].category).toBe('bottom');
     expect(scoreTypes(vec['knit'])[0].category).toBe('top');
+  });
+});
+
+describe('suggestForPiece (the same rules as the add form, for re-tagging old pieces)', () => {
+  it('a confident guess moves the piece to the right category and fills type, seasons and occasions', () => {
+    const s = suggestForPiece(vec['heels'], 'top');
+    expect(s.category).toBe('shoes');
+    expect(s.type).toBe('heels');
+    expect(s.occasions).toEqual(['Formal', 'Out']);
+  });
+
+  it('keeps the current category when it is the right one', () => {
+    const s = suggestForPiece(vec['jeans'], 'bottom');
+    expect(s.category).toBe('bottom');
+    expect(s.type).toBe('jeans');
+    expect(s.seasons).toEqual(['all-season']);
+  });
+
+  it('suggests nothing for a category without types (old accessories)', () => {
+    const s = suggestForPiece(vec['jeans'], 'accessory');
+    expect(s.type).toBeNull();
+    expect(s.seasons).toEqual([]);
+    expect(s.occasions).toEqual([]);
   });
 });
 
