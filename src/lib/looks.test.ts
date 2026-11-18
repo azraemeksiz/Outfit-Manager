@@ -71,8 +71,8 @@ describe('the look list', () => {
 describe('excluded types (never appear in the look)', () => {
   const ex = (id: string) => getLook(id as never).exclude;
 
-  it('Everyday: the evening dress and tailored (formal) trousers; casual trousers are fine', () => {
-    expect([...ex('everyday')].sort()).toEqual(['evening-dress', 'trousers']);
+  it('Everyday: the evening dress, tailored (formal) trousers and blazers; casual trousers are fine', () => {
+    expect([...ex('everyday')].sort()).toEqual(['blazer', 'evening-dress', 'trousers']);
     expect(ex('everyday')).not.toContain('casual-trousers');
   });
 
@@ -95,7 +95,7 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Going out: no sweatpants, no slippers', () => {
-    expect([...ex('out')].sort()).toEqual(['slippers', 'sweatpants']);
+    expect([...ex('out')].sort()).toEqual(['evening-dress', 'slippers', 'sweatpants']);
   });
 
   it('Formal: every casual (formality 1) type, and boots', () => {
@@ -118,9 +118,16 @@ describe('excluded types (never appear in the look)', () => {
     expect([...ex('streetwear')].sort()).toEqual(['evening-dress', 'flats', 'heels', 'leggings', 'smart-dress']);
   });
 
-  it('Minimal and Maximalist exclude nothing: their colour and print knobs do the work', () => {
-    expect(ex('minimal')).toEqual([]);
-    expect(ex('maximalist')).toEqual([]);
+  it('Minimal and Maximalist exclude only the evening dress: their colour and print knobs do the rest', () => {
+    expect(ex('minimal')).toEqual(['evening-dress']);
+    expect(ex('maximalist')).toEqual(['evening-dress']);
+  });
+
+  it('an evening dress belongs to Formal only', () => {
+    for (const l of LOOKS) {
+      if (l.id === 'formal') expect(l.exclude).not.toContain('evening-dress');
+      else expect(l.exclude, l.id).toContain('evening-dress');
+    }
   });
 });
 
@@ -141,8 +148,7 @@ describe('look points from the types (favoured 1, neutral 0.6)', () => {
     expect(lookTypeScore([piece('jeans', 'bottom'), piece('tshirt')], getLook('maximalist'))).toBe(1);
   });
 
-  it('Going out does not favour the evening dress (too much for a night out); Formal does', () => {
-    expect(getLook('out').favored).not.toContain('evening-dress');
+  it('Formal favours the evening dress', () => {
     expect(getLook('formal').favored).toContain('evening-dress');
   });
 });

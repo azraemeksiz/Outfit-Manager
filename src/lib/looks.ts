@@ -48,8 +48,8 @@ export const LOOKS: Look[] = [
     label: 'Everyday',
     emoji: '☀️',
     style: 'everyday',
-    // tailored (formal) trousers are not for Everyday; casual trousers are fine
-    exclude: ['evening-dress', 'trousers'],
+    // tailored (formal) trousers and blazers are not for Everyday; casual trousers and casual jackets are fine
+    exclude: ['evening-dress', 'trousers', 'blazer'],
     // heels stay neutral: some wear them with jeans
     favored: ['tshirt', 'longsleeve', 'hoodie', 'knit', 'jeans', 'sneakers', 'casual-dress', 'denim-jacket']
   },
@@ -64,12 +64,12 @@ export const LOOKS: Look[] = [
     favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'skirt', 'smart-dress', 'loafers', 'flats', 'cardigan', 'coat']
   },
   {
-    // Includes Party. An evening dress is allowed but not pushed: too much for most nights out.
+    // Dinner, friends, a party. An evening dress is too much here: weddings and galas are Formal.
     id: 'out',
     label: 'Going out',
     emoji: '✨',
     style: null,
-    exclude: ['sweatpants', 'slippers'],
+    exclude: ['sweatpants', 'slippers', 'evening-dress'],
     favored: ['skirt', 'smart-dress', 'heels', 'boots', 'leather-jacket', 'blazer', 'shirt'],
     silhouette: { fitted: 1, regular: 0.9, contrast: 0.95, relaxed: 0.75, oversized: 0.6 }
   },
@@ -120,7 +120,7 @@ export const LOOKS: Look[] = [
     label: 'Minimal',
     emoji: '🤍',
     style: 'minimal',
-    exclude: [],
+    exclude: ['evening-dress'],
     favored: ['shirt', 'knit', 'trousers', 'casual-trousers', 'tshirt', 'coat', 'loafers']
   },
   {
@@ -129,7 +129,7 @@ export const LOOKS: Look[] = [
     label: 'Maximalist',
     emoji: '🌈',
     style: 'maximalist',
-    exclude: [],
+    exclude: ['evening-dress'],
     favored: []
   }
 ];

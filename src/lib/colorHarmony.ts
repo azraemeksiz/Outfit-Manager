@@ -31,7 +31,7 @@ export const DEFAULT_HARMONY_SCORES: Record<HarmonyType, number> = {
   monochrome: 0.85,
   analogous: 0.85,
   complementary: 0.8,
-  'complementary-loud': 0.45,
+  'complementary-loud': 0.35,
   mixed: 0.6,
   clash: 0.35
 };
@@ -40,6 +40,9 @@ export const DEFAULT_HARMONY_SCORES: Record<HarmonyType, number> = {
 const SAME_FAMILY_DEG = 20;
 /** Hue span (degrees) that still counts as analogous. */
 const ANALOGOUS_SPAN_DEG = 60;
+/** Cool hues read as closer to each other than warm ones (Schloss & Palmer 2011): green + blue counts as analogous. */
+const COOL_ANALOGOUS_SPAN_DEG = 90;
+const isCoolHue = (h: number) => h >= 90 && h <= 270;
 /**
  * Distance (degrees) from which two families count as opposite. 90 and not 180: on this (RGB-based HSL) wheel
  * red and green are about 120 degrees apart, although people call them opposite colours.
@@ -160,7 +163,8 @@ export function classifyHarmony(hexes: string[]): HarmonyType | null {
   const families = hueFamilies(hues);
 
   if (families.length === 1) return chromatic.length === 1 ? 'accent' : 'monochrome';
-  if (hueSpan(hues) <= ANALOGOUS_SPAN_DEG) return 'analogous';
+  const analogousSpan = hues.every(isCoolHue) ? COOL_ANALOGOUS_SPAN_DEG : ANALOGOUS_SPAN_DEG;
+  if (hueSpan(hues) <= analogousSpan) return 'analogous';
   if (families.length >= 3) return 'clash';
   const [a, b] = families.map(familyCenter);
   if (circDist(a, b) < COMPLEMENTARY_DEG) return 'mixed';
@@ -258,19 +262,42 @@ function statementHarmony(statement: Item, others: Item[]): HarmonyType {
 }
 
 /** Share of the universal colour score that comes from light-dark contrast (plan v4). */
-export const LIGHTNESS_WEIGHT = 0.15;
+export const LIGHTNESS_WEIGHT = 0.25;
 /** Lightness difference (0..1) from which the contrast counts in full. */
-const FULL_CONTRAST = 0.4;
-/** Taken off when two or more bright warm colours meet (bright red + yellow): warm pairs are liked less than cool ones. */
-export const WARM_PENALTY = 0.1;
+const FULL_CONTRAST = 0.6;
+/** Taken off when two different warm colours meet (red + yellow, pink + orange): warm pairs are liked less than cool ones. */
+export const WARM_PENALTY = 0.25;
+/** Added when all the colours of the outfit are cool (green + blue). */
+export const COOL_BONUS = 0.08;
 
 const isWarmHue = (h: number) => h >= 330 || h <= 70;
 
-function warmPenalty(hexes: string[]): number {
-  const brightWarm = hexes
+/** Warm and clearly coloured: not a dark or washed-out tone. */
+const warmColorsOf = (hexes: string[]) =>
+  hexes
     .map(classifyColor)
-    .filter((c): c is ParsedColor => c !== null && c.kind === 'chromatic' && isBrightColor(c) && isWarmHue(c.h));
-  return brightWarm.length >= 2 ? WARM_PENALTY : 0;
+    .filter((c): c is ParsedColor => c !== null && c.kind === 'chromatic' && isWarmHue(c.h) && c.s >= 40 && c.l >= 30);
+
+/** Two different warm colours (one colour worn twice is one colour), at least one of them bright. */
+const isWarmPair = (warm: ParsedColor[]) => warm.some(isBrightColor) && hueFamilies(warm.map((c) => c.h)).length >= 2;
+
+function warmPenalty(hexes: string[]): number {
+  const warm = warmColorsOf(hexes);
+  return warm.length && isWarmPair(warm) ? WARM_PENALTY : 0;
+}
+
+function coolBonus(hexes: string[]): number {
+  const hues = chromaticHues(hexes);
+  return hues.length >= 2 && hues.every(isCoolHue) ? COOL_BONUS : 0;
+}
+
+/**
+ * Two different warm colours as the main colours of the pieces (pink top, orange shoes). A print's own colours
+ * do not count: calm looks use this to mark such an outfit off-style.
+ */
+export function hasWarmPair(items: Item[]): boolean {
+  const warm = warmColorsOf(items.map((i) => itemColors(i)[0]).filter((c): c is string => !!c));
+  return warm.length >= 2 && isWarmPair(warm);
 }
 
 /**
@@ -311,7 +338,7 @@ export function scoreOutfitColor(
         : classifyHarmony(hexes);
   if (!harmony) return { score: 0.5, harmony: null, tone: null };
   const tone = classifyTone(hexes);
-  const typeScore = (scores[harmony] ?? DEFAULT_HARMONY_SCORES[harmony]) - warmScale * warmPenalty(hexes);
+  const typeScore = (scores[harmony] ?? DEFAULT_HARMONY_SCORES[harmony]) - warmScale * warmPenalty(hexes) + coolBonus(hexes);
   // Plan v4: light-dark contrast between the pieces is part of the universal colour score (small weight).
   const harmonyScore = typeScore * (1 - LIGHTNESS_WEIGHT) + lightnessContrast(items) * LIGHTNESS_WEIGHT;
   const toneScore = toneScores?.[tone];

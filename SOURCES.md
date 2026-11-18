@@ -76,3 +76,18 @@ What the fully read sources say (for the thesis, with the source):
 - O'Donovan et al. 2011: hue templates (Matsuda style) did not predict compatibility ratings; dark themes rate poorly; users agreed on only
   52% of themes; a per-user-cluster model chosen from 5 ratings cut prediction error by about 18% (20 ratings: about 30%).
 - Cohen-Or et al. 2006: harmony templates are defined on hue only; tone (saturation/value) is left to other work.
+
+## Colour combinations of a reference book, and what people wear per look (checked 2026-11-19)
+
+**Reference palettes.** Wada, S. *A Dictionary of Color Combinations* (Seigensha): 348 palettes of 159 colours, used through the open dataset
+`mattdesl/dictionary-of-colour-combinations` (MIT licence for the repository; the palettes come from the book). Analysis only, nothing is embedded in the app.
+Method: book palettes against random palettes built from the same colours with the same usage and palette sizes (300 repetitions).
+Results: the universal colour model does not separate book palettes from random ones (AUC 0.467; 0.5 = chance). The only clear support is for lightness
+contrast: pairs of nearly equal lightness are rarer than chance (22.2% vs 25.1%, z = -2.1). Far-apart hues are not avoided (hue >= 90 degrees, both bright: ratio 1.25, z = 1.6);
+red + green (ratio 1.38, z = 2.0) and blue + orange (1.41, z = 1.9) occur more than chance. Red + yellow is at chance (1.03); blue + green is rarer (0.74, n = 10, not significant).
+Limits: 1930s design palettes, not clothing; most differences are within noise.
+
+**Peer-reviewed.** Hur, Y.-J., Etcoff, N., Silva, E. (2022). Can Fashion Aesthetics be Studied Empirically? The Preference Structure of Everyday Clothing Choices.
+*Empirical Studies of the Arts*. DOI 10.1177/02762374221143727 (Crossref verified; 498 UK adults; colour details read only through the press coverage).
+
+**Weak sources (search summaries of retailer, editorial and trade pages; directional only):** see the look table in DECISIONS.md once it is decided.

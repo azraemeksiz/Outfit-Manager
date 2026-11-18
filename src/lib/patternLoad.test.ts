@@ -80,8 +80,9 @@ describe('patternScoreForStyle by load', () => {
     expect(score('everyday', 0)).toBeGreaterThan(score('everyday', 3));
   });
 
-  it('maximalist wants prints: plain is low, a lot of print is fine', () => {
-    expect(score('maximalist', 0)).toBeLessThanOrEqual(0.5);
+  it('maximalist prefers prints: plain scores lower but is no miss (a colourful plain outfit is fine), a lot of print is fine', () => {
+    expect(score('maximalist', 0)).toBeLessThan(score('maximalist', 1));
+    expect(score('maximalist', 0)).toBeGreaterThan(0.5);
     expect(score('maximalist', 2)).toBeGreaterThanOrEqual(0.9);
     expect(score('maximalist', 3)).toBeGreaterThanOrEqual(0.9);
   });

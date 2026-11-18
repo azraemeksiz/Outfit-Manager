@@ -43,7 +43,7 @@ export const STYLES: StyleProfile[] = [
     id: 'minimal',
     label: 'Minimal',
     emoji: '🤍',
-    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0 },
+    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0, calm: true },
     pattern: { plain: 1.0, free: 0.5, half: 1.0 },
     silhouetteScores: { regular: 1.0, fitted: 0.85, relaxed: 0.8, contrast: 0.65, oversized: 0.6 }
   },
@@ -54,7 +54,7 @@ export const STYLES: StyleProfile[] = [
     id: 'smart',
     label: 'Smart',
     emoji: '👔',
-    palette: { neutralMin: 0.75, neutralMax: 1, vivid: 0.4, clash: 0.05 },
+    palette: { neutralMin: 0.75, neutralMax: 1, vivid: 0.4, clash: 0.05, calm: true },
     pattern: { plain: 1.0, free: 1.0, half: 1.0 },
     silhouetteScores: { regular: 1.0, fitted: 0.95, relaxed: 0.6, contrast: 0.6, oversized: 0.3 }
   },
@@ -89,8 +89,9 @@ export const STYLES: StyleProfile[] = [
     id: 'maximalist',
     label: 'Maximalist',
     emoji: '🌈',
-    palette: { neutralMin: 0, neutralMax: 0.5, vivid: 1, clash: 0.85 },
-    pattern: { plain: 0.4, free: 2.5, half: 2.5 },
+    palette: { neutralMin: 0, neutralMax: 0.5, vivid: 1, clash: 0.85, loud: true },
+    // A plain outfit is fine when it is colourful; a print still earns more.
+    pattern: { plain: 0.7, free: 2.5, half: 2.5 },
     // Nearly flat: every silhouette is fine, looser pieces are only slightly ahead.
     silhouetteScores: { oversized: 0.95, contrast: 0.95, relaxed: 0.9, regular: 0.85, fitted: 0.8 }
   },
@@ -101,7 +102,7 @@ export const STYLES: StyleProfile[] = [
     id: 'formal',
     label: 'Formal',
     emoji: '🎩',
-    palette: { neutralMin: 0.6, neutralMax: 1, vivid: 0.6, clash: 0 },
+    palette: { neutralMin: 0.6, neutralMax: 1, vivid: 0.6, clash: 0, calm: true },
     pattern: { plain: 1.0, free: 0.5, half: 0.75 },
     silhouetteScores: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
   }

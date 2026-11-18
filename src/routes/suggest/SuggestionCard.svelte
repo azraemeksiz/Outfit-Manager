@@ -86,6 +86,11 @@
         🧥 It's cold, but no suitable coat in your wardrobe
       </span>
     {/if}
+    {#if suggestion.shoesMissing}
+      <span class="text-[11px] font-bold bg-red-50 text-red-500 px-2.5 py-1 rounded-full">
+        👞 No suitable shoes in your wardrobe for this look
+      </span>
+    {/if}
   </div>
 
   <div class="grid grid-cols-4 gap-3 mb-4">

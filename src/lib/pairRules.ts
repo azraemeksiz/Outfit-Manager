@@ -1,0 +1,50 @@
+import type { LookId } from './looks';
+import type { Item } from './types';
+
+/**
+ * Garment types that never share an outfit, in any look. Colour and fit cannot see these mismatches
+ * (sweatpants with heels, an evening dress with sneakers). The list is a design decision, to be checked
+ * with the user test. Adding a rule = adding one row.
+ */
+const NEVER_TOGETHER: [string, string[]][] = [
+  ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'shirt']],
+  ['leggings', ['blazer', 'shirt', 'heels']],
+  ['shorts', ['coat', 'puffer', 'boots']],
+  ['trousers', ['hoodie', 'tank', 'sandals', 'slippers']],
+  // An evening dress only takes dressy shoes: heels, loafers or flats.
+  ['evening-dress', ['sneakers', 'sandals', 'slippers', 'boots', 'puffer', 'denim-jacket']],
+  ['tank', ['coat', 'puffer']],
+  ['sandals', ['coat', 'puffer']],
+  ['slippers', ['coat', 'puffer']],
+  ['hoodie', ['blazer', 'heels']]
+];
+
+const isPair = (a: string, b: string, x: string, y: string) => (a === x && b === y) || (a === y && b === x);
+
+/** Shorts with a blazer look good when they are not summer-only; Maximalist also takes shorts with heels. */
+function shortsClash(other: string, shorts: Item, look: LookId | null | undefined, seasonsOf: (i: Item) => string[]): boolean {
+  if (look === 'maximalist') return false;
+  if (other === 'heels') return true;
+  const seasons = seasonsOf(shorts);
+  return !seasons.includes('spring-fall') && !seasons.includes('all-season');
+}
+
+/** True when two pieces of the outfit never go together. Pieces without a type are never judged. */
+export function typesClash(
+  items: Item[],
+  look?: LookId | null,
+  seasonsOf: (i: Item) => string[] = (i) => (i.seasons ?? []) as string[]
+): boolean {
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i].type;
+      const b = items[j].type;
+      if (!a || !b) continue;
+      if (NEVER_TOGETHER.some(([x, others]) => others.some((y) => isPair(a, b, x, y)))) return true;
+      for (const other of ['heels', 'blazer']) {
+        if (isPair(a, b, 'shorts', other) && shortsClash(other, a === 'shorts' ? items[i] : items[j], look, seasonsOf)) return true;
+      }
+    }
+  }
+  return false;
+}

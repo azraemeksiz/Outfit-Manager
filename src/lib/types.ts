@@ -72,6 +72,8 @@ export interface Suggestion {
   type: 'top+bottom' | 'dress';
   /** True when it is cold enough to need outerwear but no suitable piece is available. */
   outerwearMissing?: boolean;
+  /** True when no shoes in the wardrobe suit this outfit: it is incomplete and cannot read "Excellent". */
+  shoesMissing?: boolean;
 }
 
 export interface UserStyleProfile {

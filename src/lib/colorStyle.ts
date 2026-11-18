@@ -1,4 +1,4 @@
-import { DEFAULT_HARMONY_SCORES, classifyColor, isSoftColor, itemColors, scoreOutfitColor } from './colorHarmony';
+import { DEFAULT_HARMONY_SCORES, LIGHTNESS_WEIGHT, classifyColor, isBrightColor, itemColors, scoreOutfitColor } from './colorHarmony';
 import type { OutfitColorResult } from './colorHarmony';
 import type { Item } from './types';
 
@@ -19,12 +19,16 @@ export interface PaletteProfile {
   neutralMax: number;
   vivid: number;
   clash: number;
+  /** A calm style: two different warm colours together (pink + orange) are a clear miss. */
+  calm?: boolean;
+  /** A loud style: an outfit with no colour at all is a clear miss; odd colours together are the point. */
+  loud?: boolean;
 }
 
 /** Shares of the layers in the colour score. */
-export const HARMONY_WEIGHT = 0.3;
+export const HARMONY_WEIGHT = 0.4;
 export const NEUTRAL_WEIGHT = 0.45;
-export const TONE_WEIGHT_PALETTE = 0.25;
+export const TONE_WEIGHT_PALETTE = 0.15;
 
 /** Lowest score of the neutral-share fit: a style never bans an outfit. */
 const NEUTRAL_FIT_FLOOR = 0.1;
@@ -57,7 +61,7 @@ export function colorShares(items: Item[]): ColorShares {
         neutral += each;
       } else {
         chromatic += each;
-        if (!isSoftColor(c)) vivid += each;
+        if (isBrightColor(c)) vivid += each;
       }
     }
   }
@@ -74,12 +78,13 @@ function neutralFit(share: number, p: PaletteProfile): number {
 export function scoreOutfitColorForPalette(items: Item[], palette?: PaletteProfile | null): OutfitColorResult {
   if (!palette) return scoreOutfitColor(items);
   // A style that welcomes vivid colour is less bothered by bright warm colours together (plan v4).
-  const base = scoreOutfitColor(items, {}, undefined, 1 - palette.vivid);
+  const base = scoreOutfitColor(items, {}, undefined, 1 - 0.5 * palette.vivid);
   if (base.harmony === null) return base;
 
   const shares = colorShares(items);
   // 1 = the best the default table gives; a style forgives part of what is missing.
-  const universal = Math.min(1, base.score / DEFAULT_HARMONY_SCORES.neutral);
+  const best = DEFAULT_HARMONY_SCORES.neutral * (1 - LIGHTNESS_WEIGHT) + LIGHTNESS_WEIGHT;
+  const universal = Math.min(1, base.score / best);
   const harmony = universal + (1 - universal) * palette.clash;
   const neutral = neutralFit(shares.neutral ?? 1, palette);
   const tone = shares.vivid === null ? 1 : 1 - (1 - palette.vivid) * shares.vivid;
