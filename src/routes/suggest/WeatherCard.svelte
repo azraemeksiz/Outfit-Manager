@@ -67,5 +67,5 @@
     <span>{manualTemperature !== null ? `${manualTemperature}°C (manual)` : 'drag to override'}</span>
     <span>45°C</span>
   </div>
-  <p class="text-xs text-gray-400 mt-2">Press Generate again after changing the temperature.</p>
+  <p class="text-xs text-gray-400 mt-2">The suggestions update by themselves. Your cold and heat limits come from Settings.</p>
 </div>

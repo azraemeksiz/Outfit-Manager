@@ -108,3 +108,44 @@ overrides the other seasons; a piece tagged for the current season can get 1.0. 
 
 Virtual try-on; own model training; deep-learning outfit compatibility (needs a dataset and months); a big combined model of item type + formality scale + caps
 (too complicated); logistic regression for the weights; automatic style guess from a photo.
+
+## 7. Algorithm audit and colour per look (2026-11-19)
+
+**Problems measured on a 48-piece test closet -> choice**
+- Sweaters and hoodies appeared at 28-35 C (a spring/autumn tag passed the heat filter) -> above the heat threshold no sweater, no hoodie and nothing tagged for winter; at 21-25 C a sweater stays possible with a lower score.
+- A thin jacket beat a warm coat at -5 C -> at 5 C and below only a coat or puffer counts; otherwise the card warns.
+- An outfit without shoes could score 95 -> at most 84 and a warning (not for Indoor).
+- Types that do not go together (sweatpants + heels) -> a short "never together" list (`pairRules.ts`). Exceptions: shorts + blazer only when the shorts are not summer-only; Maximalist allows shorts with heels or a blazer; an evening dress takes heels, loafers or flats.
+- An evening dress is shown in Formal only. Blazers are not shown in Everyday.
+
+**Colour: why one universal rule was not enough.** The universal colour model was tested against the 348 palettes of Wada's *A Dictionary of Color Combinations* (open dataset, analysis only) and random palettes built from the same colours: it could not tell them apart (AUC 0.467). Lightness contrast was the one rule with clear support. Laboratory work (Schloss & Palmer 2011) and the book disagree on warm and opposite colours.
+
+**Choice.** Colour score = 60% the look's colour character + 40% general colour theory. A colour family is liked (1), neutral (0.6) or pushed back (0.2); nothing is banned, and a pushed-back colour never makes an outfit off-style by itself. Two warm colours and two bright opposites are held against the calm looks only (Smart, Formal, Minimal). Maximalist prefers colours of similar lightness; the other looks prefer light-dark contrast. All values are design hypotheses for the user test.
+
+| Look | Liked | Pushed back |
+|---|---|---|
+| Everyday | black, white, grey, navy, denim, beige, brown, olive, muted, pastel | - |
+| Smart | navy, grey, beige, white, black, brown, olive, deep tones, muted | bright, red |
+| Going out | black, deep tones, red | pastel |
+| Formal | black, navy, grey, white, deep tones | bright, pastel, denim |
+| Sport | black, white, grey, navy, bright, red | - |
+| Indoor | beige, grey, white, navy, olive, muted, pastel | bright, red |
+| Streetwear | black, white, grey, olive, brown, beige, bright, red | pastel |
+| Minimal | black, white, grey, beige, navy | bright, red |
+| Maximalist | bright, red, deep tones, pastel | - |
+
+**Evidence quality.** Mostly career guides, retailers and style editorials (weak). Peer-reviewed support is limited to Hur, Etcoff & Silva 2022 for everyday clothing preferences.
+
+**Rejected.** Skin-tone analysis from a selfie: lighting makes it unreliable and a face photo raises privacy questions.
+
+## 8. Colour theory stays in the colour score (2026-11-25)
+
+**Problem.** The thesis review asked why the general colour score (the colour-theory part: monochrome, analogous, complementary, the warm and cool rules) is 40% of the colour points when it does not separate the Wada book palettes from random ones (AUC 0.467).
+
+**Alternatives tried.**
+1. A published harmony model instead (Ou & Luo 2006, CIELAB terms HC + HL) at half of the general part. It did no better on Wada (AUC 0.49), separated colour pairs only a little because colour points are whole numbers, and made the same coat and shoes repeat more (6 → 9 of 14 days). It was removed.
+2. Light-dark contrast plus the two named rules only (print colour picked up or two statement pieces, two bright opposites in a calm look). This scored AUC 0.477 on Wada.
+
+**Choice: keep colour theory.** The aim of the system is to match colours by established colour-harmony rules, and that is a design decision.
+
+**Why the Wada result does not decide it.** The Wada book holds art and design palettes, not outfits. None of the variants does better than chance on it (0.467–0.51), so it cannot rank outfit colour rules either way. The thesis reports it as a limitation. The colour rules are to be checked with people: a blind comparison of suggested outfits against random valid outfits.

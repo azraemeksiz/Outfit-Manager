@@ -21,6 +21,8 @@ export interface PaletteProfile {
   clash: number;
   /** A calm style: two different warm colours together (pink + orange) are a clear miss. */
   calm?: boolean;
+  /** A quiet style: a main piece in a saturated colour (a vivid red trouser) is a clear miss. */
+  quietPieces?: boolean;
   /** A loud style: an outfit with no colour at all is a clear miss; odd colours together are the point. */
   loud?: boolean;
 }
@@ -77,8 +79,13 @@ function neutralFit(share: number, p: PaletteProfile): number {
 /** Colour score (0..1) of an outfit for a style palette; without a palette only the universal layer counts. */
 export function scoreOutfitColorForPalette(items: Item[], palette?: PaletteProfile | null): OutfitColorResult {
   if (!palette) return scoreOutfitColor(items);
-  // A style that welcomes vivid colour is less bothered by bright warm colours together (plan v4).
-  const base = scoreOutfitColor(items, {}, undefined, 1 - 0.5 * palette.vivid);
+  // Two warm colours and two bright opposites are only held against calm styles (Smart, Formal, Minimal).
+  // The reference palettes (Wada) do not avoid them, so the other looks leave them to the user's taste.
+  const base = scoreOutfitColor(items, {}, undefined, {
+    warmScale: palette.calm ? 1 - 0.5 * palette.vivid : 0,
+    forgiveLoudOpposites: !palette.calm,
+    similarLightness: !!palette.loud
+  });
   if (base.harmony === null) return base;
 
   const shares = colorShares(items);

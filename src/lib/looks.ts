@@ -1,4 +1,5 @@
 import { GARMENT_TYPES } from './garmentTypes';
+import { isStatementPiece } from './lookColors';
 import type { SilhouetteType } from './silhouette';
 import { getStyle } from './styles';
 import type { StyleId } from './styles';
@@ -32,6 +33,16 @@ export interface Look {
   style: StyleId | null;
   exclude: string[];
   favored: string[];
+  /** Types favoured only in a loose fit (a loose T-shirt is street style, a regular one is not). */
+  favoredWhenLoose?: string[];
+  /** Types put at the back: used only when nothing else suits (Smart: sneakers). */
+  pushedBack?: string[];
+  /** Only plain pieces: anything patterned is out of the look. */
+  plainOnly?: boolean;
+  /** At most one colour (and tones of it) next to neutrals. */
+  oneColour?: boolean;
+  /** A piece that draws the eye is favoured whatever its type. */
+  favorsStatement?: boolean;
   silhouette?: Record<SilhouetteType, number>;
   indoor?: boolean;
 }
@@ -41,6 +52,8 @@ const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
 const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer'];
+/** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
+const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
 
 export const LOOKS: Look[] = [
   {
@@ -49,9 +62,9 @@ export const LOOKS: Look[] = [
     emoji: '☀️',
     style: 'everyday',
     // tailored (formal) trousers and blazers are not for Everyday; casual trousers and casual jackets are fine
-    exclude: ['evening-dress', 'trousers', 'blazer'],
+    exclude: ['evening-dress', 'trousers', 'tailored-skirt', 'blazer', 'dressy-top'],
     // heels stay neutral: some wear them with jeans
-    favored: ['tshirt', 'longsleeve', 'hoodie', 'knit', 'jeans', 'sneakers', 'casual-dress', 'denim-jacket']
+    favored: ['tshirt', 'longsleeve', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress', 'cardigan']
   },
   {
     // Semi-formal (was Work/School): neater than Everyday, not Formal. A plain T-shirt, jeans or sneakers can
@@ -61,7 +74,8 @@ export const LOOKS: Look[] = [
     emoji: '👔',
     style: 'smart',
     exclude: ['tank', 'shorts', 'sweatpants', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress'],
-    favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'skirt', 'smart-dress', 'loafers', 'flats', 'cardigan', 'coat']
+    favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats', 'cardigan', 'coat', 'blazer'],
+    pushedBack: ['sneakers']
   },
   {
     // Dinner, friends, a party. An evening dress is too much here: weddings and galas are Formal.
@@ -69,8 +83,8 @@ export const LOOKS: Look[] = [
     label: 'Going out',
     emoji: '✨',
     style: null,
-    exclude: ['sweatpants', 'slippers', 'evening-dress'],
-    favored: ['skirt', 'smart-dress', 'heels', 'boots', 'leather-jacket', 'blazer', 'shirt'],
+    exclude: ['sweatpants', 'slippers', 'evening-dress', 'hoodie', 'leggings'],
+    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'leather-jacket', 'blazer', 'shirt'],
     silhouette: { fitted: 1, regular: 0.9, contrast: 0.95, relaxed: 0.75, oversized: 0.6 }
   },
   {
@@ -80,8 +94,8 @@ export const LOOKS: Look[] = [
     label: 'Formal',
     emoji: '🎩',
     style: 'formal',
-    exclude: [...casualTypes, 'boots'],
-    favored: ['blazer', 'evening-dress', 'heels', 'trousers', 'shirt', 'loafers', 'coat'],
+    exclude: [...casualTypes, 'casual-trousers', 'cardigan'],
+    favored: ['blazer', 'evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'loafers', 'coat'],
     silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
   },
   {
@@ -101,18 +115,20 @@ export const LOOKS: Look[] = [
     emoji: '🏠',
     style: null,
     indoor: true,
-    exclude: ['heels', 'boots', 'evening-dress', 'blazer', 'coat', 'puffer'],
+    exclude: allTypesExcept(HOME_TYPES),
     favored: ['sweatpants', 'hoodie', 'tshirt', 'longsleeve', 'leggings', 'slippers', 'cardigan']
   },
   {
-    // Hip hop streetwear. Loose first; regular still has a place; slim on slim hardly. A crop top over loose
-    // trousers is fine; leggings are not.
+    // Street style: loose T-shirts and trousers, sweatpants, crop tops, jackets and statement pieces.
+    // Loose first; regular still has a place; slim on slim hardly. No tailoring, no leggings.
     id: 'streetwear',
     label: 'Streetwear',
     emoji: '🧢',
     style: 'streetwear',
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings'],
-    favored: ['hoodie', 'sweatpants', 'tshirt', 'jeans', 'leather-jacket', 'puffer', 'denim-jacket', 'sneakers'],
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers'],
+    favored: ['hoodie', 'sweatpants', 'tank', 'leather-jacket', 'puffer', 'denim-jacket', 'sneakers'],
+    favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers'],
+    favorsStatement: true,
     silhouette: { oversized: 1, relaxed: 0.95, contrast: 0.9, regular: 0.7, fitted: 0.2 }
   },
   {
@@ -120,8 +136,11 @@ export const LOOKS: Look[] = [
     label: 'Minimal',
     emoji: '🤍',
     style: 'minimal',
-    exclude: ['evening-dress'],
-    favored: ['shirt', 'knit', 'trousers', 'casual-trousers', 'tshirt', 'coat', 'loafers']
+    plainOnly: true,
+    oneColour: true,
+    // clean basics: nothing sporty or homey
+    exclude: ['evening-dress', 'sweatpants', 'leggings', 'hoodie', 'slippers'],
+    favored: ['knit', 'trousers', 'casual-trousers', 'tshirt', 'coat', 'loafers']
   },
   {
     // No type preference: the colour and print knobs make it loud.
@@ -156,14 +175,23 @@ export function lookSilhouette(id: LookId): Record<SilhouetteType, number> | nul
 export const FAVORED_SCORE = 1;
 export const NEUTRAL_SCORE = 0.6;
 
+export function isFavored(p: Item, look: Look): boolean {
+  if (p.type && look.favored.includes(p.type)) return true;
+  if (p.type && p.fit === 'loose' && look.favoredWhenLoose?.includes(p.type)) return true;
+  return !!look.favorsStatement && isStatementPiece(p);
+}
+
 /** Look points from the types (0..1): average over the pieces; a look without favoured types gives 1. */
 export function lookTypeScore(pieces: Item[], look: Look): number {
   if (!look.favored.length || !pieces.length) return 1;
-  const sum = pieces.reduce((s, p) => s + (p.type && look.favored.includes(p.type) ? FAVORED_SCORE : NEUTRAL_SCORE), 0);
+  const sum = pieces.reduce((s, p) => s + (isFavored(p, look) ? FAVORED_SCORE : NEUTRAL_SCORE), 0);
   return sum / pieces.length;
 }
 
 /** True when the look never shows this piece (by its type; an old piece without a type always passes). */
 export function excludedByLook(item: Item, look: Look): boolean {
+  if (look.plainOnly && item.is_patterned) return true;
+  // A piece without a type cannot be judged by a look: it waits until the user sets one (Review your pieces).
+  if (!item.type && (GARMENT_TYPES[item.category as keyof typeof GARMENT_TYPES]?.length ?? 0) > 0) return true;
   return !!item.type && look.exclude.includes(item.type);
 }

@@ -43,7 +43,7 @@ export const STYLES: StyleProfile[] = [
     id: 'minimal',
     label: 'Minimal',
     emoji: '🤍',
-    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0, calm: true },
+    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0, calm: true, quietPieces: true },
     pattern: { plain: 1.0, free: 0.5, half: 1.0 },
     silhouetteScores: { regular: 1.0, fitted: 0.85, relaxed: 0.8, contrast: 0.65, oversized: 0.6 }
   },

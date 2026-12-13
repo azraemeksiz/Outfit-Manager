@@ -9,6 +9,9 @@
   import WeatherCard from './WeatherCard.svelte';
   import type { StyleId } from '$lib/styles';
   import { DEFAULT_LOOK, getLook, lookContext } from '$lib/looks';
+  import { markWorn, outfitItemList } from '$lib/wornToday';
+  import { buildTaste, feedbackEntry } from '$lib/personal';
+  import type { FeedbackEntry, FeedbackSignal } from '$lib/personal';
   import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
 
@@ -31,10 +34,20 @@
   $: temperature = manualTemperature ?? liveTemperature;
   let weatherError = '';
   let suggestions: Suggestion[] = [];
+  let wornIndex: number | null = null;
+  let wornError = '';
+  // What the user has told the app so far; the taste is learned from it.
+  let feedback: FeedbackEntry[] = [];
+  $: taste = buildTaste(feedback);
+  /** Card index -> id of the saved dislike, so it can be undone. */
+  let dislikedCards: Record<number, number> = {};
   let generated = false;
+  // What the list on screen was built for: once there is a list, it follows the look and the temperature.
+  let shownFor: string | null = null;
+  $: wantedFor = `${look}|${temperature}`;
+  $: if (shownFor !== null && shownFor !== wantedFor) generate();
   let coldThreshold = 15;
   let heatThreshold = 25;
-  let lightOuterwearMax: number | null = null;
 
   let locationAsked = false;
 
@@ -88,20 +101,25 @@
     if (user) {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('cold_threshold_pref, heat_threshold_pref, light_outerwear_max_pref')
+        .select('cold_threshold_pref, heat_threshold_pref')
         .eq('id', user.id)
         .single();
       if (profile) {
         coldThreshold = profile.cold_threshold_pref ?? 15;
         heatThreshold = profile.heat_threshold_pref ?? 25;
-        lightOuterwearMax = profile.light_outerwear_max_pref ?? null;
       }
       const { data } = await supabase
         .from('items')
         .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'Clean');
-      if (data) items = data;
+        .eq('user_id', user.id);
+      // A piece without a status is clean, as the wardrobe page shows it; Dirty, Laundry and Drying are not.
+      if (data) items = data.filter((i) => !i.status || i.status === 'Clean');
+
+      const { data: savedFeedback } = await supabase
+        .from('outfit_feedback')
+        .select('id, signal, look, outfit_key, items')
+        .eq('user_id', user.id);
+      if (savedFeedback) feedback = savedFeedback as FeedbackEntry[];
 
       const sixMonthsAgo = new Date();
       sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
@@ -120,19 +138,81 @@
     requestLocation();
   });
 
-  async function generate() {
+  const todayIso = () => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  };
+
+  /** Saves one tap; returns the saved row, or null with the reason in `wornError`. */
+  async function saveFeedback(signal: FeedbackSignal, suggestion: Suggestion): Promise<FeedbackEntry | null> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    const entry = feedbackEntry(signal, suggestion.items, look);
+    const { data, error } = await supabase.from('outfit_feedback').insert([{ ...entry, user_id: user.id }]).select().single();
+    if (error || !data) {
+      wornError = error?.message.includes('outfit_feedback')
+        ? 'Feedback cannot be saved yet: run supabase/migrations/20261119_outfit_feedback.sql in the Supabase SQL editor.'
+        : error?.message || 'Could not save your feedback.';
+      return null;
+    }
+    const saved = { ...entry, id: data.id };
+    feedback = [...feedback, saved];
+    return saved;
+  }
+
+  async function dislikeOutfit(suggestion: Suggestion, index: number) {
+    wornError = '';
+    const saved = await saveFeedback('dislike', suggestion);
+    if (saved?.id !== undefined) dislikedCards = { ...dislikedCards, [index]: saved.id };
+  }
+
+  async function undoDislike(index: number) {
+    const id = dislikedCards[index];
+    const { error } = await supabase.from('outfit_feedback').delete().eq('id', id);
+    if (error) {
+      wornError = error.message;
+      return;
+    }
+    feedback = feedback.filter((e) => e.id !== id);
+    const { [index]: _undone, ...rest } = dislikedCards;
+    dislikedCards = rest;
+  }
+
+  // One tap: the outfit counts as worn today, so tomorrow's suggestions move on.
+  async function wornToday(suggestion: Suggestion, index: number) {
+    wornError = '';
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const date = todayIso();
+    const error = await markWorn(supabase, user.id, suggestion.items, date);
+    if (error) {
+      wornError = error;
+      return;
+    }
+    wornIndex = index;
+    const wornIds = new Set(suggestion.items.map((i) => i.id));
+    items = items.map((i) => (wornIds.has(i.id) ? { ...i, last_worn_date: date } : i));
+    wornHistory = [...wornHistory, { date, is_worn: true, outfits: { item_list: outfitItemList(suggestion.items) } }];
+    await saveFeedback('worn', suggestion);
+  }
+
+  function generate() {
+    shownFor = wantedFor;
     loading = true;
     generated = false;
     calendarSavedIndex = null;
+    wornIndex = null;
+    wornError = '';
+    dislikedCards = {};
     const ctx: RecommenderContext = {
       occasion,
       temperature,
       // Settings validate cold < heat; this guards old saved values that overlap.
       coldThreshold: Math.min(coldThreshold, heatThreshold),
       heatThreshold,
-      lightOuterwearMax,
       style,
       look,
+      taste,
       userProfile,
       wornHistory
     };
@@ -144,8 +224,7 @@
 
   function openCalendarModal(suggestion: Suggestion) {
     activeCalendarSuggestion = suggestion;
-    const today = new Date();
-    calendarDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    calendarDate = todayIso();
     showCalendarModal = true;
   }
 
@@ -160,14 +239,7 @@
     const dateObj = new Date(calendarDate + 'T12:00:00');
     const outfitName = 'Suggested Outfit – ' + dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-    const itemList = activeCalendarSuggestion.items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      category: item.category,
-      selected_color: item.selected_color,
-      photo_url: item.photo_url,
-      is_patterned: item.is_patterned
-    }));
+    const itemList = outfitItemList(activeCalendarSuggestion.items);
 
     const { data: outfitData, error: outfitError } = await supabase
       .from('outfits')
@@ -257,6 +329,9 @@
           <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or choosing another look.'}</p>
         </div>
       {:else}
+        {#if wornError}
+          <p class="text-sm font-bold text-red-500 bg-red-50 rounded-2xl px-4 py-3 mb-4">{wornError}</p>
+        {/if}
         <div class="space-y-4">
           {#each suggestions as suggestion, i}
             <SuggestionCard
@@ -264,7 +339,12 @@
               index={i}
               lookLabel={getLook(look).label}
               saved={calendarSavedIndex === i}
+              worn={wornIndex === i}
+              disliked={dislikedCards[i] !== undefined}
               on:add={() => openCalendarModal(suggestion)}
+              on:worn={() => wornToday(suggestion, i)}
+              on:dislike={() => dislikeOutfit(suggestion, i)}
+              on:undo={() => undoDislike(i)}
             />
           {/each}
         </div>

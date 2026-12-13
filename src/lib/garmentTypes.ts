@@ -30,7 +30,8 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'tshirt', label: 'T-shirt', prompt: 'a short-sleeve t-shirt', formality: 1, seasons: ['summer', 'spring-fall'] },
     // Long sleeve is not a winter piece: it stays "light" and gets a jacket in the cool range.
     { id: 'longsleeve', label: 'Long-sleeve top', prompt: 'a long-sleeve top', formality: 1, seasons: ['spring-fall'] },
-    { id: 'shirt', label: 'Shirt / blouse', prompt: 'a button-up shirt or blouse', formality: 2 },
+    { id: 'dressy-top', label: 'Going-out top', prompt: 'a dressy going-out top such as an off-shoulder, corset, lace or satin top', formality: 2 },
+    { id: 'shirt', label: 'Button-up shirt / blouse', prompt: 'a button-up shirt or blouse', formality: 2 },
     { id: 'knit', label: 'Sweater / knit', prompt: 'a knitted sweater', formality: 2, seasons: ['winter', 'spring-fall'] },
     { id: 'hoodie', label: 'Hoodie / sweatshirt', prompt: 'a hoodie or sweatshirt', formality: 1, seasons: ['winter', 'spring-fall'] },
     { id: 'tank', label: 'Tank / crop top', prompt: 'a tank top or crop top', formality: 1, seasons: ['summer'] }
@@ -43,7 +44,8 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'casual-trousers', label: 'Casual trousers', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
     { id: 'sweatpants', label: 'Sweatpants / joggers', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
     { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
-    { id: 'skirt', label: 'Skirt', prompt: 'a skirt', formality: 2 },
+    { id: 'skirt', label: 'Skirt (casual)', prompt: 'a casual skirt such as a denim, mini or flowy skirt', formality: 1 },
+    { id: 'tailored-skirt', label: 'Tailored / pencil skirt', prompt: 'a formal tailored pencil skirt', formality: 3 },
     { id: 'leggings', label: 'Leggings', prompt: 'a pair of skin-tight stretchy leggings', formality: 1 }
   ],
   dress: [

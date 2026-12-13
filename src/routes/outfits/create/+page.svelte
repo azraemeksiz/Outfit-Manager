@@ -56,9 +56,9 @@
         .from('items')
         .select('*')
         .eq('user_id', user.id)
-        .eq('status', 'Clean')
         .order('created_at', { ascending: false });
-      if (data) items = data;
+      // A piece without a status is clean, as the wardrobe page shows it.
+      if (data) items = data.filter((i) => !i.status || i.status === 'Clean');
     }
     loading = false;
   });

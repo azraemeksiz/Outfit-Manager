@@ -68,11 +68,29 @@ describe('the look list', () => {
   });
 });
 
+describe('the going-out top (off-shoulder, corset, satin)', () => {
+  it('is its own type, apart from the everyday long-sleeve top', () => {
+    const tops = GARMENT_TYPES.top ?? [];
+    expect(tops.map((t) => t.id)).toContain('dressy-top');
+    expect(tops.map((t) => t.id)).toContain('longsleeve');
+  });
+
+  it('is favoured in Going out and allowed in Smart, Formal, Minimal and Maximalist', () => {
+    expect(getLook('out').favored).toContain('dressy-top');
+    for (const l of ['smart', 'formal', 'minimal', 'maximalist'] as const) expect(getLook(l).exclude, l).not.toContain('dressy-top');
+  });
+
+  it('never appears in Sport, Indoor or Everyday; the long-sleeve top stays in Sport', () => {
+    for (const l of ['sport', 'indoor', 'everyday'] as const) expect(getLook(l).exclude, l).toContain('dressy-top');
+    expect(getLook('sport').exclude).not.toContain('longsleeve');
+  });
+});
+
 describe('excluded types (never appear in the look)', () => {
   const ex = (id: string) => getLook(id as never).exclude;
 
   it('Everyday: the evening dress, tailored (formal) trousers and blazers; casual trousers are fine', () => {
-    expect([...ex('everyday')].sort()).toEqual(['blazer', 'evening-dress', 'trousers']);
+    expect([...ex('everyday')].sort()).toEqual(['blazer', 'dressy-top', 'evening-dress', 'tailored-skirt', 'trousers']);
     expect(ex('everyday')).not.toContain('casual-trousers');
   });
 
@@ -95,12 +113,12 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Going out: no sweatpants, no slippers', () => {
-    expect([...ex('out')].sort()).toEqual(['evening-dress', 'slippers', 'sweatpants']);
+    expect([...ex('out')].sort()).toEqual(['evening-dress', 'hoodie', 'leggings', 'slippers', 'sweatpants']);
   });
 
-  it('Formal: every casual (formality 1) type, and boots', () => {
-    for (const t of [...ids((t) => t.formality === 1), 'boots']) expect(ex('formal'), t).toContain(t);
-    for (const t of ['blazer', 'evening-dress', 'heels', 'trousers', 'shirt', 'loafers', 'knit', 'smart-dress']) {
+  it('Formal: every casual (formality 1) type, chinos and cardigans; a knit and boots are fine in winter', () => {
+    for (const t of [...ids((t) => t.formality === 1), 'casual-trousers', 'cardigan']) expect(ex('formal'), t).toContain(t);
+    for (const t of ['blazer', 'evening-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'loafers', 'smart-dress', 'knit', 'boots']) {
       expect(ex('formal'), t).not.toContain(t);
     }
   });
@@ -111,15 +129,15 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Indoor: no heels, boots, evening dress, blazer or coats', () => {
-    expect([...ex('indoor')].sort()).toEqual(['blazer', 'boots', 'coat', 'evening-dress', 'heels', 'puffer']);
+    for (const t of ['blazer', 'boots', 'coat', 'dressy-top', 'evening-dress', 'heels', 'puffer']) expect(ex('indoor'), t).toContain(t);
   });
 
   it('Streetwear (hip hop): no heels, flats, evening dress, smart dress or leggings (crop tops allowed)', () => {
-    expect([...ex('streetwear')].sort()).toEqual(['evening-dress', 'flats', 'heels', 'leggings', 'smart-dress']);
+    expect([...ex('streetwear')].sort()).toEqual(['blazer', 'evening-dress', 'flats', 'heels', 'leggings', 'loafers', 'smart-dress', 'tailored-skirt', 'trousers']);
   });
 
-  it('Minimal and Maximalist exclude only the evening dress: their colour and print knobs do the rest', () => {
-    expect(ex('minimal')).toEqual(['evening-dress']);
+  it('Minimal leaves out the evening dress and sporty or homey pieces; Maximalist only the evening dress', () => {
+    expect([...ex('minimal')].sort()).toEqual(['evening-dress', 'hoodie', 'leggings', 'slippers', 'sweatpants']);
     expect(ex('maximalist')).toEqual(['evening-dress']);
   });
 

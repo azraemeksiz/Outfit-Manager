@@ -156,7 +156,7 @@ describe('recommender scenarios', () => {
 
       it('applies the same rule to dresses (no coat in the heat, coat in the cold)', () => {
         const coat = item({ category: 'outerwear', seasons: ['winter'] });
-        const dress = item({ category: 'dress' });
+        const dress = item({ category: 'dress', seasons: ['winter', 'summer'] });
         expect(usedIds([dress, coat], ctxAt(30))).not.toContain(coat.id);
         expect(usedIds([dress, coat], ctxAt(5))).toContain(coat.id);
       });
@@ -335,7 +335,8 @@ describe('recommender scenarios', () => {
       const result = suggest([untagged, tagged, bottom], ctxAt(20, { occasion: 'Formal' }));
       expect(result.length).toBe(2);
       expect(result[0].items.map((i) => i.id)).toContain(tagged.id);
-      expect(result[0].score).toBeGreaterThan(result[1].score);
+      // both may reach 100; the tag shows in the occasion points
+      expect(result[0].scoreBreakdown.occasion).toBeGreaterThan(result[1].scoreBreakdown.occasion);
     });
 
     it('untagged pieces are still allowed (soft preference, no ban)', () => {

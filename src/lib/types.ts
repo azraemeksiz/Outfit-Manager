@@ -54,6 +54,8 @@ export interface ScoreBreakdown {
   /** Points for an explicit occasion tag on the main pieces; 0 when no occasion is selected. */
   occasion: number;
   history: number;
+  /** Points from the learned taste (-10..10); 0 without feedback. Not part of `max`. */
+  personal: number;
   combinationStatus: CombinationStatus;
   /** True when a style is selected and the outfit clearly misses its pattern or colour rule (total capped below "Good"). */
   offStyle: boolean;
@@ -72,6 +74,10 @@ export interface Suggestion {
   type: 'top+bottom' | 'dress';
   /** True when it is cold enough to need outerwear but no suitable piece is available. */
   outerwearMissing?: boolean;
+  /** Light jacket weather with bare legs (skirt, shorts, dress): the card suggests tights. */
+  tightsHint?: boolean;
+  /** The coat needed for the cold is louder than the look likes; the outfit under it suits the look. */
+  coatOffLook?: boolean;
   /** True when no shoes in the wardrobe suit this outfit: it is incomplete and cannot read "Excellent". */
   shoesMissing?: boolean;
 }

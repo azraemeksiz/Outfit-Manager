@@ -105,20 +105,30 @@ describe('heat: nothing tagged for winter is suggested above the heat threshold'
   });
 });
 
-describe('deep cold: only a real coat counts as outerwear', () => {
+describe('below the cold threshold only a real coat counts as outerwear', () => {
   const thin = ['denim-jacket', 'leather-jacket', 'blazer', 'cardigan'];
 
-  it('removes thin jackets at 5 C and below (10 degrees under the cold threshold)', () => {
+  it('removes thin jackets everywhere below the cold threshold', () => {
     for (const t of thin) {
-      expect(fitsWeather(piece('outerwear', t, ['spring-fall', 'winter']), ctx(5)), t).toBe(false);
+      expect(fitsWeather(piece('outerwear', t, ['spring-fall', 'winter']), ctx(14)), t).toBe(false);
       expect(fitsWeather(piece('outerwear', t, ['all-season']), ctx(-5)), t).toBe(false);
     }
   });
 
-  it('keeps coats and puffers, and thin jackets just above that limit', () => {
+  it('a cold threshold of 11 C: no cardigan at 3 C, a cardigan from 11 C up to the light jacket limit', () => {
+    const settings = { coldThreshold: 11, lightOuterwearMax: 13 };
+    const cardigan = piece('outerwear', 'cardigan', ['spring-fall', 'winter']);
+    expect(fitsWeather(cardigan, ctx(3, settings))).toBe(false);
+    expect(fitsWeather(cardigan, ctx(10, settings))).toBe(false);
+    expect(fitsWeather(cardigan, ctx(11, settings))).toBe(true);
+    expect(fitsWeather(cardigan, ctx(13, settings))).toBe(true);
+    expect(fitsWeather(cardigan, ctx(14, settings))).toBe(false);
+  });
+
+  it('keeps coats and puffers in the cold', () => {
     expect(fitsWeather(piece('outerwear', 'coat', WARM), ctx(-5))).toBe(true);
     expect(fitsWeather(piece('outerwear', 'puffer', ['winter']), ctx(-5))).toBe(true);
-    expect(fitsWeather(piece('outerwear', 'denim-jacket', ['spring-fall']), ctx(6))).toBe(true);
+    expect(fitsWeather(piece('outerwear', 'coat', WARM), ctx(14))).toBe(true);
   });
 
   it('an old untyped jacket is judged by its season tag', () => {
@@ -129,7 +139,7 @@ describe('deep cold: only a real coat counts as outerwear', () => {
 
   it('Everyday at -5 C picks the puffer although it favours the denim jacket', () => {
     const items = [
-      piece('top', 'tshirt', ['all-season']),
+      piece('top', 'longsleeve', ['all-season']),
       piece('bottom', 'jeans', ['all-season']),
       piece('outerwear', 'denim-jacket', ['spring-fall']),
       piece('outerwear', 'puffer', ['winter'])
@@ -140,13 +150,72 @@ describe('deep cold: only a real coat counts as outerwear', () => {
 
   it('warns when the wardrobe has no real coat for the cold', () => {
     const items = [
-      piece('top', 'tshirt', ['all-season']),
+      piece('top', 'longsleeve', ['all-season']),
       piece('bottom', 'jeans', ['all-season']),
       piece('outerwear', 'denim-jacket', ['spring-fall'])
     ];
     const s = suggest(items, lookCtx('everyday', -5))[0];
     expect(s.items.some((i) => i.category === 'outerwear')).toBe(false);
     expect(s.outerwearMissing).toBe(true);
+  });
+});
+
+describe('coat weather: nothing that leaves arms or legs bare', () => {
+  // the user's settings: a coat below 11 C
+  const cold11 = (t: number) => ctx(t, { coldThreshold: 11 });
+
+  it('no t-shirt, tank, skirt, shorts or dress at 2 C, whatever the season tag', () => {
+    for (const p of [
+      piece('top', 'tshirt', ['summer', 'spring-fall']),
+      piece('top', 'tshirt', ['all-season']),
+      piece('top', 'tank', ['all-season']),
+      piece('bottom', 'skirt', ['summer', 'spring-fall']),
+      piece('bottom', 'shorts', ['all-season']),
+      piece('dress', 'casual-dress', ['spring-fall'])
+    ]) {
+      expect(fitsWeather(p, cold11(2)), p.name).toBe(false);
+    }
+  });
+
+  it('a skirt or dress the user tagged for winter (with tights) is fine', () => {
+    expect(fitsWeather(piece('bottom', 'skirt', ['winter', 'spring-fall']), cold11(2))).toBe(true);
+    expect(fitsWeather(piece('dress', 'smart-dress', ['winter']), cold11(2))).toBe(true);
+  });
+
+  it('long sleeves, sweaters and trousers stay', () => {
+    expect(fitsWeather(piece('top', 'longsleeve', ['spring-fall']), cold11(2))).toBe(true);
+    expect(fitsWeather(piece('top', 'knit', ['winter']), cold11(2))).toBe(true);
+    expect(fitsWeather(piece('bottom', 'jeans', ['all-season']), cold11(2))).toBe(true);
+  });
+
+  it('starts right below the cold threshold: no shorts at 10 C', () => {
+    expect(fitsWeather(piece('bottom', 'shorts', ['summer']), cold11(10))).toBe(false);
+    expect(fitsWeather(piece('top', 'tshirt', ['summer', 'spring-fall']), cold11(10))).toBe(false);
+  });
+
+  it('in light jacket weather spring and summer pieces stay, worn with a jacket', () => {
+    expect(fitsWeather(piece('top', 'tshirt', ['summer', 'spring-fall']), cold11(11))).toBe(true);
+    expect(fitsWeather(piece('bottom', 'skirt', ['spring-fall']), cold11(13))).toBe(true);
+  });
+
+  it('Going out at 2 C: no spring skirt with a t-shirt under a puffer', () => {
+    const items = [
+      piece('top', 'tshirt', ['summer', 'spring-fall'], { fit: 'regular' }),
+      piece('top', 'longsleeve', ['spring-fall'], { fit: 'slim' }),
+      piece('top', 'dressy-top', ['all-season'], { fit: 'slim' }),
+      piece('bottom', 'skirt', ['summer', 'spring-fall'], { fit: 'regular' }),
+      piece('bottom', 'jeans', ['all-season'], { fit: 'slim' }),
+      piece('outerwear', 'puffer', ['winter']),
+      piece('shoes', 'boots', ['winter'])
+    ];
+    const list = suggest(items, { ...lookCtx('out', 2), coldThreshold: 11 });
+    expect(list.length).toBeGreaterThan(0);
+    for (const s of list) expect(s.items.map((i) => i.type)).not.toContain('skirt');
+    for (const s of list) expect(s.items.map((i) => i.type)).not.toContain('tshirt');
+  });
+
+  it('Indoor ignores the weather', () => {
+    expect(fitsWeather(piece('top', 'tshirt', ['summer']), { ...cold11(2), occasion: 'Indoor' })).toBe(true);
   });
 });
 

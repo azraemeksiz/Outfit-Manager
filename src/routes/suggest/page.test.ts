@@ -12,6 +12,12 @@ import Page from './+page.svelte';
 const fake = vi.hoisted(() => ({
   items: [] as Record<string, unknown>[],
   inserts: [] as { table: string; rows: Record<string, unknown>[] }[],
+  updates: [] as { table: string; row: Record<string, unknown> }[],
+  deletes: [] as string[],
+  feedback: [] as Record<string, unknown>[],
+  feedbackError: null as { message: string } | null,
+  todayEntry: null as { id: number } | null,
+  profile: { cold_threshold_pref: 15, heat_threshold_pref: 25, light_outerwear_max_pref: null as number | null },
   outfitError: null as { message: string } | null
 }));
 
@@ -21,22 +27,36 @@ vi.mock('$lib/supabase', () => {
       select: () => q,
       eq: () => q,
       gte: () => q,
+      in: () => q,
+      delete: () => {
+        fake.deletes.push(table);
+        return q;
+      },
+      update: (row: Record<string, unknown>) => {
+        fake.updates.push({ table, row });
+        return q;
+      },
+      maybeSingle: () => Promise.resolve({ data: table === 'calendar_entries' ? fake.todayEntry : null, error: null }),
       single: () =>
         Promise.resolve({
-          data: table === 'profiles' ? { cold_threshold_pref: 15, heat_threshold_pref: 25, light_outerwear_max_pref: null } : null
+          data: table === 'profiles' ? fake.profile : null
         }),
       insert: (rows: Record<string, unknown>[]) => {
         fake.inserts.push({ table, rows });
         const result =
           table === 'outfits'
             ? { data: fake.outfitError ? null : { id: 99 }, error: fake.outfitError }
-            : { data: null, error: null };
+            : table === 'outfit_feedback'
+              ? { data: fake.feedbackError ? null : { id: 7 }, error: fake.feedbackError }
+              : { data: null, error: null };
         const promise = Promise.resolve(result) as Promise<unknown> & { select?: () => unknown };
         promise.select = () => ({ single: () => Promise.resolve(result) });
         return promise;
       },
       then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-        Promise.resolve({ data: table === 'items' ? fake.items : table === 'calendar_entries' ? [] : null }).then(resolve, reject)
+        Promise.resolve({
+          data: table === 'items' ? fake.items : table === 'calendar_entries' ? [] : table === 'outfit_feedback' ? fake.feedback : null
+        }).then(resolve, reject)
     };
     return q;
   };
@@ -79,6 +99,12 @@ async function open() {
 
 beforeEach(() => {
   fake.inserts = [];
+  fake.updates = [];
+  fake.deletes = [];
+  fake.feedback = [];
+  fake.feedbackError = null;
+  fake.todayEntry = null;
+  fake.profile = { cold_threshold_pref: 15, heat_threshold_pref: 25, light_outerwear_max_pref: null };
   fake.outfitError = null;
   fake.items = [
     piece(1, { name: 'grey tee', category: 'top', type: 'tshirt', selected_color: '#808080', occasions: ['Casual'] }),
@@ -162,34 +188,37 @@ describe('Suggest page: generating', () => {
     }
   });
 
-  it('shows the real maxima of the chosen look; every look has its look chip (10)', async () => {
+  it('shows the real maxima of the chosen look; every look has its look chip (20)', async () => {
+    fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
-    // Everyday has a fit preference -> weather 15; the chip is named after the look
+    // Everyday has a fit preference -> weather 10; the chip is named after the look
     await press('GENERATE OUTFIT');
-    await waitForText(/Everyday \d+\/10/);
-    expect(pageText()).toMatch(/Weather \d+\/15/);
+    await waitForText(/Everyday \d+\/20/);
+    expect(pageText()).toMatch(/Weather \d+\/10/);
 
-    // Indoor has no fit criterion -> weather 25
+    // Indoor has neither a fit nor a weather criterion -> no weather chip, colour 40
     await press('Indoor');
-    await press('GENERATE OUTFIT');
-    await waitForText(/Indoor \d+\/10/);
-    expect(pageText()).toMatch(/Weather \d+\/25/);
+    await waitForText(/Indoor \d+\/20/);
+    expect(pageText()).not.toMatch(/Weather \d+\//);
+    expect(pageText()).toMatch(/Color \d+\/40/);
   });
 
-  it('Smart uses the types, not the tags: a T-shirt and jeans tagged Casual still work (neutral, 6/10)', async () => {
+  it('a look only shows what suits it: a T-shirt with jeans is no Smart outfit, and the page says so', async () => {
     await open();
     await press('Smart');
     await press('GENERATE OUTFIT');
-    await waitForText(/Smart 6\/10/);
+    await waitForText('No suitable outfits found.');
+    expect(pageText()).toContain('suits Smart');
   });
 
   it('shows the fit chip only for a look with a fit preference', async () => {
+    fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
     await press('Indoor');
     await press('GENERATE OUTFIT');
     await waitForText('Outfit 1');
     expect(pageText()).not.toContain('Fit ');
-    await press('Streetwear');
+    await press('Everyday');
     await press('GENERATE OUTFIT');
     await waitForText(/Fit \d+\/15/);
   });
@@ -200,6 +229,162 @@ describe('Suggest page: generating', () => {
     await press('GENERATE OUTFIT');
     await waitForText('No suitable outfits found.');
     expect(pageText()).toContain('do not suit Formal');
+  });
+});
+
+describe('Suggest page: the list follows the temperature, the look and the settings', () => {
+  const setTemperature = async (value: number) => {
+    const range = document.querySelector('input[type="range"]') as HTMLInputElement;
+    range.value = String(value);
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+  };
+  const closet = () => [
+    piece(1, { name: 'grey tee', category: 'top', type: 'longsleeve', selected_color: '#808080', fit: 'regular' }),
+    piece(2, { name: 'blue jeans', category: 'bottom', type: 'jeans', selected_color: '#4a6fa5', fit: 'regular' }),
+    piece(3, { name: 'grey cardigan', category: 'outerwear', type: 'cardigan', selected_color: '#808080', seasons: ['spring-fall', 'winter'] }),
+    piece(4, { name: 'black puffer', category: 'outerwear', type: 'puffer', selected_color: '#111111', seasons: ['winter'] })
+  ];
+
+  it('uses the cold threshold from Settings: a coat below 11, a light jacket from 11 to 16, an old saved limit is ignored', async () => {
+    fake.items = closet();
+    fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: 13 };
+    await open();
+    await setTemperature(3);
+    await press('GENERATE OUTFIT');
+    await waitForText('black puffer');
+    expect(pageText()).not.toContain('grey cardigan');
+    await setTemperature(15);
+    await waitForText('grey cardigan');
+    await setTemperature(17);
+    await vi.waitFor(() => expect(pageText()).not.toContain('grey cardigan'));
+  });
+
+  it('replaces the list when the temperature changes, without pressing Generate again', async () => {
+    fake.items = closet();
+    fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: 13 };
+    await open();
+    await setTemperature(12);
+    await press('GENERATE OUTFIT');
+    await waitForText('grey cardigan');
+    await setTemperature(3);
+    await waitForText('black puffer');
+    expect(pageText()).not.toContain('grey cardigan');
+  });
+
+  it('replaces the list when another look is chosen', async () => {
+    fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText(/Everyday \d+\/20/);
+    await press('Indoor');
+    await waitForText(/Indoor \d+\/20/);
+    expect(pageText()).not.toMatch(/Everyday \d+\/20/);
+    // really a new list, not the old cards with a new name: Indoor counts colour out of 40
+    await waitForText(/Color \d+\/40/);
+  });
+
+  it('shows nothing before the first Generate', async () => {
+    await open();
+    await setTemperature(3);
+    await press('Indoor');
+    expect(pageText()).not.toContain('Outfit 1');
+  });
+});
+
+describe('Suggest page: which pieces count as clean', () => {
+  it('a piece without a status counts as clean, as the wardrobe page shows it; dirty and laundry pieces do not', async () => {
+    fake.items = [
+      piece(1, { name: 'grey tee', category: 'top', type: 'tshirt', selected_color: '#808080', fit: 'regular', status: null }),
+      piece(2, { name: 'black jeans', category: 'bottom', type: 'jeans', selected_color: '#101010', fit: 'regular', status: null }),
+      piece(3, { name: 'dirty tee', category: 'top', type: 'tshirt', selected_color: '#f5f5f5', fit: 'regular', status: 'Dirty' }),
+      piece(4, { name: 'washing jeans', category: 'bottom', type: 'jeans', selected_color: '#4a6fa5', fit: 'regular', status: 'Laundry' })
+    ];
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('grey tee');
+    expect(pageText()).not.toContain('dirty tee');
+    expect(pageText()).not.toContain('washing jeans');
+  });
+});
+
+describe('Suggest page: I wore this today', () => {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  async function generate() {
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('Outfit 1');
+  }
+
+  it('records the outfit as worn today in one tap', async () => {
+    await generate();
+    await press('I wore this today');
+    await waitForText('Worn today');
+    expect(fake.inserts.map((i) => i.table)).toEqual(['outfits', 'calendar_entries', 'outfit_feedback']);
+    expect(fake.inserts[1].rows[0]).toMatchObject({ user_id: 'u1', outfit_id: 99, date: today, is_worn: true });
+    expect(fake.inserts[2].rows[0]).toMatchObject({ user_id: 'u1', signal: 'worn', look: 'everyday', outfit_key: '1-2' });
+    expect(fake.updates).toContainEqual({ table: 'items', row: { last_worn_date: today } });
+  });
+
+  it('replaces what was planned for today instead of adding a second entry', async () => {
+    fake.todayEntry = { id: 5 };
+    await generate();
+    await press('I wore this today');
+    await waitForText('Worn today');
+    expect(fake.inserts.map((i) => i.table)).toEqual(['outfits', 'outfit_feedback']);
+    expect(fake.updates).toContainEqual({ table: 'calendar_entries', row: { outfit_id: 99, is_worn: true } });
+  });
+
+  it('shows the error and records nothing else when the outfit cannot be saved', async () => {
+    fake.outfitError = { message: 'boom' };
+    await generate();
+    await press('I wore this today');
+    await waitForText('boom');
+    expect(fake.inserts.map((i) => i.table)).toEqual(['outfits']);
+    expect(fake.updates).toEqual([]);
+    expect(pageText()).not.toContain('Worn today');
+  });
+});
+
+describe('Suggest page: I don\'t like this outfit', () => {
+  async function generate() {
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('Outfit 1');
+  }
+
+  it('saves the feedback and takes the outfit away', async () => {
+    await generate();
+    await press("I don't like this outfit");
+    await waitForText("We won't suggest this outfit again");
+    expect(fake.inserts.map((i) => i.table)).toEqual(['outfit_feedback']);
+    expect(fake.inserts[0].rows[0]).toMatchObject({ user_id: 'u1', signal: 'dislike', look: 'everyday', outfit_key: '1-2' });
+    expect(pageText()).not.toContain('grey tee');
+  });
+
+  it('can be undone', async () => {
+    await generate();
+    await press("I don't like this outfit");
+    await waitForText("We won't suggest this outfit again");
+    await press('Undo');
+    await waitForText('grey tee');
+    expect(fake.deletes).toEqual(['outfit_feedback']);
+  });
+
+  it('a disliked outfit does not come back after loading the page again', async () => {
+    fake.feedback = [{ id: 3, signal: 'dislike', look: 'everyday', outfit_key: '1-2', items: [] }];
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('No suitable outfits found.');
+  });
+
+  it('says what to do when the feedback table is not there yet', async () => {
+    fake.feedbackError = { message: 'relation "outfit_feedback" does not exist' };
+    await generate();
+    await press("I don't like this outfit");
+    await waitForText('20261119_outfit_feedback.sql');
+    expect(pageText()).toContain('grey tee');
   });
 });
 

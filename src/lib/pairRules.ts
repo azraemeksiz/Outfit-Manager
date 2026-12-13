@@ -14,7 +14,8 @@ const NEVER_TOGETHER: [string, string[]][] = [
   // An evening dress only takes dressy shoes: heels, loafers or flats.
   ['evening-dress', ['sneakers', 'sandals', 'slippers', 'boots', 'puffer', 'denim-jacket']],
   ['tank', ['coat', 'puffer']],
-  ['sandals', ['coat', 'puffer']],
+  // Sandals are for warm days: not with a coat, and not with a sweater or hoodie either.
+  ['sandals', ['coat', 'puffer', 'knit', 'hoodie']],
   ['slippers', ['coat', 'puffer']],
   ['hoodie', ['blazer', 'heels']]
 ];

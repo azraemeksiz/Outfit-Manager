@@ -64,9 +64,9 @@ describe('types filter the look, tags do not', () => {
     for (const t of ['shirt', 'trousers', 'loafers']) expect(used.has(t), t).toBe(true);
   });
 
-  it('an old piece without a type is not excluded (it counts as neutral)', () => {
+  it('an old piece without a type waits until it gets one (decision of 2026-11-21)', () => {
     const items = [piece('top', null), piece('bottom', 'trousers')];
-    expect(suggest(items, ctx('formal')).length).toBe(1);
+    expect(suggest(items, ctx('formal')).length).toBe(0);
   });
 
   it('Indoor never adds a coat (as before)', () => {
@@ -75,14 +75,14 @@ describe('types filter the look, tags do not', () => {
   });
 });
 
-describe('the look points (10) come from the types', () => {
-  it('trousers + shirt + loafers get the full 10 in Smart; jeans + T-shirt + sneakers get 6', () => {
+describe('the look points (20) come from the types', () => {
+  it('trousers + shirt + loafers get the full 20 in Smart; jeans + T-shirt + sneakers get 12', () => {
     const c = ctx('smart');
     const good = computeScore(c, piece('top', 'shirt'), piece('bottom', 'trousers'), null, piece('shoes', 'loafers'));
     const plain = computeScore(c, piece('top', 'tshirt'), piece('bottom', 'jeans'), null, piece('shoes', 'sneakers'));
-    expect(good.max.occasion).toBe(10);
-    expect(good.occasion).toBe(10);
-    expect(plain.occasion).toBe(6);
+    expect(good.max.occasion).toBe(20);
+    expect(good.occasion).toBe(20);
+    expect(plain.occasion).toBe(12);
   });
 
   it('the same outfit gets different look points in different looks', () => {
@@ -91,8 +91,8 @@ describe('the look points (10) come from the types', () => {
     const shoes = piece('shoes', 'sneakers');
     const street = computeScore(ctx('streetwear'), top, bottom, null, shoes);
     const minimal = computeScore(ctx('minimal'), top, bottom, null, shoes);
-    expect(street.occasion).toBe(10);
-    expect(minimal.occasion).toBe(6);
+    expect(street.occasion).toBe(20);
+    expect(minimal.occasion).toBe(12);
   });
 });
 

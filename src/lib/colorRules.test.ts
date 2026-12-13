@@ -91,8 +91,8 @@ describe('colour audit of 2026-11-19', () => {
     expect(hasWarmPair([piece(BRIGHT_RED), piece(WHITE, 'bottom')])).toBe(false);
   });
 
-  it('a softened opposite pair clearly beats a loud one inside a style', () => {
-    expect(inStyle('everyday', BURGUNDY, EMERALD) - inStyle('everyday', BRIGHT_RED, BRIGHT_GREEN)).toBeGreaterThanOrEqual(0.1);
+  it('a softened opposite pair clearly beats a loud one inside a calm style', () => {
+    expect(inStyle('smart', BURGUNDY, EMERALD) - inStyle('smart', BRIGHT_RED, BRIGHT_GREEN)).toBeGreaterThanOrEqual(0.1);
   });
 
   describe('calm looks do not take two warm colours', () => {

@@ -9,8 +9,12 @@
   export let lookLabel: string;
   /** True once this outfit has been saved to the calendar. */
   export let saved = false;
+  /** True once this outfit has been recorded as worn today. */
+  export let worn = false;
+  /** True when the user said they do not like this outfit: the card only offers Undo. */
+  export let disliked = false;
 
-  const dispatch = createEventDispatcher<{ add: void }>();
+  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: void; undo: void }>();
 
   const silhouetteLabels: Record<string, string> = {
     fitted: 'Fitted',
@@ -32,6 +36,12 @@
   };
 </script>
 
+{#if disliked}
+<div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex items-center justify-between gap-3">
+  <p class="text-sm font-semibold text-gray-500">We won't suggest this outfit again.</p>
+  <button on:click={() => dispatch('undo')} class="text-sm font-bold text-pink-500 hover:underline">Undo</button>
+</div>
+{:else}
 <div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50">
   <div class="flex items-center justify-between mb-3">
     <span class="text-xs font-black uppercase tracking-widest text-gray-400">Outfit {index + 1}</span>
@@ -44,9 +54,11 @@
   </div>
 
   <div class="flex gap-2 flex-wrap mb-4">
+    {#if suggestion.scoreBreakdown.max.weather > 0}
     <span class="text-[11px] font-bold bg-sky-50 text-sky-600 px-2.5 py-1 rounded-full">
       🌤 Weather {suggestion.scoreBreakdown.weather}/{suggestion.scoreBreakdown.max.weather}
     </span>
+    {/if}
     <span class="text-[11px] font-bold bg-purple-50 text-purple-600 px-2.5 py-1 rounded-full">
       🎨 Color {suggestion.scoreBreakdown.color}/{suggestion.scoreBreakdown.max.color}
     </span>
@@ -66,6 +78,11 @@
     <span class="text-[11px] font-bold bg-green-50 text-green-600 px-2.5 py-1 rounded-full">
       ⏱ Freshness {suggestion.scoreBreakdown.history}/{suggestion.scoreBreakdown.max.history}
     </span>
+    {#if suggestion.scoreBreakdown.personal !== 0}
+      <span class="text-[11px] font-bold bg-rose-50 text-rose-500 px-2.5 py-1 rounded-full">
+        💗 Your taste {suggestion.scoreBreakdown.personal > 0 ? '+' : ''}{suggestion.scoreBreakdown.personal}
+      </span>
+    {/if}
     {#if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}
       <span class="text-[11px] font-bold bg-red-50 text-red-400 px-2.5 py-1 rounded-full">
         🔁 Worn recently
@@ -79,6 +96,16 @@
     {#if suggestion.scoreBreakdown.colorHarmony}
       <span class="text-[11px] font-bold bg-yellow-50 text-yellow-600 px-2.5 py-1 rounded-full">
         🎨 {harmonyLabels[suggestion.scoreBreakdown.colorHarmony]}
+      </span>
+    {/if}
+    {#if suggestion.coatOffLook}
+      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+        🧥 Your coat is louder than {lookLabel} likes, but you need one today
+      </span>
+    {/if}
+    {#if suggestion.tightsHint}
+      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+        🧦 Cool day: wear tights underneath
       </span>
     {/if}
     {#if suggestion.outerwearMissing}
@@ -109,6 +136,17 @@
     {/each}
   </div>
 
+  {#if worn}
+    <p class="w-full py-3 mb-2 rounded-2xl bg-green-50 text-green-600 font-semibold text-sm text-center">✓ Worn today</p>
+  {:else}
+    <button
+      on:click={() => dispatch('worn')}
+      class="w-full py-3 mb-2 rounded-2xl bg-pink-500 text-white font-semibold text-sm hover:bg-pink-600 active:scale-95 transition-all"
+    >
+      👕 I wore this today
+    </button>
+  {/if}
+
   {#if saved}
     <a href="/calendar" class="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-green-50 text-green-600 font-semibold text-sm text-center hover:bg-green-100 transition-all">
       ✓ Saved to Calendar <span class="text-green-400">→</span>
@@ -121,4 +159,11 @@
       📅 Add to Calendar
     </button>
   {/if}
+
+  {#if !worn}
+    <button on:click={() => dispatch('dislike')} class="w-full mt-2 py-2 text-xs font-semibold text-gray-400 hover:text-gray-600 transition-all">
+      👎 I don't like this outfit
+    </button>
+  {/if}
 </div>
+{/if}

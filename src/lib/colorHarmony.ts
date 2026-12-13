@@ -320,14 +320,16 @@ export function lightnessContrast(items: Item[]): number {
  * All colours of every piece count. One multi-coloured statement piece does not turn the outfit into a clash
  * by itself: the others must be neutral or pick up one of its colours. Two statement pieces are a clash.
  * No usable colour -> neutral 0.5 with harmony null.
- * `warmScale` scales the bright-warm penalty: a style that welcomes vivid colour passes a smaller one (colorStyle.ts).
+ * `options` let a style soften the universal rules (colorStyle.ts): a smaller warm-colour penalty, no penalty for two
+ * bright opposites, or a liking for colours of similar lightness instead of light-dark contrast.
  */
 export function scoreOutfitColor(
   items: Item[],
   scores: Partial<Record<HarmonyType, number>> = {},
   toneScores?: Partial<Record<ToneType, number>>,
-  warmScale = 1
+  options: { warmScale?: number; forgiveLoudOpposites?: boolean; similarLightness?: boolean } = {}
 ): OutfitColorResult {
+  const { warmScale = 1, forgiveLoudOpposites = false, similarLightness = false } = options;
   const statements = items.filter(isStatementPiece);
   const hexes = items.flatMap(itemColors);
   const harmony =
@@ -338,9 +340,12 @@ export function scoreOutfitColor(
         : classifyHarmony(hexes);
   if (!harmony) return { score: 0.5, harmony: null, tone: null };
   const tone = classifyTone(hexes);
-  const typeScore = (scores[harmony] ?? DEFAULT_HARMONY_SCORES[harmony]) - warmScale * warmPenalty(hexes) + coolBonus(hexes);
-  // Plan v4: light-dark contrast between the pieces is part of the universal colour score (small weight).
-  const harmonyScore = typeScore * (1 - LIGHTNESS_WEIGHT) + lightnessContrast(items) * LIGHTNESS_WEIGHT;
+  const scoredAs = forgiveLoudOpposites && harmony === 'complementary-loud' ? 'complementary' : harmony;
+  const typeScore = (scores[scoredAs] ?? DEFAULT_HARMONY_SCORES[scoredAs]) - warmScale * warmPenalty(hexes) + coolBonus(hexes);
+  // Light-dark contrast between the pieces is part of the universal colour score; a loud style turns it around.
+  const contrast = lightnessContrast(items);
+  const lightness = similarLightness ? 1.5 - contrast : contrast;
+  const harmonyScore = typeScore * (1 - LIGHTNESS_WEIGHT) + lightness * LIGHTNESS_WEIGHT;
   const toneScore = toneScores?.[tone];
   const score = toneScore === undefined ? harmonyScore : harmonyScore * (1 - TONE_WEIGHT) + toneScore * TONE_WEIGHT;
   return { score, harmony, tone };
