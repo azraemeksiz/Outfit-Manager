@@ -5,7 +5,7 @@ import { lookContext } from './looks';
 import type { LookId } from './looks';
 import { buildTaste, describeTaste, feedbackEntry, isAvoided, personalPoints } from './personal';
 import type { DislikeReason, FeedbackEntry } from './personal';
-import { filterItems, generateOutfitCombinations, swapPiece } from './recommender';
+import { filterItems, generateOutfitCombinations, isWarmTop, swapPiece } from './recommender';
 import type { RecommenderContext } from './recommender';
 import type { Item, ScoreBreakdown, Suggestion } from './types';
 
@@ -152,5 +152,30 @@ describe('"Every piece suits" is only said when it is true', () => {
   });
   it('never for Maximalist or Indoor', () => {
     expect(explainOutfit(s(20), { temperature: null, lookLabel: 'Maximalist', now: NOW }).join(' ')).not.toMatch(/Every piece/);
+  });
+});
+
+describe('a jacket over a shirt in light jacket weather (audit 2026-12-14, user decision)', () => {
+  const run = (top: Item, rain = false, jacket: Item = piece('outerwear', 'light-jacket', '#4a6fa5', { seasons: ['spring-fall'] })) => {
+    const c = { ...ctx('everyday', 14), rain };
+    const closet = [top, piece('bottom', 'jeans', '#3b5b8a'), jacket, piece('shoes', 'sneakers', '#f5f5f5')];
+    return generateOutfitCombinations(filterItems(closet, c), c)[0];
+  };
+  it('a flannel shirt tagged for winter still gets a jacket: only a sweater or hoodie is warm enough alone', () => {
+    const flannel = piece('top', 'shirt', '#8b2e2e', { seasons: ['winter', 'spring-fall'] });
+    expect(run(flannel).items.some((i) => i.category === 'outerwear')).toBe(true);
+  });
+  it('a sweater still needs no jacket', () => {
+    const knit = piece('top', 'knit', '#1b2a4a', { seasons: ['winter', 'spring-fall'] });
+    expect(run(knit).items.some((i) => i.category === 'outerwear')).toBe(false);
+  });
+  it('a top without a type is judged by its season tag as before', () => {
+    expect(isWarmTop(piece('top', 'x', '#1b2a4a', { type: null, seasons: ['winter'] }))).toBe(true);
+    expect(isWarmTop(piece('top', 'x', '#1b2a4a', { type: null, seasons: ['summer', 'winter'] }))).toBe(false);
+  });
+  it('rain over a sweater: a trench counts as rainwear too', () => {
+    const knit = piece('top', 'knit', '#1b2a4a', { seasons: ['winter', 'spring-fall'] });
+    const trench = piece('outerwear', 'trench', '#c2a47a', { seasons: ['spring-fall'] });
+    expect(run(knit, true, trench).items.find((i) => i.category === 'outerwear')?.type).toBe('trench');
   });
 });

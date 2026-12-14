@@ -267,8 +267,11 @@ function isWinterPiece(item: Item): boolean {
  * such a top needs none; a light top (t-shirt, untagged, all-season) does get one.
  * Below the cold threshold a coat is still required for every top.
  */
+/** Tops warm enough to go without a light jacket; a shirt or T-shirt is not, whatever its season tag (a flannel). */
+const WARM_TOP_TYPES = ['knit', 'hoodie'];
 export function isWarmTop(top: Item): boolean {
-  return isWinterPiece(top);
+  if (top.type) return WARM_TOP_TYPES.includes(top.type);
+  return isWinterPiece(top); // an old piece without a type: by its season tag
 }
 
 export function filterItems(allItems: Item[], ctx: RecommenderContext): Item[] {
@@ -855,8 +858,10 @@ export function generateOutfitCombinations(
   for (const [top, bottom] of pairs) {
     // Cool range (light jacket only): a warm top such as a sweater does not need one.
     const noJacketNeeded = mode === 'light' && isWarmTop(top);
-    // ...but on a rainy day a raincoat still comes along
-    const jackets = noJacketNeeded ? outerwear.filter((o) => isRainDayRaincoat(o, ctx)) : outerwear;
+    // ...but on a rainy day rainwear (a raincoat or a trench) still comes along
+    const jackets = noJacketNeeded
+      ? outerwear.filter((o) => !!ctx.rain && RAINWEAR_TYPES.includes(o.type ?? ''))
+      : outerwear;
     const bestOuterwear = pickComplement(fitsWith([top, bottom], jackets), [top, bottom], ctx, 0.5);
     const shoesBase = [top, bottom, bestOuterwear].filter((i): i is Item => !!i);
     const bestShoes = pickComplement(fitsWith(shoesBase, shoes), shoesBase, ctx, 0.5);

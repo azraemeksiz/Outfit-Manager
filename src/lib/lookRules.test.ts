@@ -112,7 +112,8 @@ describe('shoes and outerwear follow the look too (not only top and bottom)', ()
   it('Streetwear picks a leather jacket over a blazer in the cool range', () => {
     const blazer = piece('outerwear', 'blazer', { seasons: ['spring-fall'] });
     const leather = piece('outerwear', 'leather-jacket', { seasons: ['spring-fall'] });
-    const res = suggest([...base, blazer, leather], ctx('streetwear', 17));
+    // a T-shirt: a hoodie is warm enough alone in the cool range (since 2026-12-14 judged by its type)
+    const res = suggest([piece('top', 'tshirt', { fit: 'loose' }), base[1], blazer, leather], ctx('streetwear', 17));
     expect(res[0].items.find((i) => i.category === 'outerwear')?.type).toBe('leather-jacket');
   });
 });
