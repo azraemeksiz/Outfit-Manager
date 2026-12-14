@@ -9,6 +9,7 @@
   import WeatherCard from './WeatherCard.svelte';
   import type { StyleId } from '$lib/styles';
   import { DEFAULT_LOOK, getLook, lookContext } from '$lib/looks';
+  import { GARMENT_TYPES } from '$lib/garmentTypes';
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
@@ -71,6 +72,8 @@
   let coldThreshold = 15;
   let heatThreshold = 25;
   let lightOuterwearMax: number | null = null;
+  /** Old pieces without a garment type wait until the user sets one: they are never suggested. */
+  $: untyped = items.filter((i) => !i.type && (GARMENT_TYPES[i.category as keyof typeof GARMENT_TYPES]?.length ?? 0) > 0);
 
   // K4: a proposal to change one personal limit, from "too cold / too warm" feedback. Never applied by itself.
   const DISMISSED_KEY = 'limitAdviceDismissed';
@@ -527,6 +530,16 @@
         {/if}
         <p class="text-xs text-gray-400">On a rainy day a raincoat or trench comes first, if you have one.</p>
       </div>
+    {/if}
+
+    {#if untyped.length > 0}
+      <a href="/wardrobe/retag" class="block bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-amber-100 hover:border-amber-300">
+        <p class="text-sm font-semibold text-gray-700">
+          🏷️ {untyped.length === 1 ? '1 piece is' : `${untyped.length} pieces are`} never suggested because the type is missing
+          ({untyped.slice(0, 3).map((i) => i.name).join(', ')}{untyped.length > 3 ? ', ...' : ''}).
+          <span class="text-pink-500 font-bold">Set the type →</span>
+        </p>
+      </a>
     {/if}
 
     {#if wornHistory.length > 0}

@@ -599,3 +599,16 @@ describe('Suggest page: why this outfit, in plain words (2026-12-14)', () => {
     expect(pageText()).toMatch(/Freshness \d+\/\d+/);
   });
 });
+
+describe('Suggest page: pieces without a type (2026-12-14)', () => {
+  it('says how many pieces are never suggested because their type is missing, with a link to set it', async () => {
+    fake.items = [...fake.items, piece(9, { name: 'old red sweater', category: 'top', type: null, selected_color: '#d62828' })];
+    await open();
+    expect(pageText()).toContain('1 piece is never suggested because the type is missing (old red sweater)');
+    expect((document.querySelector('a[href="/wardrobe/retag"]') as HTMLAnchorElement)).toBeTruthy();
+  });
+  it('nothing when every piece has a type', async () => {
+    await open();
+    expect(pageText()).not.toContain('type is missing');
+  });
+});
