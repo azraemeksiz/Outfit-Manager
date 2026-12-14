@@ -1,0 +1,125 @@
+# Geri bildirim notları (kullanıcı deneyimi ve arkadaşların önerileri)
+
+Başlangıç: 2026-12-14. Hepsi uygulamayı kullanırken ve arkadaşlara gösterirken çıktı.
+Kural: her madde tek tek ele alınır; kod değişikliği onaydan sonra, önce test yazılır.
+Durum: AÇIK = konuşulmadı, ONAY BEKLİYOR = öneri hazır, YAPILDI.
+
+## A. Algoritma hataları (kullanıcıda görüldü)
+
+1. **Kışın bot önermiyor.** YAPILDI (dal stage-v5-weather-zones, DECISIONS.md §9)
+   - Ölçüm (182 parçalık sentetik gardırop, 4 bot): -5, 3 ve 10 °C'de Everyday ve Streetwear 10/10 spor ayakkabı,
+     Smart ve Minimal 10/10 loafer; bot yalnızca Going out'ta (look'un sevdiği tür olduğu için).
+   - Sebep: ayakkabı seçiminde look farkı (sevilen 1, nötr 0,6: fark 0,4) hava farkından (yarım ağırlık, 1 - 0,7: fark 0,15) büyük.
+     Soğuk filtresi spor ayakkabı ve loafer'ı elemiyor.
+   - Öneri: "gerçek soğuk" bölgesi (örneğin 5 °C ve altı): bot öne geçer, spor ayakkabı/loafer geriye düşer ama yasak değil
+     (bot yoksa yine önerilir); botu yasaklayan look'ta (Formal) değişiklik yok.
+
+2. **Baharda ince ceket kısmı garip.** YAPILDI (üç kişisel eşik, look'a göre ceket; DECISIONS.md §9). Kullanıcının ayarı: soğuk 11, sıcak 17. Ara derecede ince ceket şu an öneriliyor (çalışıyor).
+   - Ayarlardaki ince ceket kaydırıcısı 9d81d2f'de kaldırıldı: sınır artık otomatik = soğuk+5 (sıcak eşiğini geçmez), ayarlarda bölgeler yazı olarak gösteriliyor.
+   - 11/17 ile: 11 altı yalnız kaban/şişme mont + tişört/etek yok; 11-16 ince ceket; 16-17 ceketsiz; 17 üstü 'sıcak' (kazak/hırka-hoodie yok); kazak 13 °C'den itibaren puan kaybediyor (sıcak-4).
+   - Kod: soğuk eşiğinin altında (varsayılan 15 °C) yalnızca kaban veya şişme mont sayılıyor; kot/deri ceket, hırka eleniyor;
+     tişört, etek, elbise, babet, sandalet de eleniyor (kış etiketi yoksa). 12 °C'lik bahar gününde kaban önerilir.
+   - Öneri: araya "serin" bölge (örneğin 5 °C ile soğuk eşiği arası): her ceket yeter, altına tişört olur;
+     kaban/şişme mont yalnızca gerçek soğukta zorunlu. Madde 1 ile aynı kök: soğuk tek eşikle ayrılıyor.
+
+2b. **Liste kısalıyor, bazen tek kombin; aynı puanlı ama başka ceketli/tişörtlü kombin kayboluyor.** İNCELENİYOR
+   - Tasarım gereği: her üst+alt çifti için yalnızca EN İYİ tek ceket ve tek ayakkabı seçiliyor; aynı kombinin başka ceketli hâli ayrı öneri olmuyor.
+   - Tasarım gereği: bir look seçiliyken bir üst/alt/elbise listede önce 1 kez, liste kısa kalırsa en fazla 3 kez çıkabiliyor (MAX_OUTFITS_PER_PIECE).
+   - Muhtemel hata: liste seçildikten SONRA ceket/ayakkabı döndürülüyor (rotateSidePieces) ve look'a uymayan kombinler tekrar eleniyor (suitsLook),
+     ama yerine yenisi konmuyor. Sentetik küçük gardıropta 10 yerine 9 kombin çıktı. Gerçek gardıropta Smart gibi çok şey eleyen look'larda tek kombine düşebilir.
+   - Gerekli: kullanıcının gerçek örneği (ekran görüntüsü, sıcaklık, look).
+
+2c. **Smart'ta blazer + tişört kombinleri kötü.** İNCELENİYOR
+   - Sebep: plan v4 kararı "Smart'ta düz tişört nötr, izinli" (yasak değil); blazer Smart'ın sevdiği tür, o yüzden tişört + blazer "Smart" sayılıyor
+     (bir ana parçanın sevilen tür olması yetiyor).
+   - Sentetik gardıropta 17 °C Smart listesinde tişört + etek + hırka/kaban 94-ye kadar çıktı (blazer'ı tekrar üretemedim; gerçek örnek gerekli).
+   - Seçenekler: tişört Smart'ta geriye itilsin (sneaker gibi: sadece başka şey yoksa), ya da tamamen dışlansın.
+
+   - Kullanıcının isteği: hiçbir parça çok sık çıkmasın, ama bir kez çıkıp diğer kombinlerin önüne de geçmesin; diğer pantolonlar vb. de önerilsin (dengeli dağılım).
+
+## B. Özellikler
+
+3. **Laundry (kirli/temiz).** ONAY BEKLİYOR
+   - Puanlamayı etkilemez: kirli parçalar puanlamadan önce elenir (filtre).
+   - Sorun: kullanıcı temize çekmeyi unutur, parça bir daha önerilmez (arkadaş geri bildirimi).
+   - Seçenekler: (a) kirli parça N gün sonra kendiliğinden temize döner (ayar, varsayılan 3 gün);
+     (b) "Hepsi temiz" butonu; (c) "giydim" deyince parça varsayılan olarak kirli sayılmaz.
+     Ya da laundry tamamen kaldırılır. Arkadaş fikri: 10 gün sonra bildirim (future work olabilir).
+
+4. **Freshness (tazelik).** Karar: kalıyor (önerildi). Son giyilme tarihine bakar, laundry'den bağımsız;
+   kimse "worn" demezse herkes 0,8 alır, zararı yok. Toplam puanın 10'u.
+
+5. **İnternetten kıyafet ekleme.** İPTAL (2026-12-14 kullanıcı kararı: şimdilik dursun, future work)
+   - Kolay: ürün görselinin linkini yapıştır, Cloudinary linkten yükler, arka plan silme + renk + tür tahmini aynen çalışır (~yarım gün).
+   - Zor: ürün sayfası linkinden bilgileri otomatik çekmek (sunucu yok, siteler engelliyor) → future work.
+   - Şimdi de mümkün: ürün görselini telefona kaydedip yüklemek.
+
+6. **Öneri kartında renk kutuları.** AÇIK (arkadaş önerisi)
+   - Kartın altında kombinin renkleri (en fazla 4) küçük kutular hâlinde, hangi renkler olduğu görünsün.
+
+7. **Daha güçlü kişiselleştirme (yapay zekâ modeli kullanmadan ama basit de olmasın).** ÖNCELİKLİ (kullanıcı: kesinlikle lazım)
+   - DİKKAT: `outfit_feedback` tablosu Supabase'de YOK (2026-12-14 kontrol: PGRST205). Worn/dislike butonları şu an kaydedemiyor; migration çalıştırılmalı.
+   - Yeni fikir (kullanıcı): "bu tişörtü bu kombinle beğenmedim, başka tişört öner" = kombinin tek parçasını değiştirme/beğenmeme.
+   - Şu an: "worn" ve "dislike" geri bildiriminden renk çiftleri ve look içindeki türler öğreniliyor
+     (büzülmeli oran, k = 3, en fazla ±10 puan; `src/lib/personal.ts`).
+   - Konuşulacak: neler öğrenilsin (siluet/fit tercihi, desen, sık seçilen look, renkler, saat/mevsim),
+     ne kadar hızlı, kullanıcıya "bunu öğrendim" diye gösterilsin mi.
+
+8. **Cold start: ilk açılışta kişiselleştirme.** AÇIK
+   - Fikir: ilk açılışta "hangilerini beğendin" (örnek kombinler) veya stil seçimi; birkaç kıyafet yükleyerek başla.
+   - Eski plan (Aşama 7): 1-3 stil kartı + 8-12 örnek kombin beğen/beğenme, atlanabilir, 1 dakikadan kısa;
+     sonuçlar madde 7'deki kişisel tercihin başlangıç değeri olur.
+
+9. **Aksesuar.** İPTAL (kullanıcı kararı: uygulamada olmayacak).
+
+10. **Arayüz yeniden tasarım.** ONAY BEKLİYOR
+    - Hedef: sade, Whering gibi değil, pembe/kadınsı ve "yapay zekâ yapımı" görünümden uzak.
+    - Şu an: 118 yerde pembe, emojiler, çok yuvarlak köşeler, seçilmemiş yazı tipi.
+    - Plan: 2-3 tarz örneği (A editoryal siyah-beyaz, B nötr + tek vurgu, C tek renk/fotoğraf öne çıkar), seçilir,
+      ayrı dalda 2-3 günde uygulanır; tezin ekran görüntüleri bundan sonra alınır.
+
+## C. Anlamam gerekenler (savunma için)
+
+11. Renk teorisi uygulamada tam olarak nasıl işliyor (iki katman: genel kurallar %40 + look'un renk karakteri %60).
+12. k-means nedir, renk tespitinde nasıl kullanılıyor.
+13. Tür tahmini modeli (FashionCLIP) uygulamaya nasıl entegre edildi.
+14. Öneri algoritması adım adım (filtreler, puanlar, look'lar, sınırlar).
+→ Hepsi için Türkçe "uygulama nasıl çalışıyor" rehberi hazırlanacak.
+
+## D. Tez
+
+15. Taslak: `Desktop/Tez.docx` (okunacak, kaynak kontrol listesi istenebilir). Hoca görüşmesi: çarşamba 2026-12-16.
+16. Yukarıdaki her değişiklik tezin Phases bölümüne "kullanıcı geri bildirimiyle değişen tasarım" olarak eklenecek;
+    yapılmayanlar Further developments'a.
+
+## E. Hava ve kişisel eşikler (2026-12-14 kullanıcı kararları)
+
+17. **Eşikler tamamen kişiye özel olsun, sabit derece yok.** İnsanlar aynı sıcaklıkta aynı üşümüyor.
+    - İnce ceket sınırı yine kullanıcı ayarı olsun (kaydırıcı geri gelsin); "soğuk + 5" gibi sabit bir değer kullanılmasın.
+      Tezde de "C+5" yazan yerler (veri modeli / hava tablosu) buna göre düzeltilecek.
+    - "Gerçek soğuk" için sabit 5 °C önerisi REDDEDİLDİ: sınırı kullanıcının kaban eşiği belirler.
+18. **Mantık (kullanıcının tarifi):**
+    - Bahar (~17 °C): tişört + ince ceket ya da ince kazak. Tişört üstüne kaban OLMAZ.
+    - Kış (4-5 °C altı, kişiye göre): kaban/mont, altına kat (içlik), bere; bot. Soğukta spor ayakkabı önerilmemeli (ayak donar).
+    - Kat/içlik ve bere uygulamada parça olarak yok (aksesuar iptal): kartta "içlik ve bere al" gibi bir not olabilir (tayt notu gibi).
+19. **Saatlik tahmin:** önümüzdeki 2-3 saatte hava kullanıcının eşiğinin altına düşecekse "Hava soğuyacak, ceket almak ister misin?" notu
+    ve/veya ceketi o düşük sıcaklığa göre seçmek. Open-Meteo saatlik veri zaten çekiliyor (bugünün saatlik hissedilen sıcaklığı).
+20. **Erkek kullanıcılara uygun mu?** Kontrol edilecek: erkek gardırobuyla (etek/elbise/topuklu yok) her look'ta mantıklı liste çıkıyor mu,
+    özellikle Going out (sevdiği türler: dressy-top, skirt, heels...). Sentetik erkek gardırobuyla ölçülecek.
+21. **Look'a göre ceket.** YAPILDI (kullanıcı: Everyday'de deri ceket yok, Streetwear'de kaban hiç yok). Şu anki dış giyim türleri: blazer, uzun kaban (coat), şişme mont, kot ceket,
+    deri ceket, hırka. Eksikler: trençkot/ince kaban, ince ceket (bomber/rüzgarlık/spor ceket).
+    Bulgular: Sport'ta ince ceket bölgesinde izinli hiçbir ceket yok (sadece şişme mont izinli); uzun kaban "spring-fall" etiketli olduğu için
+    ince ceket bölgesinde tişört üstüne çıkabiliyor (kullanıcı: tişört üstüne kaban olmaz).
+
+## F. Kişiselleştirme tasarım taslağı (2026-12-14, konuşuluyor, onay yok)
+
+Şu an (personal.ts): "worn" ve "dislike" → renk çiftleri + look içindeki türler; (artı - eksi) / (artı + eksi + 3); en fazla ±10 puan.
+Eksikleri: zamanla eski tercihler unutulmuyor; fit, desen, sıcaklık hissi öğrenilmiyor; kullanıcı ne öğrenildiğini göremiyor;
+gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok; ilk gün hiçbir şey bilinmiyor.
+Önerilen adımlar (her biri ayrı onay):
+- K1 Öğrenmeyi güçlendir: zamanla azalan ağırlık (eski geri bildirim yavaş unutulur), kural tablosu başlangıç (önsel) değeri olur,
+  fit/siluet ve desen tercihi de öğrenilir; "Senden öğrendiklerim" ekranı (açıklanabilirlik).
+- K2 "Bu parçayı değiştir": kartta bir parçaya dokun → aynı kombin başka üst/alt ile; o parça-o eş çifti hafif eksi sayılır.
+- K3 Gösterim dengesi: her gün gösterilen kombinler kaydedilir; çok gösterilip seçilmeyen parça biraz geri, hiç gösterilmeyen biraz öne.
+- K4 Sıcaklık hissini öğren: kullanıcı sınırının üstünde sık ceket giyiyorsa "ayarını 20 °C yapalım mı?" önerisi (otomatik değiştirmez).
+- K5 Cold start: ilk ~10 parçadan sonra kendi gardırobundan 6-8 kombin çifti "hangisi daha sen?" → başlangıç tercihleri; atlanabilir.
