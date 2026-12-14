@@ -198,3 +198,34 @@ yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 
      Streetwear her deseni seviyor (çiçekli bluz 1. sırada). Erkek için "şık üst" türü (polo, ince triko) düşünülebilir.
   A9 Kışlık etiketi olmayan elbise/etek 11°C altında hiç çıkmıyor (içlikle bile). Başlangıç gardırobunda Going out hep boş.
   A10 Denim ceket + aynı mavi jean (double denim) sık 1. sırada: kabul mü?
+
+## L. 2026-12-14 — çeşitlilik ve kontrol ajanı
+
+Yapılanlar:
+- Beğenmeme sebebine göre etkili: "style" sadece o look'ta, "colours" ya da sebep verilmezse her look'ta. Hepsi 30 gün sonra biter.
+- Çeşitlilik:
+  - Favori kombin en fazla +5 puan alır.
+  - Dün ve evvelsi gün ilk 3 kartta olan parçalar bir adım geri düşer. Bu hafıza her look için ayrı tutulur.
+  - 4. karttan sonra en fazla 2 "uzun süredir giymediğin" kartı çıkar.
+- Sadece kazak ve hoodie ceketsiz geçer. Flanel gömleğe ceket gelir. Yağmurda kazağın üstüne yağmurluk gelir.
+- Türü eksik parçalar Suggest sayfasında listelenir.
+- Öğrenmede renkler ayrıldı: bordo / kırmızı, açık mavi / mavi, hardal / sarı...
+- Jort türü (denim-shorts) eklendi.
+- Going out'a örgü kazak eklendi. Chino ve loafer eklenip geri çıkarıldı, ajan bunun topuklu ayakkabıyı kenara ittiğini buldu.
+- Soğukta etek denendi ve geri alındı: kaban havasında yine sadece winter etiketli etek ve elbiseler çıkıyor.
+
+Kontrol ajanı, 60 günlük simülasyon, önce → sonra:
+- 30 günde kart 1'de farklı parça sayısı: kadın 15 → 20, erkek 11 → 16.
+- Kart 1'in bir önceki günle aynı parçayı paylaştığı günler: kadın 14/59 → yaklaşık 1/59, erkek 23/59 → yaklaşık 4/59.
+- Hiç ilk 3'e girmeyen parçalar: kadın 7–10 → 5–7 (33 parçadan), erkek 3 → 1 (20 parçadan).
+- Favori parça hâlâ 3–7 günde bir geri geliyor.
+- Etkinin çoğu "dün öndeydi, bugün geri düşer" kuralından geliyor.
+
+Açık kalanlar (düşük öncelik):
+- Eklenen kartlar bir parçanın 3 kombin sınırını aşabilir.
+- Külotlu çorap yazısı −5 °C'de de "Cool day" diyor.
+- Jort Indoor'da yok.
+- Türü eksik parçalar sayılırken kirli parçalar sayılmıyor.
+
+Bekleyen karar:
+- Hava durumu gelmezse ne olacak? Şu an hava kuralları tamamen kapanıyor. Öneri: "Soğuk / Serin / Ilık / Sıcak" diye tek dokunuşla sormak; sıcaklığı elle sayı olarak girme alanı sadece test modunda kalır.
