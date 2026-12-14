@@ -9,7 +9,7 @@ import { excludedByLook, getLook, isFavored, lookContext as occasionLookContext,
 import type { LookId, WeatherZone } from './looks';
 import { hasLoudMainPiece, hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore, outfitColourNames } from './lookColors';
 import { typesClash } from './pairRules';
-import { MAX_PERSONAL_POINTS, isAvoided, outfitKey, personalPoints } from './personal';
+import { MAX_PERSONAL_POINTS, isAvoided, isHidden, personalPoints } from './personal';
 import type { Taste } from './personal';
 import { hasWarmPair } from './colorHarmony';
 import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
@@ -894,7 +894,7 @@ export function generateOutfitCombinations(
     }
   }
 
-  const suitable = combinations.filter((s) => suitsLook(s, ctx) && !ctx.taste?.hidden.has(outfitKey(s.items)));
+  const suitable = combinations.filter((s) => suitsLook(s, ctx) && !isHidden(s.items, ctx.look, ctx.taste));
   // Cool or cold weather with bare legs (a skirt, shorts or dress that made it through): suggest tights.
   const cool = outerwearMode(ctx) !== 'none';
   return rotateSidePieces(selectDiverse(suitable, limit, ctx), { outerwear, shoes }, ctx)
@@ -1012,7 +1012,7 @@ export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxI
   for (const c of filtered) {
     if (c.category !== target.category || c.id === pieceId) continue;
     const items = [...rest, c];
-    if (piecesClash(items, ctx) || isAvoided(items, ctx.taste) || ctx.taste?.hidden.has(outfitKey(items))) continue;
+    if (piecesClash(items, ctx) || isAvoided(items, ctx.taste) || isHidden(items, ctx.look, ctx.taste)) continue;
     const isDress = items.some((i) => i.category === 'dress');
     const top = isDress ? null : (items.find((i) => i.category === 'top') ?? null);
     const bottom = items.find((i) => i.category === (isDress ? 'dress' : 'bottom')) ?? null;

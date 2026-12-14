@@ -39,8 +39,8 @@
     dispatch('dislike', feel ? { reason, feel } : { reason });
   };
   const dislikedText: Record<string, string> = {
-    colours: "Got it: these colours together are not for you. We won't suggest this outfit again.",
-    style: "Got it: this style is not for you in this look. We won't suggest this outfit again.",
+    colours: "Got it: these colours together are not for you. We won't suggest this outfit for the next 30 days.",
+    style: "Got it: this style is not for you in this look. We won't suggest it in this look for the next 30 days.",
     weather: 'Got it: not for this weather. It can come back on another day.'
   };
 
@@ -66,7 +66,7 @@
 
 {#if disliked}
 <div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex items-center justify-between gap-3">
-  <p class="text-sm font-semibold text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit again."}</p>
+  <p class="text-sm font-semibold text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit for the next 30 days."}</p>
   <button on:click={() => dispatch('undo')} class="text-sm font-bold text-pink-500 hover:underline">Undo</button>
 </div>
 {:else}

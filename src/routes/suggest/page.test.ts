@@ -378,7 +378,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
     await generate();
     await press("I don't like this outfit");
     await press('Skip');
-    await waitForText("We won't suggest this outfit again");
+    await waitForText("We won't suggest this outfit for the next 30 days");
     expect(fake.inserts.map((i) => i.table)).toEqual(['outfit_feedback']);
     expect(fake.inserts[0].rows[0]).toMatchObject({ user_id: 'u1', signal: 'dislike', look: 'everyday', outfit_key: '1-2' });
     expect(pageText()).not.toContain('grey tee');
@@ -388,7 +388,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
     await generate();
     await press("I don't like this outfit");
     await press('Skip');
-    await waitForText("We won't suggest this outfit again");
+    await waitForText("We won't suggest this outfit for the next 30 days");
     await press('Undo');
     await waitForText('grey tee');
     expect(fake.deletes).toEqual(['outfit_feedback']);

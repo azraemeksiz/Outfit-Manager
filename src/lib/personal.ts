@@ -53,7 +53,7 @@ export interface FeedbackEntry {
 export interface Taste {
   /** Learned preference of each feature, -1 (disliked) .. 1 (liked). */
   features: Map<string, number>;
-  /** Outfits the user does not want to see again. */
+  /** Outfits the user does not want to see for now: `<look>|<outfit key>`, or `*|<outfit key>` for every look. */
   hidden: Set<string>;
   /** A piece the user does not want with a given rest of an outfit (see avoidKey). */
   avoid: Set<string>;
@@ -144,6 +144,16 @@ export function avoidKey(pieceId: number, items: { id: number; category: string 
   return `${pieceId}@with:${rest.map((i) => i.id).sort((a, b) => a - b).join('-')}`;
 }
 
+/** A dislike hides an outfit (or avoids a piece with it) for this many days; then it may come back. */
+export const HIDE_DAYS = 30;
+
+/** True when the user does not want to see this outfit in this look for now (see buildTaste). */
+export function isHidden(items: { id: number; category: string }[], look: string | null | undefined, taste: Taste | undefined): boolean {
+  if (!taste?.hidden.size) return false;
+  const key = outfitKey(items);
+  return taste.hidden.has(`*|${key}`) || (!!look && taste.hidden.has(`${look}|${key}`));
+}
+
 /** True when the outfit puts together a piece and an outfit the user said no to. */
 export function isAvoided(items: { id: number; category: string }[], taste: Taste | undefined): boolean {
   if (!taste?.avoid.size) return false;
@@ -189,12 +199,14 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
   const partners: Record<FeedbackSignal, Map<string, Map<string, number>>> = { worn: new Map(), dislike: new Map() };
   for (const e of entries) {
     const reason = e.signal === 'dislike' ? (e.reason ?? 'colours') : null;
+    const recent = !e.created_at || now - new Date(e.created_at).getTime() <= HIDE_DAYS * 86400000;
     if (reason === 'piece') {
-      if (e.piece_id != null) avoid.add(avoidKey(e.piece_id, e.items ?? []));
+      if (e.piece_id != null && recent) avoid.add(avoidKey(e.piece_id, e.items ?? []));
       continue;
     }
     if (reason === 'weather') continue;
-    if (reason) hidden.add(e.outfit_key);
+    // a style is wrong for one look; colours are the same in every look
+    if (reason && recent) hidden.add(`${reason === 'style' && e.look ? e.look : '*'}|${e.outfit_key}`);
     const counts = e.signal === 'worn' ? liked : disliked;
     const w = SIGNAL_WEIGHT[e.signal] * ageWeight(e, now);
     const features = featuresOf(e.items ?? [], e.look, e.signal === 'worn' || reason === 'style');
