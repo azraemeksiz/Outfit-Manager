@@ -122,6 +122,7 @@ describe('in a list', () => {
     const closet = [print, top([WHITE], 'tshirt'), top([BLACK], 'tshirt'), red, bottom([BLACK]), shoes()];
     const list = generateOutfitCombinations(filterItems(closet, ctx('out')), ctx('out'), 6);
     const isLoud = (s: { items: Item[] }) => s.items.some((i) => i.id === red.id) && s.items.some((i) => i.id === print.id);
-    expect(list.findIndex(isLoud)).toBe(list.length - 1);
+    // last, or not in the list at all (since a knit is liked by Going out there are enough good outfits)
+    expect([-1, list.length - 1]).toContain(list.findIndex(isLoud));
   });
 });

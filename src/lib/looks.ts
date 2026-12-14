@@ -96,7 +96,8 @@ export const LOOKS: Look[] = [
     emoji: '✨',
     style: null,
     exclude: ['sweatpants', 'slippers', 'evening-dress', 'hoodie', 'leggings'],
-    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt'],
+    // a fine knit, chinos and loafers for a man's going-out outfit (2026-12-14); shorts stay allowed
+    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt', 'knit', 'casual-trousers', 'loafers'],
     jackets: ['leather-jacket', 'blazer'],
     coats: ['coat'],
     coatsPushedBack: ['puffer'],
