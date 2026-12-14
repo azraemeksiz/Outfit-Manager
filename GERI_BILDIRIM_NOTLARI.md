@@ -128,7 +128,7 @@ gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok;
 - G1 [YAPILDI, stage-v7-rain] Yağmur: "Raincoat" türü; tahminde önümüzdeki 12 saatte %50+ yağmur → yağmurluk/trençkot önce,
   ceket gerekmeyen ılık günde de yağmurluk; soğukta kaban kalır. Sayfada "☔ şemsiye al" + elle "Rain today" kutusu.
   Aynı saatlik veriden "🌡️ X saatte Y°C'ye düşüyor, ceket/kaban al" uyarısı (E19 da böylece yapıldı).
-- G2 Beğenmeme sadece rengi öğreniyor (sebep bilinmediği için). Öneri: beğenmeyince tek dokunuş sebep
+- G2 [YAPILDI, stage-v8-dislike-reasons; SQL: 20261214_feedback_reason.sql] Beğenmeme sadece rengi öğreniyor (sebep bilinmediği için). Öneri: beğenmeyince tek dokunuş sebep
   (Renkler / Şu parça / Tarzı / Hava) → sadece o öğrenilir; "Şu parça" = K2 parça değiştirme. Sırada.
 - G3 Desen sadece Solid/Patterned. Öneri: desen türü (düz, çizgili, ekose, çiçekli, puantiye, baskılı, hayvan), desen
   uyum kuralları, kişiselleştirmede desen türü öğrenme. DB kolonu gerekir (SQL). Sonra.

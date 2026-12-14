@@ -15,6 +15,12 @@ import type { Item } from './types';
  * until it has been seen a few times (shrinkage), so one tap cannot turn the suggestions around.
  */
 export type FeedbackSignal = 'worn' | 'dislike';
+/**
+ * Why the user does not like an outfit (asked with one tap, can be skipped). Only that is learned:
+ * colours -> the colours; style -> the types, fit and print in this look; weather -> nothing (it may be fine another day);
+ * piece -> that piece with the rest of this outfit is never suggested again. No reason (or an old row) counts as colours.
+ */
+export type DislikeReason = 'colours' | 'style' | 'weather' | 'piece';
 
 export interface FeedbackPiece {
   id: number;
@@ -34,6 +40,10 @@ export interface FeedbackEntry {
   items: FeedbackPiece[];
   /** When the tap was saved (ISO); missing for rows saved before dates were read: they count as new. */
   created_at?: string | null;
+  /** Why a dislike was given; null when skipped (and in rows saved before reasons existed). */
+  reason?: DislikeReason | null;
+  /** The piece the user does not like with this outfit (reason "piece"). */
+  piece_id?: number | null;
 }
 
 export interface Taste {
@@ -41,6 +51,8 @@ export interface Taste {
   features: Map<string, number>;
   /** Outfits the user does not want to see again. */
   hidden: Set<string>;
+  /** A piece the user does not want with a given rest of an outfit (see avoidKey). */
+  avoid: Set<string>;
 }
 
 /** The most points the learned taste can add to or take from an outfit. */
@@ -119,11 +131,29 @@ function colourNames(items: FeedbackPiece[]): string[] {
 /** A colour on its own is learned only once it has shown up in this many different pairs with the same signal. */
 export const PAIRS_FOR_A_COLOUR = 2;
 
+/** "This piece, not with this outfit": the piece and the top and bottom (or dress) it was shown with. */
+export function avoidKey(pieceId: number, items: { id: number; category: string }[]): string {
+  return `${pieceId}@${outfitKey(items.filter((i) => i.id !== pieceId))}`;
+}
+
+/** True when the outfit puts together a piece and an outfit the user said no to. */
+export function isAvoided(items: { id: number; category: string }[], taste: Taste | undefined): boolean {
+  if (!taste?.avoid.size) return false;
+  return items.some((i) => taste.avoid.has(avoidKey(i.id, items)));
+}
+
 /** The row saved for one tap. */
-export function feedbackEntry(signal: FeedbackSignal, items: Item[], look: LookId | null): FeedbackEntry {
+export function feedbackEntry(
+  signal: FeedbackSignal,
+  items: Item[],
+  look: LookId | null,
+  why: { reason?: DislikeReason | null; pieceId?: number | null } = {}
+): FeedbackEntry {
   return {
     signal,
     look,
+    ...(signal === 'dislike' && why.reason ? { reason: why.reason } : {}),
+    ...(why.reason === 'piece' && why.pieceId != null ? { piece_id: why.pieceId } : {}),
     outfit_key: outfitKey(items),
     items: items.map(({ id, category, type, selected_color, colors, fit, is_patterned }) => ({ id, category, type, selected_color, colors, fit, is_patterned }))
   };
@@ -143,13 +173,23 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
   const liked = new Map<string, number>();
   const disliked = new Map<string, number>();
   const hidden = new Set<string>();
+  const avoid = new Set<string>();
   // colour -> the different partner colours it was seen with, per signal
   const partners: Record<FeedbackSignal, Map<string, Set<string>>> = { worn: new Map(), dislike: new Map() };
   for (const e of entries) {
-    if (e.signal === 'dislike') hidden.add(e.outfit_key);
+    const reason = e.signal === 'dislike' ? (e.reason ?? 'colours') : null;
+    if (reason === 'piece') {
+      if (e.piece_id != null) avoid.add(avoidKey(e.piece_id, e.items ?? []));
+      continue;
+    }
+    if (reason === 'weather') continue;
+    if (reason) hidden.add(e.outfit_key);
     const counts = e.signal === 'worn' ? liked : disliked;
     const w = SIGNAL_WEIGHT[e.signal] * ageWeight(e, now);
-    for (const f of featuresOf(e.items ?? [], e.look, e.signal === 'worn')) counts.set(f, (counts.get(f) ?? 0) + w);
+    const features = featuresOf(e.items ?? [], e.look, e.signal === 'worn' || reason === 'style');
+    const learned = reason === 'style' ? features.filter((f) => !f.startsWith('colour:')) : features;
+    for (const f of learned) counts.set(f, (counts.get(f) ?? 0) + w);
+    if (reason === 'style') continue;
     const names = colourNames(e.items ?? []);
     for (const a of names) {
       const set = partners[e.signal].get(a) ?? new Set<string>();
@@ -170,7 +210,7 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
     if (Math.max(partners.worn.get(name)?.size ?? 0, partners.dislike.get(name)?.size ?? 0) < PAIRS_FOR_A_COLOUR) continue;
     features.set(`colour:${name}`, (pos - neg) / (pos + neg + SHRINKAGE));
   }
-  return { features, hidden };
+  return { features, hidden, avoid };
 }
 
 /**

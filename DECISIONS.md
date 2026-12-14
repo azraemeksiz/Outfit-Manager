@@ -196,3 +196,12 @@ jackets; on a mild day with no jacket a raincoat still comes; in coat weather th
 On a dry day a raincoat steps back behind other jackets. The page tells the user to take an umbrella, and the user can switch rain
 on or off. From the same forecast: when one of the next 8 hours falls into a colder zone than now, the page says to take a jacket
 or a coat along. Tests: rain.test.ts (15) and three page tests.
+
+## 12. A dislike asks why; one piece can be swapped (2026-12-14)
+
+Problem: a dislike only taught colours (its reason was unknown), and a whole outfit was lost when one piece was wrong.
+Choice: one optional tap for the reason: colours (colours learned, outfit hidden), style (types, fit and print learned in this look,
+outfit hidden), weather (nothing learned, the outfit may come back), one piece (that piece is never shown with this top and bottom
+again, and the card swaps it right away for the best other piece of its kind that goes with the rest: swapPiece). Skipped or old
+rows count as colours. Two nullable columns (reason, piece_id); without them the dislike is still saved and the reason kept for the visit.
+Tests: personalK2.test.ts (12) and three page tests.

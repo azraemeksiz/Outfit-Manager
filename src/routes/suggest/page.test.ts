@@ -368,6 +368,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
   it('saves the feedback and takes the outfit away', async () => {
     await generate();
     await press("I don't like this outfit");
+    await press('Skip');
     await waitForText("We won't suggest this outfit again");
     expect(fake.inserts.map((i) => i.table)).toEqual(['outfit_feedback']);
     expect(fake.inserts[0].rows[0]).toMatchObject({ user_id: 'u1', signal: 'dislike', look: 'everyday', outfit_key: '1-2' });
@@ -377,6 +378,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
   it('can be undone', async () => {
     await generate();
     await press("I don't like this outfit");
+    await press('Skip');
     await waitForText("We won't suggest this outfit again");
     await press('Undo');
     await waitForText('grey tee');
@@ -394,6 +396,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
     fake.feedbackError = { message: 'relation "outfit_feedback" does not exist' };
     await generate();
     await press("I don't like this outfit");
+    await press('Skip');
     await waitForText('20261119_outfit_feedback.sql');
     expect(pageText()).toContain('grey tee');
   });
@@ -490,5 +493,52 @@ describe('Suggest page: rain and getting colder (2026-12-14)', () => {
     vi.stubGlobal('fetch', forecast(temps, Array(48).fill(0)));
     await open();
     expect(pageText()).toMatch(/It gets colder: 16°C at \d\d:00\. Take a light jacket along\./);
+  });
+});
+
+describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', () => {
+  beforeEach(() => {
+    fake.items = [
+      ...fake.items,
+      piece(3, { name: 'white shirt', category: 'top', type: 'shirt', selected_color: '#f5f5f5', occasions: ['Casual'] }),
+      piece(5, { name: 'white sneakers', category: 'shoes', type: 'sneakers', selected_color: '#f5f5f5' })
+    ];
+  });
+  async function generate() {
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('Outfit 1');
+  }
+
+  it('the dislike button asks why, and the reason is saved with it', async () => {
+    await generate();
+    await press("I don't like this outfit");
+    expect(pageText()).toContain("What don't you like?");
+    await press('The colours');
+    await waitForText('these colours together are not for you');
+    expect(fake.inserts[0].rows[0]).toMatchObject({ signal: 'dislike', reason: 'colours' });
+  });
+
+  it('not for the weather: the outfit can come back another day', async () => {
+    await generate();
+    await press("I don't like this outfit");
+    await press("Not for today's weather");
+    await waitForText('It can come back on another day');
+    expect(fake.inserts[0].rows[0]).toMatchObject({ reason: 'weather' });
+  });
+
+  it('one piece: the user picks it, it is saved and swapped for another right away', async () => {
+    await generate();
+    const firstTop = pageText().includes('grey tee') ? 'grey tee' : 'white shirt';
+    const otherTop = firstTop === 'grey tee' ? 'white shirt' : 'grey tee';
+    await press("I don't like this outfit");
+    await press('One piece');
+    expect(pageText()).toContain("Which piece doesn't go with this outfit?");
+    const card = document.querySelector('.space-y-4 > div') as HTMLElement;
+    const btn = [...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === firstTop) as HTMLButtonElement;
+    btn.click();
+    await waitForText(`Swapped ${firstTop} for ${otherTop}`);
+    expect(fake.inserts[0].rows[0]).toMatchObject({ signal: 'dislike', reason: 'piece' });
+    expect(typeof fake.inserts[0].rows[0].piece_id).toBe('number');
   });
 });

@@ -43,7 +43,7 @@
       }
       const { data: feedback } = await supabase
         .from('outfit_feedback')
-        .select('id, signal, look, outfit_key, items, created_at')
+        .select('*')
         .eq('user_id', user.id);
       if (feedback) learned = describeTaste(buildTaste(feedback as FeedbackEntry[]));
     }

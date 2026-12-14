@@ -9,7 +9,7 @@ import { excludedByLook, getLook, isFavored, lookSilhouette, lookTypeScore, push
 import type { LookId, WeatherZone } from './looks';
 import { hasLoudMainPiece, hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore, outfitColourNames } from './lookColors';
 import { typesClash } from './pairRules';
-import { MAX_PERSONAL_POINTS, outfitKey, personalPoints } from './personal';
+import { MAX_PERSONAL_POINTS, isAvoided, outfitKey, personalPoints } from './personal';
 import type { Taste } from './personal';
 import { hasWarmPair } from './colorHarmony';
 import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
@@ -748,7 +748,9 @@ function rotateSidePieces(
       // Never swap in a piece that clashes with the outfit; keep the old one if none fits.
       // The coat is picked first, so it must also go with the shoes the outfit already has.
       const shoesSoFar = cat === 'outerwear' ? s.items.filter((i) => i.category === 'shoes') : [];
-      const fitting = pools[cat].filter((c) => !piecesClash([...base, ...shoesSoFar, c], ctx));
+      const fitting = pools[cat].filter(
+        (c) => !piecesClash([...base, ...shoesSoFar, c], ctx) && !isAvoided([...base, ...shoesSoFar, c], ctx.taste)
+      );
       const fit = (c: Item) => sideValue(c, base, ctx, SIDE_WEATHER_WEIGHT[cat]);
       const bestFit = Math.max(...fitting.map(fit));
       // Overused (4 outfits already): swap only to a piece that suits almost as well; otherwise keep it.
@@ -834,9 +836,13 @@ export function generateOutfitCombinations(
   const mode = outerwearMode(ctx);
   const needsOuterwear = mode === 'required';
 
-  const fitsWith = (base: Item[], pool: Item[]) => pool.filter((c) => !piecesClash([...base, c], ctx));
+  // A piece the user said no to with this outfit is never picked for it.
+  const fitsWith = (base: Item[], pool: Item[]) =>
+    pool.filter((c) => !piecesClash([...base, c], ctx) && !isAvoided([...base, c], ctx.taste));
   let pairs: [Item, Item][] = tops.flatMap((top) =>
-    bottoms.filter((bottom) => !piecesClash([top, bottom], ctx)).map((bottom): [Item, Item] => [top, bottom])
+    bottoms
+      .filter((bottom) => !piecesClash([top, bottom], ctx) && !isAvoided([top, bottom], ctx.taste))
+      .map((bottom): [Item, Item] => [top, bottom])
   );
   if (pairs.length > pairLimit) {
     pairs = pairs
@@ -894,7 +900,7 @@ export function generateOutfitCombinations(
   // Cool or cold weather with bare legs (a skirt, shorts or dress that made it through): suggest tights.
   const cool = outerwearMode(ctx) !== 'none';
   return rotateSidePieces(selectDiverse(suitable, limit, ctx), { outerwear, shoes }, ctx)
-    .filter((s) => suitsLook(s, ctx))
+    .filter((s) => suitsLook(s, ctx) && !isAvoided(s.items, ctx.taste))
     .map((s) => (cool && s.items.some(showsLegs) ? { ...s, tightsHint: true } : s))
     // Below the coat threshold: a warm layer underneath and a hat (the app has no pieces for them).
     .map((s) => (outerwearMode(ctx) === 'required' ? { ...s, layersHint: true } : s));
@@ -992,4 +998,41 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
     }
   }
   return picked;
+}
+
+/**
+ * "Not this piece with this outfit": the same outfit with only that piece replaced by the best other piece of its
+ * kind that goes with the rest (no clash, not rejected before, suits the look). Null when there is none.
+ * `filtered` is the closet after the hard filters (filterItems), so the new piece also suits the weather.
+ */
+export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxIn: RecommenderContext): Suggestion | null {
+  const ctx: RecommenderContext = { ...ctxIn, now: nowOf(ctxIn) };
+  const target = s.items.find((i) => i.id === pieceId);
+  if (!target) return null;
+  const rest = s.items.filter((i) => i.id !== pieceId);
+  let best: Suggestion | null = null;
+  for (const c of filtered) {
+    if (c.category !== target.category || c.id === pieceId) continue;
+    const items = [...rest, c];
+    if (piecesClash(items, ctx) || isAvoided(items, ctx.taste) || ctx.taste?.hidden.has(outfitKey(items))) continue;
+    const isDress = items.some((i) => i.category === 'dress');
+    const top = isDress ? null : (items.find((i) => i.category === 'top') ?? null);
+    const bottom = items.find((i) => i.category === (isDress ? 'dress' : 'bottom')) ?? null;
+    const outer = items.find((i) => i.category === 'outerwear') ?? null;
+    const shoes = items.find((i) => i.category === 'shoes') ?? null;
+    const shoesMissing = isShoesMissing(shoes, ctx);
+    const scored = scoreUnderCoat(ctx, top, bottom, outer, shoes, isDress);
+    const data = capIncomplete(scored.data, shoesMissing);
+    const candidate: Suggestion = {
+      ...s,
+      items: [top ?? null, bottom, outer, shoes].filter((i): i is Item => !!i),
+      score: data.total,
+      scoreBreakdown: data,
+      shoesMissing,
+      coatOffLook: scored.coatOffLook
+    };
+    if (!suitsLook(candidate, ctx)) continue;
+    if (!best || candidate.score > best.score) best = candidate;
+  }
+  return best;
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
-  import { buildUserStyleProfile, diagnoseEmpty, filterItems, generateOutfitCombinations } from '$lib/recommender';
+  import { buildUserStyleProfile, diagnoseEmpty, filterItems, generateOutfitCombinations, swapPiece } from '$lib/recommender';
   import type { RecommenderContext } from '$lib/recommender';
   import CalendarModal from './CalendarModal.svelte';
   import LookPicker from './LookPicker.svelte';
@@ -13,7 +13,7 @@
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
   import type { HourlyForecast, Outlook } from '$lib/forecast';
-  import type { FeedbackEntry, FeedbackSignal } from '$lib/personal';
+  import type { DislikeReason, FeedbackEntry, FeedbackSignal } from '$lib/personal';
   import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
 
@@ -55,6 +55,10 @@
   $: taste = buildTaste(feedback);
   /** Card index -> id of the saved dislike, so it can be undone. */
   let dislikedCards: Record<number, number> = {};
+  /** Card index -> the reason given, for the text on the card. */
+  let dislikedReasons: Record<number, DislikeReason | null> = {};
+  /** Card index -> a short note after a piece was swapped (or could not be). */
+  let swapNotes: Record<number, string> = {};
   let generated = false;
   // What the list on screen was built for: once there is a list, it follows the look and the temperature.
   let shownFor: string | null = null;
@@ -135,7 +139,7 @@
 
       const { data: savedFeedback } = await supabase
         .from('outfit_feedback')
-        .select('id, signal, look, outfit_key, items, created_at')
+        .select('*')
         .eq('user_id', user.id);
       if (savedFeedback) feedback = savedFeedback as FeedbackEntry[];
 
@@ -162,11 +166,21 @@
   };
 
   /** Saves one tap; returns the saved row, or null with the reason in `wornError`. */
-  async function saveFeedback(signal: FeedbackSignal, suggestion: Suggestion): Promise<FeedbackEntry | null> {
+  async function saveFeedback(
+    signal: FeedbackSignal,
+    suggestion: Suggestion,
+    why: { reason?: DislikeReason | null; pieceId?: number | null } = {}
+  ): Promise<FeedbackEntry | null> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    const entry = feedbackEntry(signal, suggestion.items, look);
-    const { data, error } = await supabase.from('outfit_feedback').insert([{ ...entry, user_id: user.id }]).select().single();
+    const entry = feedbackEntry(signal, suggestion.items, look, why);
+    let { data, error } = await supabase.from('outfit_feedback').insert([{ ...entry, user_id: user.id }]).select().single();
+    if (error && /reason|piece_id/.test(error.message)) {
+      // The reason columns are not in the database yet: save the plain dislike, keep the reason for this visit.
+      const { reason: _r, piece_id: _p, ...plain } = entry;
+      ({ data, error } = await supabase.from('outfit_feedback').insert([{ ...plain, user_id: user.id }]).select().single());
+      if (!error) wornError = 'Reasons are not remembered after a reload yet: run supabase/migrations/20261214_feedback_reason.sql in the Supabase SQL editor.';
+    }
     if (error || !data) {
       wornError = error?.message.includes('outfit_feedback')
         ? 'Feedback cannot be saved yet: run supabase/migrations/20261119_outfit_feedback.sql in the Supabase SQL editor.'
@@ -178,10 +192,30 @@
     return saved;
   }
 
-  async function dislikeOutfit(suggestion: Suggestion, index: number) {
+  async function dislikeOutfit(suggestion: Suggestion, index: number, reason: DislikeReason | null) {
     wornError = '';
-    const saved = await saveFeedback('dislike', suggestion);
-    if (saved?.id !== undefined) dislikedCards = { ...dislikedCards, [index]: saved.id };
+    const saved = await saveFeedback('dislike', suggestion, { reason });
+    if (saved?.id !== undefined) {
+      dislikedCards = { ...dislikedCards, [index]: saved.id };
+      dislikedReasons = { ...dislikedReasons, [index]: reason };
+    }
+  }
+
+  /** "Not this piece with this outfit": remembered, and the card shows the outfit with another piece right away. */
+  async function swapOutfitPiece(suggestion: Suggestion, index: number, pieceId: number) {
+    wornError = '';
+    const saved = await saveFeedback('dislike', suggestion, { reason: 'piece', pieceId });
+    if (!saved) return;
+    const ctx = { ...currentContext(), taste: buildTaste(feedback) };
+    const swapped = swapPiece(suggestion, pieceId, filterItems(items, ctx), ctx);
+    const old = suggestion.items.find((i) => i.id === pieceId);
+    if (swapped) {
+      suggestions = suggestions.map((s, i) => (i === index ? swapped : s));
+      const now = swapped.items.find((i) => i.category === old?.category);
+      swapNotes = { ...swapNotes, [index]: `Swapped ${old?.name ?? 'the piece'} for ${now?.name ?? 'another one'}.` };
+    } else {
+      swapNotes = { ...swapNotes, [index]: `Noted. No other piece of this kind goes with this outfit, so ${old?.name ?? 'it'} stays for now.` };
+    }
   }
 
   async function undoDislike(index: number) {
@@ -222,7 +256,18 @@
     wornIndex = null;
     wornError = '';
     dislikedCards = {};
-    const ctx: RecommenderContext = {
+    dislikedReasons = {};
+    swapNotes = {};
+    const ctx = currentContext();
+    suggestions = generateOutfitCombinations(filterItems(items, ctx), ctx);
+    emptyMessage = suggestions.length === 0 ? diagnoseEmpty(items, ctx).message : '';
+    generated = true;
+    loading = false;
+  }
+
+  /** What the recommender needs to know about now: the look, the weather, the user's limits and taste. */
+  function currentContext(): RecommenderContext {
+    return {
       occasion,
       temperature,
       // Settings validate cold < heat; this guards old saved values that overlap.
@@ -236,10 +281,6 @@
       userProfile,
       wornHistory
     };
-    suggestions = generateOutfitCombinations(filterItems(items, ctx), ctx);
-    emptyMessage = suggestions.length === 0 ? diagnoseEmpty(items, ctx).message : '';
-    generated = true;
-    loading = false;
   }
 
   function openCalendarModal(suggestion: Suggestion) {
@@ -387,9 +428,12 @@
               saved={calendarSavedIndex === i}
               worn={wornIndex === i}
               disliked={dislikedCards[i] !== undefined}
+              dislikedReason={dislikedReasons[i] ?? null}
+              swapNote={swapNotes[i] ?? ''}
               on:add={() => openCalendarModal(suggestion)}
               on:worn={() => wornToday(suggestion, i)}
-              on:dislike={() => dislikeOutfit(suggestion, i)}
+              on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail)}
+              on:swap={(e) => swapOutfitPiece(suggestion, i, e.detail)}
               on:undo={() => undoDislike(i)}
             />
           {/each}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
   import type { Suggestion } from '$lib/types';
+  import type { DislikeReason } from '$lib/personal';
   import { scoreBadgeColor, scoreLabel } from '$lib/scoreLabel';
   /** One suggested outfit: score, score breakdown chips, its pieces and the "Add to Calendar" button. */
   export let suggestion: Suggestion;
@@ -13,8 +14,24 @@
   export let worn = false;
   /** True when the user said they do not like this outfit: the card only offers Undo. */
   export let disliked = false;
+  /** Why the user did not like it (shown on the card afterwards). */
+  export let dislikedReason: DislikeReason | null = null;
+  /** A note after a piece was swapped. */
+  export let swapNote = '';
 
-  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: void; undo: void }>();
+  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: DislikeReason | null; undo: void; swap: number }>();
+  /** The dislike button first asks why: 'reasons', then for one piece 'pieces'. */
+  let asking: 'reasons' | 'pieces' | null = null;
+  const REASONS: { id: DislikeReason; label: string }[] = [
+    { id: 'colours', label: '🎨 The colours' },
+    { id: 'style', label: '👗 The style' },
+    { id: 'weather', label: '🌦️ Not for today\'s weather' }
+  ];
+  const dislikedText: Record<string, string> = {
+    colours: "Got it: these colours together are not for you. We won't suggest this outfit again.",
+    style: "Got it: this style is not for you in this look. We won't suggest this outfit again.",
+    weather: 'Got it: not for this weather. It can come back on another day.'
+  };
 
   const silhouetteLabels: Record<string, string> = {
     fitted: 'Fitted',
@@ -38,7 +55,7 @@
 
 {#if disliked}
 <div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex items-center justify-between gap-3">
-  <p class="text-sm font-semibold text-gray-500">We won't suggest this outfit again.</p>
+  <p class="text-sm font-semibold text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit again."}</p>
   <button on:click={() => dispatch('undo')} class="text-sm font-bold text-pink-500 hover:underline">Undo</button>
 </div>
 {:else}
@@ -165,10 +182,38 @@
     </button>
   {/if}
 
+  {#if swapNote}
+    <p class="mt-3 text-xs font-semibold text-gray-500 text-center">🔄 {swapNote}</p>
+  {/if}
+
   {#if !worn}
-    <button on:click={() => dispatch('dislike')} class="w-full mt-2 py-2 text-xs font-semibold text-gray-400 hover:text-gray-600 transition-all">
-      👎 I don't like this outfit
-    </button>
+    {#if asking === 'reasons'}
+      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+        <p class="text-xs font-bold text-gray-500 mb-2">What don't you like? The app learns only that.</p>
+        <div class="flex flex-wrap gap-2">
+          {#each REASONS as r}
+            <button on:click={() => { asking = null; dispatch('dislike', r.id); }} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{r.label}</button>
+          {/each}
+          <button on:click={() => (asking = 'pieces')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🔄 One piece</button>
+          <button on:click={() => { asking = null; dispatch('dislike', null); }} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Skip</button>
+          <button on:click={() => (asking = null)} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Cancel</button>
+        </div>
+      </div>
+    {:else if asking === 'pieces'}
+      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+        <p class="text-xs font-bold text-gray-500 mb-2">Which piece doesn't go with this outfit? It is swapped for another.</p>
+        <div class="flex flex-wrap gap-2">
+          {#each suggestion.items as item}
+            <button on:click={() => { asking = null; dispatch('swap', item.id); }} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{item.name}</button>
+          {/each}
+          <button on:click={() => (asking = 'reasons')} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Back</button>
+        </div>
+      </div>
+    {:else}
+      <button on:click={() => (asking = 'reasons')} class="w-full mt-2 py-2 text-xs font-semibold text-gray-400 hover:text-gray-600 transition-all">
+        👎 I don't like this outfit
+      </button>
+    {/if}
   {/if}
 </div>
 {/if}
