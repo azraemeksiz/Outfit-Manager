@@ -177,3 +177,12 @@ Virtual try-on; own model training; deep-learning outfit compatibility (needs a 
 - Two garment types added: trench / light coat, light jacket (bomber, windbreaker, track jacket). Their text vectors were added; the vectors of the existing types were kept unchanged.
 
 **Measured after the change (synthetic closet, coat threshold 6, light jacket limit 18).** Below the coat threshold every look that allows boots shows boots in 10 of 10 outfits (Sport sneakers, Formal loafers or heels); no coat or puffer at 12 or 17 C; Everyday 12 C: cardigan 7, denim jacket 3; Streetwear: denim 5, leather 4; in the cold Streetwear only puffers, Going out only long coats.
+
+## 10. Stronger personal learning, still explainable (2026-12-14)
+
+Problem: the personal points learned only colour pairs and garment types, never forgot, and the user could not see what was learned.
+Choice: (1) every feedback row loses half its weight every 60 days (TASTE_HALF_LIFE_DAYS), so a changing taste is followed;
+(2) a worn outfit also teaches its silhouette (fit) and print level per look, a dislike only teaches colours (its reason is unknown);
+(3) the personal points are two equal halves, colours and style (types, fit, print), still at most ±10;
+(4) the Settings page lists what was learned in plain words (describeTaste). No trained model: counts with a prior, readable by the user.
+Tests: personalK1.test.ts (11). All 671 tests pass.

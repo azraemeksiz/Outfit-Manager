@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { lightJacketLimit } from '$lib/comfortZones';
+  import { buildTaste, describeTaste } from '$lib/personal';
+  import type { FeedbackEntry } from '$lib/personal';
 
   /** Below this the user needs a warm coat. */
   let coldThreshold = 15;
@@ -12,6 +14,8 @@
   let loading = true;
   let saving = false;
   let message = '';
+  /** What the app has learned from the "worn" and "dislike" buttons, in plain words. */
+  let learned: string[] = [];
 
   // Slider ends: wide enough for every climate the app is used in.
   const COLD_MIN = -15;
@@ -37,6 +41,11 @@
         heatThreshold = data.heat_threshold_pref ?? 25;
         lightMax = data.light_outerwear_max_pref ?? null;
       }
+      const { data: feedback } = await supabase
+        .from('outfit_feedback')
+        .select('id, signal, look, outfit_key, items, created_at')
+        .eq('user_id', user.id);
+      if (feedback) learned = describeTaste(buildTaste(feedback as FeedbackEntry[]));
     }
     loading = false;
   });
@@ -246,6 +255,21 @@
             <span>{HEAT_MIN}°C</span>
             <span>{HEAT_MAX}°C</span>
           </div>
+        </div>
+
+        <!-- What the app has learned -->
+        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+          <p class="font-black text-gray-900">What the app has learned about you</p>
+          <p class="text-sm text-gray-500 mt-1">
+            From the outfits you marked as worn or did not like. Older feedback slowly counts less, so this follows your taste when it changes.
+          </p>
+          {#if learned.length}
+            <ul class="mt-4 space-y-2 text-sm text-gray-700 list-disc pl-5">
+              {#each learned as line}<li>{line}</li>{/each}
+            </ul>
+          {:else}
+            <p class="mt-4 text-sm text-gray-400">Nothing yet. Tap "I wore this today" or "I don't like this outfit" on a few suggestions and it shows up here.</p>
+          {/if}
         </div>
 
         {#if message}

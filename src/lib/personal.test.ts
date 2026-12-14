@@ -193,8 +193,8 @@ describe('a single colour is learned only after it shows up in two different pai
   it('a disliked colour is not cancelled by liked colours next to it', () => {
     const liked = times(10, entry('worn', outfit(BLACK, WHITE)));
     const taste = buildTaste([...liked, entry('dislike', outfit(YELLOW, RED)), entry('dislike', outfit(YELLOW, GREEN))]);
-    // other garment types than the worn ones, so only the colours speak
-    const yellowWithLiked = [piece('top', 'shirt', BLACK), piece('bottom', 'skirt', WHITE), piece('outerwear', 'puffer', YELLOW)];
+    // other garment types and another fit than the worn ones, so mainly the colours speak
+    const yellowWithLiked = [piece('top', 'shirt', BLACK, { fit: 'loose' }), piece('bottom', 'skirt', WHITE, { fit: 'slim' }), piece('outerwear', 'puffer', YELLOW)];
     expect(personalPoints(yellowWithLiked, 'everyday', taste)).toBeLessThan(0);
   });
 });

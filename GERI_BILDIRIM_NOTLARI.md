@@ -117,7 +117,7 @@ Durum: AÇIK = konuşulmadı, ONAY BEKLİYOR = öneri hazır, YAPILDI.
 Eksikleri: zamanla eski tercihler unutulmuyor; fit, desen, sıcaklık hissi öğrenilmiyor; kullanıcı ne öğrenildiğini göremiyor;
 gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok; ilk gün hiçbir şey bilinmiyor.
 Önerilen adımlar (her biri ayrı onay):
-- K1 Öğrenmeyi güçlendir: zamanla azalan ağırlık (eski geri bildirim yavaş unutulur), kural tablosu başlangıç (önsel) değeri olur,
+- K1 [YAPILDI 2026-12-14, stage-v6-personal] Öğrenmeyi güçlendir: zamanla azalan ağırlık (eski geri bildirim yavaş unutulur), kural tablosu başlangıç (önsel) değeri olur,
   fit/siluet ve desen tercihi de öğrenilir; "Senden öğrendiklerim" ekranı (açıklanabilirlik).
 - K2 "Bu parçayı değiştir": kartta bir parçaya dokun → aynı kombin başka üst/alt ile; o parça-o eş çifti hafif eksi sayılır.
 - K3 Gösterim dengesi: her gün gösterilen kombinler kaydedilir; çok gösterilip seçilmeyen parça biraz geri, hiç gösterilmeyen biraz öne.

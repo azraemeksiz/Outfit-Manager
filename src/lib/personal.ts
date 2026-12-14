@@ -1,6 +1,10 @@
 import { classifyColor, itemColors } from './colorHarmony';
+import { GARMENT_TYPES } from './garmentTypes';
 import { colourName } from './lookColors';
+import { getLook } from './looks';
 import type { LookId } from './looks';
+import { classifySilhouette } from './silhouette';
+import type { SilhouetteType } from './silhouette';
 import type { Item } from './types';
 
 /**
@@ -18,6 +22,8 @@ export interface FeedbackPiece {
   type?: string | null;
   selected_color?: string | null;
   colors?: string[] | null;
+  fit?: string | null;
+  is_patterned?: boolean | null;
 }
 
 export interface FeedbackEntry {
@@ -26,6 +32,8 @@ export interface FeedbackEntry {
   look: string | null;
   outfit_key: string;
   items: FeedbackPiece[];
+  /** When the tap was saved (ISO); missing for rows saved before dates were read: they count as new. */
+  created_at?: string | null;
 }
 
 export interface Taste {
@@ -56,7 +64,26 @@ export function outfitKey(items: { id: number; category: string }[]): string {
 /** The colour name used for learning (see lookColors.colourName). */
 export const learnedColor = colourName;
 
-/** What an outfit says about taste: the pairs of colours it combines and, if wanted, its garment types in this look. */
+/** How busy the prints of an outfit's main pieces are: none, one printed piece, or more. */
+type PrintLevel = 'plain' | 'one' | 'bold';
+function printLevel(items: FeedbackPiece[]): PrintLevel {
+  const printed = mainPieces(items).filter((i) => i.is_patterned).length;
+  return printed === 0 ? 'plain' : printed === 1 ? 'one' : 'bold';
+}
+
+/** The shape of an outfit from the fit of its top and bottom (or dress); null when a fit is missing. */
+function silhouetteOf(items: FeedbackPiece[]): SilhouetteType | null {
+  const asItem = (p: FeedbackPiece | undefined) => (p ? ({ ...p, name: '' } as unknown as Item) : null);
+  const dress = items.find((i) => i.category === 'dress');
+  if (dress) return classifySilhouette(null, asItem(dress));
+  return classifySilhouette(asItem(items.find((i) => i.category === 'top')), asItem(items.find((i) => i.category === 'bottom')));
+}
+
+/**
+ * What an outfit says about taste: the pairs of colours it combines and, if wanted (a worn outfit), its garment
+ * types, its fit and its print level in this look. A dislike only says something about the colours: the reason
+ * may be anything else.
+ */
 function featuresOf(items: FeedbackPiece[], look: string | null, withTypes = true): string[] {
   const mains = mainPieces(items);
   const families = [
@@ -69,7 +96,12 @@ function featuresOf(items: FeedbackPiece[], look: string | null, withTypes = tru
   ].sort();
   const pairs = families.flatMap((a, i) => families.slice(i + 1).map((b) => `colour:${a}+${b}`));
   const types = look && withTypes ? mains.filter((i) => i.type).map((i) => `type:${look}:${i.type}`) : [];
-  return [...pairs, ...types];
+  // Fit and print say something only about a whole outfit (a top and a bottom, or a dress).
+  const whole = items.some((i) => i.category === 'dress') || (items.some((i) => i.category === 'top') && items.some((i) => i.category === 'bottom'));
+  const shape = look && withTypes && whole ? silhouetteOf(items) : null;
+  const fit = shape ? [`fit:${look}:${shape}`] : [];
+  const print = look && withTypes && whole ? [`print:${look}:${printLevel(items)}`] : [];
+  return [...pairs, ...types, ...fit, ...print];
 }
 
 /** The colour names of an outfit's main pieces (shoes left out), sorted and without repeats. */
@@ -93,11 +125,21 @@ export function feedbackEntry(signal: FeedbackSignal, items: Item[], look: LookI
     signal,
     look,
     outfit_key: outfitKey(items),
-    items: items.map(({ id, category, type, selected_color, colors }) => ({ id, category, type, selected_color, colors }))
+    items: items.map(({ id, category, type, selected_color, colors, fit, is_patterned }) => ({ id, category, type, selected_color, colors, fit, is_patterned }))
   };
 }
 
-export function buildTaste(entries: FeedbackEntry[]): Taste {
+/** Feedback loses half of its weight every this many days, so a taste that changes is followed. */
+export const TASTE_HALF_LIFE_DAYS = 60;
+
+/** Weight of one entry by its age: 1 today, 0.5 after TASTE_HALF_LIFE_DAYS; an undated entry counts as new. */
+function ageWeight(e: FeedbackEntry, now: number): number {
+  if (!e.created_at) return 1;
+  const days = (now - new Date(e.created_at).getTime()) / 86400000;
+  return Number.isFinite(days) && days > 0 ? Math.pow(0.5, days / TASTE_HALF_LIFE_DAYS) : 1;
+}
+
+export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): Taste {
   const liked = new Map<string, number>();
   const disliked = new Map<string, number>();
   const hidden = new Set<string>();
@@ -106,7 +148,8 @@ export function buildTaste(entries: FeedbackEntry[]): Taste {
   for (const e of entries) {
     if (e.signal === 'dislike') hidden.add(e.outfit_key);
     const counts = e.signal === 'worn' ? liked : disliked;
-    for (const f of featuresOf(e.items ?? [], e.look, e.signal === 'worn')) counts.set(f, (counts.get(f) ?? 0) + SIGNAL_WEIGHT[e.signal]);
+    const w = SIGNAL_WEIGHT[e.signal] * ageWeight(e, now);
+    for (const f of featuresOf(e.items ?? [], e.look, e.signal === 'worn')) counts.set(f, (counts.get(f) ?? 0) + w);
     const names = colourNames(e.items ?? []);
     for (const a of names) {
       const set = partners[e.signal].get(a) ?? new Set<string>();
@@ -144,8 +187,51 @@ export function personalPoints(items: Item[], look: LookId | null | undefined, t
   const worstColour = Math.min(0, ...singles.map((f) => taste.features.get(f) ?? 0));
   const colourPart = colours.length ? (worstColour < 0 ? Math.min(average(colours), worstColour) : average(colours)) : null;
   const types = features.filter((f) => f.startsWith('type:'));
-  const parts = [colourPart, types.length ? average(types) : null].filter((p): p is number => p !== null);
+  // Fit and print count once something was learned about them in this look; then an unseen shape or level is neutral (0).
+  const learnedIn = (kind: string) => !!look && [...taste.features.keys()].some((k) => k.startsWith(`${kind}:${look}:`));
+  const valueOf = (kind: string) => {
+    if (!learnedIn(kind)) return null;
+    const f = features.find((x) => x.startsWith(`${kind}:`));
+    return f ? (taste.features.get(f) ?? 0) : null;
+  };
+  // Two equal halves: the colours, and the style of the outfit (its types, fit and print level).
+  const styleParts = [types.length ? average(types) : null, valueOf('fit'), valueOf('print')].filter((p): p is number => p !== null);
+  const stylePart = styleParts.length ? styleParts.reduce((a, b) => a + b, 0) / styleParts.length : null;
+  const parts = [colourPart, stylePart].filter((p): p is number => p !== null);
   if (!parts.length) return 0;
   const mean = parts.reduce((a, b) => a + b, 0) / parts.length;
   return Math.round(mean * MAX_PERSONAL_POINTS) + 0;
+}
+
+/** A learned preference is shown to the user from this strength on (about two recent wears). */
+export const SHOWN_PREFERENCE = 0.35;
+const SHAPE_WORDS: Record<SilhouetteType, string> = {
+  oversized: 'loose on loose',
+  relaxed: 'one loose piece',
+  contrast: 'a loose piece with a slim one',
+  regular: 'regular fits',
+  fitted: 'slim fits'
+};
+const PRINT_WORDS: Record<PrintLevel, string> = { plain: 'plain outfits', one: 'one printed piece', bold: 'bold prints' };
+const typeLabel = (id: string) =>
+  (Object.values(GARMENT_TYPES).flatMap((l) => l ?? []).find((t) => t.id === id)?.label ?? id).toLowerCase();
+const lookLabel = (id: string) => getLook(id as LookId).label;
+
+/** What the app has learned so far, strongest first, in plain words (for the "What I have learned" list). */
+export function describeTaste(taste: Taste, limit = 6): string[] {
+  return [...taste.features.entries()]
+    .filter(([, v]) => Math.abs(v) >= SHOWN_PREFERENCE)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, limit)
+    .map(([key, v]) => {
+      const [kind, a, b] = key.split(':');
+      if (kind === 'colour') {
+        const what = a.includes('+') ? a.replace('+', ' with ') : a;
+        return v > 0 ? `You like ${what}` : `You do not like ${what}`;
+      }
+      if (kind === 'type') return `In ${lookLabel(a)} you often wear: ${typeLabel(b)}`;
+      if (kind === 'fit') return `In ${lookLabel(a)} you prefer ${SHAPE_WORDS[b as SilhouetteType] ?? b}`;
+      if (kind === 'print') return `In ${lookLabel(a)} you wear ${PRINT_WORDS[b as PrintLevel] ?? b}`;
+      return key;
+    });
 }

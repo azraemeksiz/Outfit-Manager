@@ -119,7 +119,7 @@
 
       const { data: savedFeedback } = await supabase
         .from('outfit_feedback')
-        .select('id, signal, look, outfit_key, items')
+        .select('id, signal, look, outfit_key, items, created_at')
         .eq('user_id', user.id);
       if (savedFeedback) feedback = savedFeedback as FeedbackEntry[];
 
