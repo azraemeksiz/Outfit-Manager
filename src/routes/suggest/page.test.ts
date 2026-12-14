@@ -532,8 +532,25 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
     await generate();
     await press("I don't like this outfit");
     await press("Not for today's weather");
+    await press('Something else');
     await waitForText('It can come back on another day');
     expect(fake.inserts[0].rows[0]).toMatchObject({ reason: 'weather' });
+  });
+
+  it('too cold: saved with the feeling and the temperature; after two such days the app proposes a light jacket limit', async () => {
+    fake.profile = { ...fake.profile, light_outerwear_max_pref: 18 };
+    fake.feedback = [
+      { id: 1, signal: 'dislike', reason: 'weather', feel: 'cold', temperature: 21, look: 'everyday', outfit_key: 'x', items: [], created_at: new Date().toISOString() }
+    ];
+    await generate();
+    await press("I don't like this outfit");
+    await press("Not for today's weather");
+    await press('Too cold');
+    await waitForText('It can come back on another day');
+    expect(fake.inserts[0].rows[0]).toMatchObject({ reason: 'weather', feel: 'cold', temperature: 20 });
+    await waitForText('2 times you said you would be cold without a jacket. Take a light jacket up to 21°C (now 18°C)?');
+    await press('Yes, change it');
+    await vi.waitFor(() => expect(fake.updates.some((u) => u.table === 'profiles' && u.row.light_outerwear_max_pref === 21)).toBe(true));
   });
 
   it('one piece: the user picks it, it is saved and swapped for another right away', async () => {

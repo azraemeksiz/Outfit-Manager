@@ -141,3 +141,16 @@ describe('the outlook looks a few hours ahead, also past midnight (user decision
     expect(dayOutlook({ apparent_temperature: temps }, 22, limits).colder).toEqual({ atHour: 1, temperature: 5, needs: 'coat' });
   });
 });
+
+describe('"Every piece suits" is only said when it is true', () => {
+  const s = (occasion: number): Suggestion => ({ items: [piece('top', 'knit'), piece('bottom', 'jeans'), piece('shoes', 'loafers')], score: 80, scoreBreakdown: breakdown({ occasion, colorHarmony: null, history: 0 }), type: 'top+bottom' });
+  it('one piece only neutral for the look (18 of 20 points): not said', () => {
+    expect(explainOutfit(s(18), { temperature: null, lookLabel: 'Everyday', now: NOW }).join(' ')).not.toMatch(/Every piece/);
+  });
+  it('all favoured (20 of 20): said', () => {
+    expect(explainOutfit(s(20), { temperature: null, lookLabel: 'Everyday', now: NOW })).toContain('Every piece suits Everyday.');
+  });
+  it('never for Maximalist or Indoor', () => {
+    expect(explainOutfit(s(20), { temperature: null, lookLabel: 'Maximalist', now: NOW }).join(' ')).not.toMatch(/Every piece/);
+  });
+});

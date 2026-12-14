@@ -173,3 +173,28 @@ yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 
 - J6 Kart notları (içlik, katman, kaban vb.) tekrar gözden geçirilecek.
 - J7 İkinci ajan: uygulamayı yeni kullanıcı gibi baştan kullanıp algoritmayı inceliyor (kadın, erkek, küçük gardırop; Aralık ve Nisan).
 - Renk beğenmeme sorusu (kullanıcı): sadece o kombin gizlenir; aynı/benzer renkler (aynı renk adı, ör. tüm kırmızılar) puan kaybeder ama yasaklanmaz.
+
+## K. K4 ve ikinci ajanın bulguları (2026-12-14 gece)
+- K4 [YAPILDI, SQL: 20261215_feedback_feel.sql] "Not for today's weather" → "Too cold / Too warm / Something else".
+  O günün sıcaklığı ve kombinde ne vardı (ceket yok / ince ceket / kaban) birlikte kaydedilir. Son 60 günde aynı yönde 2 gün olursa
+  öneri sayfasında "Take a light jacket up to 21°C (now 18°C)?" → "Yes, change it" / "Not now". Ayarı kendi kendine değiştirmez.
+  (İlk plan "sınırın üstünde ceket giyiyorsan" idi; uygulama zaten kendi kuralıyla önerdiği için bu sinyal döngüsel olurdu, değiştirildi.)
+- Ajan 2: uygulamayı 3 gardıropla (kadın 39, erkek 25, başlangıç 8 parça) Aralık ve Nisan'da ~3 hafta kullandı. Çökme yok.
+  [DÜZELTİLDİ] Kart "Every piece suits X" bir parça sadece nötr olsa bile, ayrıca Maximalist/Indoor'da hep diyordu.
+  KARAR BEKLEYENLER (kullanıcının fark edeceği sırayla):
+  A1 Bir beğenmeme kombini HER look'tan ve SÜRESİZ kaldırıyor. Başlangıç gardırobunda Everyday 10 gün tek kombine düştü.
+     Elbisede daha sert (anahtar sadece elbise). Kart "in this look" diyor ama tüm look'larda geçerli. Öneri: gizleme sadece o look'ta
+     + birkaç haftada (ör. 30 gün) biter; elbisede "elbise + o ceket/ayakkabı". Boş liste mesajı kendi beğenmemelerini söylemeli.
+  A2 Türü olmayan (eski) parçalar hiç önerilmiyor ve öneri sayfası bunu söylemiyor. Öneri: nötr say + "türünü seç" uyarısı.
+  A3 Sıcak günde kazak hâlâ 1. sırada (21-22°C). Botlar ve kışlık parçalar sadece sıcak sınırının (24) üstünde eleniyor.
+     Öneri: kazak/bot sıcak sınırının birkaç derece altından itibaren daha güçlü geri.
+  A4 Gerekirken ceket yok: kışlık işaretli flanel gömlek "kalın üst" sayılıyor → 15°C'de ceketsiz; yağmurda kazak üstüne yağmurluk yok;
+     ceketi olmayan gardıropta 11-12°C'de uyarı yok.
+  A5 Soğukta topuklu: -2°C ve 6°C'de "örgü elbise + mont + topuklu"; Going out 2°C'de 10'un 4'ü topuklu. (Ayakkabı rotasyonu en fazla 4.)
+  A6 Aynı parçalar dönüp duruyor: her giyim zevk olarak öğreniliyor, ~10 günde +6/+7; "Close to what you usually wear" her kartta.
+     Öneri: giyimin zevk etkisini azalt / üst sınır; o cümleyi sadece güçlü olunca göster.
+  A7 "Öğrendiklerim" listesi havanın zorladığı montları zevk sanıyor ("In Smart you often wear: long coat"). Bordo "kırmızı" sayılıyor.
+  A8 Erkekler için Going out zayıf (favori türler çoğunlukla kadın: dressy-top, etek, topuklu); Going out'ta şort izinli;
+     Streetwear her deseni seviyor (çiçekli bluz 1. sırada). Erkek için "şık üst" türü (polo, ince triko) düşünülebilir.
+  A9 Kışlık etiketi olmayan elbise/etek 11°C altında hiç çıkmıyor (içlikle bile). Başlangıç gardırobunda Going out hep boş.
+  A10 Denim ceket + aynı mavi jean (double denim) sık 1. sırada: kabul mü?

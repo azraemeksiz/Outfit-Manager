@@ -12,6 +12,8 @@
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
+  import { limitAdvice } from '$lib/comfortAdvice';
+  import type { LimitAdvice } from '$lib/comfortAdvice';
   import type { HourlyForecast, Outlook } from '$lib/forecast';
   import type { DislikeReason, FeedbackEntry, FeedbackSignal } from '$lib/personal';
   import type { LookId } from '$lib/looks';
@@ -69,6 +71,48 @@
   let coldThreshold = 15;
   let heatThreshold = 25;
   let lightOuterwearMax: number | null = null;
+
+  // K4: a proposal to change one personal limit, from "too cold / too warm" feedback. Never applied by itself.
+  const DISMISSED_KEY = 'limitAdviceDismissed';
+  let dismissedAdvice: string[] = [];
+  $: advice = limitAdvice(feedback, { coldThreshold: Math.min(coldThreshold, heatThreshold), heatThreshold, lightOuterwearMax });
+  $: adviceKey = advice ? `${advice.setting}:${advice.feel}:${advice.to}` : '';
+  $: showAdvice = !!advice && !dismissedAdvice.includes(adviceKey);
+  const ADVICE_TEXT: Record<string, (a: LimitAdvice) => string> = {
+    'light:cold': (a) => `${a.count} times you said you would be cold without a jacket. Take a light jacket up to ${a.to}°C (now ${a.from}°C)?`,
+    'cold:cold': (a) => `${a.count} times you said you would be cold in a light jacket. Take a warm coat below ${a.to}°C (now ${a.from}°C)?`,
+    'light:warm': (a) => `${a.count} times you said a jacket was too warm. Take a light jacket only up to ${a.to}°C (now ${a.from}°C)?`,
+    'cold:warm': (a) => `${a.count} times you said a coat was too warm. Take a warm coat only below ${a.to}°C (now ${a.from}°C)?`,
+    'heat:warm': (a) => `${a.count} times you said you would be too warm. Count it as warm from ${a.to}°C (now ${a.from}°C)?`
+  };
+  const PROFILE_COLUMN = { cold: 'cold_threshold_pref', light: 'light_outerwear_max_pref', heat: 'heat_threshold_pref' } as const;
+
+  async function applyAdvice() {
+    if (!advice) return;
+    const a = advice;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error } = await supabase.from('profiles').update({ [PROFILE_COLUMN[a.setting]]: a.to }).eq('id', user.id);
+    if (error) {
+      wornError = error.message;
+      return;
+    }
+    if (a.setting === 'cold') coldThreshold = a.to;
+    else if (a.setting === 'light') lightOuterwearMax = a.to;
+    else heatThreshold = a.to;
+    adviceNote = 'Changed. You can move it again in Settings.';
+    if (shownFor !== null) generate();
+  }
+
+  function dismissAdvice() {
+    dismissedAdvice = [...dismissedAdvice, adviceKey];
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissedAdvice));
+    } catch {
+      /* private mode: only for this visit */
+    }
+  }
+  let adviceNote = '';
 
   let locationAsked = false;
 
@@ -139,6 +183,11 @@
   }
 
   onMount(async () => {
+    try {
+      dismissedAdvice = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]');
+    } catch {
+      dismissedAdvice = [];
+    }
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data: profile } = await supabase
@@ -190,17 +239,18 @@
   async function saveFeedback(
     signal: FeedbackSignal,
     suggestion: Suggestion,
-    why: { reason?: DislikeReason | null; pieceId?: number | null } = {}
+    why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null } = {}
   ): Promise<FeedbackEntry | null> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    const entry = feedbackEntry(signal, suggestion.items, look, why);
+    // the temperature of the day goes with the feedback (K4 learns how the user feels it)
+    const entry = feedbackEntry(signal, suggestion.items, look, { ...why, temperature });
     let { data, error } = await supabase.from('outfit_feedback').insert([{ ...entry, user_id: user.id }]).select().single();
-    if (error && /reason|piece_id/.test(error.message)) {
-      // The reason columns are not in the database yet: save the plain dislike, keep the reason for this visit.
-      const { reason: _r, piece_id: _p, ...plain } = entry;
+    if (error && /reason|piece_id|feel|temperature/.test(error.message)) {
+      // The newer columns are not in the database yet: save the plain row, keep the details for this visit.
+      const { reason: _r, piece_id: _p, feel: _f, temperature: _t, ...plain } = entry;
       ({ data, error } = await supabase.from('outfit_feedback').insert([{ ...plain, user_id: user.id }]).select().single());
-      if (!error) wornError = 'Reasons are not remembered after a reload yet: run supabase/migrations/20261214_feedback_reason.sql in the Supabase SQL editor.';
+      if (!error) wornError = 'Some details are not remembered after a reload yet: run the newest files in supabase/migrations in the Supabase SQL editor.';
     }
     if (error || !data) {
       wornError = error?.message.includes('outfit_feedback')
@@ -213,9 +263,9 @@
     return saved;
   }
 
-  async function dislikeOutfit(suggestion: Suggestion, index: number, reason: DislikeReason | null) {
+  async function dislikeOutfit(suggestion: Suggestion, index: number, reason: DislikeReason | null, feel?: 'cold' | 'warm') {
     wornError = '';
-    const saved = await saveFeedback('dislike', suggestion, { reason });
+    const saved = await saveFeedback('dislike', suggestion, { reason, feel });
     if (saved?.id !== undefined) {
       dislikedCards = { ...dislikedCards, [index]: saved.id };
       dislikedReasons = { ...dislikedReasons, [index]: reason };
@@ -400,6 +450,18 @@
       on:retry={requestLocation}
     />
 
+    {#if showAdvice && advice}
+      <div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-amber-100">
+        <p class="text-sm font-semibold text-gray-700">🌡️ {ADVICE_TEXT[`${advice.setting}:${advice.feel}`](advice)}</p>
+        <div class="flex gap-2 mt-3">
+          <button on:click={applyAdvice} class="px-4 py-2 rounded-full bg-pink-500 text-white text-xs font-bold">Yes, change it</button>
+          <button on:click={dismissAdvice} class="px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-xs font-bold">Not now</button>
+        </div>
+      </div>
+    {:else if adviceNote}
+      <p class="text-sm font-semibold text-gray-500 mb-6">✓ {adviceNote}</p>
+    {/if}
+
     {#if temperature !== null && look !== 'indoor'}
       <div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-gray-50 space-y-2">
         {#if rain && outlook?.rain && rainOverride === null}
@@ -484,7 +546,7 @@
               {temperature}
               on:add={() => openCalendarModal(suggestion)}
               on:worn={() => wornToday(suggestion, i)}
-              on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail)}
+              on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail.reason, e.detail.feel)}
               on:swap={(e) => swapOutfitPiece(suggestion, i, e.detail)}
               on:undoSwap={() => undoSwap(i)}
               canUndoSwap={swapUndo[i] !== undefined}

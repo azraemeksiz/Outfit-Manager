@@ -27,14 +27,17 @@
   let showDetails = false;
   $: reasons = explainOutfit(suggestion, { temperature, lookLabel });
 
-  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: DislikeReason | null; undo: void; swap: number; undoSwap: void }>();
+  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: { reason: DislikeReason | null; feel?: 'cold' | 'warm' }; undo: void; swap: number; undoSwap: void }>();
   /** The dislike button first asks why: 'reasons', then for one piece 'pieces'. */
-  let asking: 'reasons' | 'pieces' | null = null;
+  let asking: 'reasons' | 'pieces' | 'weather' | null = null;
   const REASONS: { id: DislikeReason; label: string }[] = [
     { id: 'colours', label: '🎨 The colours' },
-    { id: 'style', label: '👗 The style' },
-    { id: 'weather', label: '🌦️ Not for today\'s weather' }
+    { id: 'style', label: '👗 The style' }
   ];
+  const say = (reason: DislikeReason | null, feel?: 'cold' | 'warm') => {
+    asking = null;
+    dispatch('dislike', feel ? { reason, feel } : { reason });
+  };
   const dislikedText: Record<string, string> = {
     colours: "Got it: these colours together are not for you. We won't suggest this outfit again.",
     style: "Got it: this style is not for you in this look. We won't suggest this outfit again.",
@@ -219,11 +222,22 @@
         <p class="text-xs font-bold text-gray-500 mb-2">What don't you like? The app learns only that.</p>
         <div class="flex flex-wrap gap-2">
           {#each REASONS as r}
-            <button on:click={() => { asking = null; dispatch('dislike', r.id); }} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{r.label}</button>
+            <button on:click={() => say(r.id)} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{r.label}</button>
           {/each}
+          <button on:click={() => (asking = 'weather')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🌦️ Not for today's weather</button>
           <button on:click={() => (asking = 'pieces')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🔄 One piece</button>
-          <button on:click={() => { asking = null; dispatch('dislike', null); }} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Skip</button>
+          <button on:click={() => say(null)} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Skip</button>
           <button on:click={() => (asking = null)} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Cancel</button>
+        </div>
+      </div>
+    {:else if asking === 'weather'}
+      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+        <p class="text-xs font-bold text-gray-500 mb-2">In this outfit today you would be...</p>
+        <div class="flex flex-wrap gap-2">
+          <button on:click={() => say('weather', 'cold')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🥶 Too cold</button>
+          <button on:click={() => say('weather', 'warm')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🥵 Too warm</button>
+          <button on:click={() => say('weather')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">Something else (rain, wind)</button>
+          <button on:click={() => (asking = 'reasons')} class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-gray-600">Back</button>
         </div>
       </div>
     {:else if asking === 'pieces'}

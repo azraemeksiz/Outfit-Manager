@@ -44,6 +44,10 @@ export interface FeedbackEntry {
   reason?: DislikeReason | null;
   /** The piece the user does not like with this outfit (reason "piece"). */
   piece_id?: number | null;
+  /** With reason "weather": would the user be cold or too warm in it (K4). */
+  feel?: 'cold' | 'warm' | null;
+  /** The temperature the outfit was suggested for (°C), when known. */
+  temperature?: number | null;
 }
 
 export interface Taste {
@@ -151,11 +155,13 @@ export function feedbackEntry(
   signal: FeedbackSignal,
   items: Item[],
   look: LookId | null,
-  why: { reason?: DislikeReason | null; pieceId?: number | null } = {}
+  why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null; temperature?: number | null } = {}
 ): FeedbackEntry {
   return {
     signal,
     look,
+    ...(why.reason === 'weather' && why.feel ? { feel: why.feel } : {}),
+    ...(typeof why.temperature === 'number' ? { temperature: why.temperature } : {}),
     ...(signal === 'dislike' && why.reason ? { reason: why.reason } : {}),
     ...(why.reason === 'piece' && why.pieceId != null ? { piece_id: why.pieceId } : {}),
     outfit_key: outfitKey(items),

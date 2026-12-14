@@ -20,6 +20,8 @@ const COLOUR_WORDS: Partial<Record<HarmonyType, string>> = {
   complementary: 'Two opposite colours that balance each other.'
 };
 
+/** Looks without favoured garment types: "every piece suits" says nothing there. */
+const OPEN_LOOKS = ['Maximalist', 'Indoor'];
 const share = (got: number, max: number) => (max > 0 ? got / max : 0);
 const DAY = 86400000;
 
@@ -55,7 +57,8 @@ export function explainOutfit(
 
   if (b.personal > 0) lines.push('Close to what you usually wear.');
 
-  if (b.max.occasion > 0 && share(b.occasion, b.max.occasion) >= GOOD_SHARE) lines.push(`Every piece suits ${opts.lookLabel}.`);
+  // only when every piece is one the look favours (full points), and not for looks that favour nothing in particular
+  if (b.max.occasion > 0 && b.occasion >= b.max.occasion && !OPEN_LOOKS.includes(opts.lookLabel)) lines.push(`Every piece suits ${opts.lookLabel}.`);
 
   return lines.slice(0, MAX_REASONS);
 }
