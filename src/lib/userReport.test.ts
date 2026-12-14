@@ -315,7 +315,7 @@ describe('an empty list in the cold says what is missing and why', () => {
   it('only skirts and summer shorts: says no bottom fits, and counts the season tags apart', () => {
     const items = [
       piece('top', 'longsleeve', { seasons: ['spring-fall'] }),
-      piece('bottom', 'skirt', { seasons: ['spring-fall'] }),
+      piece('bottom', 'skirt', { seasons: ['summer'] }), // a spring skirt is fine with tights since 2026-12-14
       piece('bottom', 'casual-trousers', { seasons: ['summer'] })
     ];
     const d = diagnoseEmpty(items, ctx('everyday', 3));
@@ -350,8 +350,9 @@ describe('skirts come in two kinds: tailored (formal) and casual', () => {
     expect(getLook('streetwear').exclude).toContain('tailored-skirt');
   });
 
-  it('it leaves the legs bare in coat weather unless tagged Winter', () => {
-    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['spring-fall'] }), ctx('formal', 3))).toBe(false);
+  it('in coat weather only a summer-only skirt is left out (others come with tights, since 2026-12-14)', () => {
+    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['summer'] }), ctx('formal', 3))).toBe(false);
+    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['spring-fall'] }), ctx('formal', 3))).toBe(true);
     expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['winter'] }), ctx('formal', 3))).toBe(true);
   });
 });
