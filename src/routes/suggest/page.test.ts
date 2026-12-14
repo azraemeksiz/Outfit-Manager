@@ -490,7 +490,7 @@ describe('Suggest page: rain and getting colder (2026-12-14)', () => {
     box.checked = true;
     box.dispatchEvent(new Event('change', { bubbles: true }));
     await tick();
-    expect(pageText()).toContain('Rainy day: take an umbrella');
+    expect(pageText()).toContain('Rain: take an umbrella');
     expect(pageText()).toContain('(set by you)');
   });
 
@@ -549,6 +549,22 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
     await waitForText(`Swapped ${firstTop} for ${otherTop}`);
     expect(fake.inserts[0].rows[0]).toMatchObject({ signal: 'dislike', reason: 'piece' });
     expect(typeof fake.inserts[0].rows[0].piece_id).toBe('number');
+  });
+
+  it('a swap can be undone: the old piece comes back and the saved row is deleted', async () => {
+    await generate();
+    const firstTop = pageText().includes('grey tee') ? 'grey tee' : 'white shirt';
+    const otherTop = firstTop === 'grey tee' ? 'white shirt' : 'grey tee';
+    await press("I don't like this outfit");
+    await press('One piece');
+    const card = document.querySelector('.space-y-4 > div') as HTMLElement;
+    ([...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === firstTop) as HTMLButtonElement).click();
+    await waitForText(`Swapped ${firstTop} for ${otherTop}`);
+    const undo = [...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Undo') as HTMLButtonElement;
+    undo.click();
+    await vi.waitFor(() => expect(pageText()).not.toContain('Swapped'));
+    expect(card.textContent).toContain(firstTop);
+    expect(fake.deletes.length).toBe(1);
   });
 });
 

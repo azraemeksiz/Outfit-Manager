@@ -129,7 +129,7 @@ describe('the day ahead from the hourly forecast', () => {
     expect(dayOutlook(hourly(Array(48).fill(15), probs), 9, limits).rain).toBeNull();
   });
 
-  it('rain after the next 12 hours is not reported', () => {
+  it('rain after the next 7 hours is not reported', () => {
     const probs = Array(48).fill(0);
     probs[23] = 90;
     expect(dayOutlook(hourly(Array(48).fill(15), probs), 9, limits).rain).toBeNull();

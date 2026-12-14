@@ -123,16 +123,21 @@ describe('a swapped outfit gets its own notes', () => {
   });
 });
 
-describe('the outlook covers the rest of today only', () => {
+describe('the outlook looks a few hours ahead, also past midnight (user decision 2026-12-14)', () => {
   const limits = { coldThreshold: 10, lightOuterwearMax: 17, heatThreshold: 25 };
-  it('rain after midnight is not reported as rain today', () => {
+  it('at 23:00, rain at 02:00 is reported', () => {
     const probs = Array(48).fill(0);
     probs[26] = 90; // 02:00 tomorrow
-    expect(dayOutlook({ apparent_temperature: Array(48).fill(15), precipitation_probability: probs }, 23, limits).rain).toBeNull();
+    expect(dayOutlook({ apparent_temperature: Array(48).fill(15), precipitation_probability: probs }, 23, limits).rain).toEqual({ fromHour: 2 });
   });
-  it('getting colder after midnight is not reported', () => {
+  it('rain more than 7 hours ahead is not reported', () => {
+    const probs = Array(48).fill(0);
+    probs[17] = 90;
+    expect(dayOutlook({ apparent_temperature: Array(48).fill(15), precipitation_probability: probs }, 10, limits).rain).toBeNull();
+  });
+  it('getting colder after midnight is reported with its hour', () => {
     const temps = Array(48).fill(20);
     temps[25] = 5;
-    expect(dayOutlook({ apparent_temperature: temps }, 22, limits).colder).toBeNull();
+    expect(dayOutlook({ apparent_temperature: temps }, 22, limits).colder).toEqual({ atHour: 1, temperature: 5, needs: 'coat' });
   });
 });

@@ -19,13 +19,15 @@
   export let dislikedReason: DislikeReason | null = null;
   /** A note after a piece was swapped. */
   export let swapNote = '';
+  /** True while the last piece swap on this card can be taken back. */
+  export let canUndoSwap = false;
   /** Today's temperature, for "Right for 14°C". */
   export let temperature: number | null = null;
   /** The points per criterion are behind a button. */
   let showDetails = false;
   $: reasons = explainOutfit(suggestion, { temperature, lookLabel });
 
-  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: DislikeReason | null; undo: void; swap: number }>();
+  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: DislikeReason | null; undo: void; swap: number; undoSwap: void }>();
   /** The dislike button first asks why: 'reasons', then for one piece 'pieces'. */
   let asking: 'reasons' | 'pieces' | null = null;
   const REASONS: { id: DislikeReason; label: string }[] = [
@@ -203,7 +205,12 @@
   {/if}
 
   {#if swapNote}
-    <p class="mt-3 text-xs font-semibold text-gray-500 text-center">🔄 {swapNote}</p>
+    <p class="mt-3 text-xs font-semibold text-gray-500 text-center">
+      🔄 {swapNote}
+      {#if canUndoSwap}
+        <button on:click={() => dispatch('undoSwap')} class="ml-1 font-bold text-pink-500 hover:underline">Undo</button>
+      {/if}
+    </p>
   {/if}
 
   {#if !worn}

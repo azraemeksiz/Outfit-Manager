@@ -59,6 +59,8 @@
   let dislikedReasons: Record<number, DislikeReason | null> = {};
   /** Card index -> a short note after a piece was swapped (or could not be). */
   let swapNotes: Record<number, string> = {};
+  /** Card index -> the outfit before the swap and the saved feedback row, so the swap can be undone. */
+  let swapUndo: Record<number, { previous: Suggestion; feedbackId: number | undefined }> = {};
   let generated = false;
   // What the list on screen was built for: once there is a list, it follows the look and the temperature.
   let shownFor: string | null = null;
@@ -225,6 +227,7 @@
     wornError = '';
     const saved = await saveFeedback('dislike', suggestion, { reason: 'piece', pieceId });
     if (!saved) return;
+    swapUndo = { ...swapUndo, [index]: { previous: suggestion, feedbackId: saved.id } };
     const ctx = { ...currentContext(), taste: buildTaste(feedback) };
     const swapped = swapPiece(suggestion, pieceId, filterItems(items, ctx), ctx);
     const old = suggestion.items.find((i) => i.id === pieceId);
@@ -238,6 +241,25 @@
     } else {
       swapNotes = { ...swapNotes, [index]: `Noted. No other piece of this kind goes with this outfit, so ${old?.name ?? 'it'} stays for now.` };
     }
+  }
+
+  /** Takes the swap back: the old outfit returns and the "not this piece" row is deleted. */
+  async function undoSwap(index: number) {
+    const undo = swapUndo[index];
+    if (!undo) return;
+    if (undo.feedbackId !== undefined) {
+      const { error } = await supabase.from('outfit_feedback').delete().eq('id', undo.feedbackId);
+      if (error) {
+        wornError = error.message;
+        return;
+      }
+      feedback = feedback.filter((e) => e.id !== undo.feedbackId);
+    }
+    suggestions = suggestions.map((s, i) => (i === index ? undo.previous : s));
+    const { [index]: _u, ...restUndo } = swapUndo;
+    swapUndo = restUndo;
+    const { [index]: _n, ...restNotes } = swapNotes;
+    swapNotes = restNotes;
   }
 
   async function undoDislike(index: number) {
@@ -283,6 +305,7 @@
     dislikedCards = {};
     dislikedReasons = {};
     swapNotes = {};
+    swapUndo = {};
     const ctx = currentContext();
     suggestions = generateOutfitCombinations(filterItems(items, ctx), ctx);
     emptyMessage = suggestions.length === 0 ? diagnoseEmpty(items, ctx).message : '';
@@ -382,7 +405,7 @@
         {#if rain && outlook?.rain && rainOverride === null}
           <p class="text-sm font-semibold text-gray-700">☔ Rain is likely from {hourText(outlook.rain.fromHour)}. Take an umbrella.</p>
         {:else if rain}
-          <p class="text-sm font-semibold text-gray-700">☔ Rainy day: take an umbrella.</p>
+          <p class="text-sm font-semibold text-gray-700">☔ Rain: take an umbrella.</p>
         {/if}
         {#if outlook?.colder && manualTemperature === null}
           <p class="text-sm font-semibold text-gray-700">
@@ -397,7 +420,7 @@
             on:change={(e) => (rainOverride = e.currentTarget.checked)}
             class="accent-pink-500"
           />
-          Rain today {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
+          Rain in the next hours {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
         </label>
         {#if rainOverride !== null && forecast}
           <button on:click={() => (rainOverride = null)} class="text-xs font-bold text-pink-500 hover:underline">Use the forecast again</button>
@@ -463,6 +486,8 @@
               on:worn={() => wornToday(suggestion, i)}
               on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail)}
               on:swap={(e) => swapOutfitPiece(suggestion, i, e.detail)}
+              on:undoSwap={() => undoSwap(i)}
+              canUndoSwap={swapUndo[i] !== undefined}
               on:undo={() => undoDislike(i)}
             />
           {/each}
