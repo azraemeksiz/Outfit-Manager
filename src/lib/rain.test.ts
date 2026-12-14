@@ -63,8 +63,23 @@ describe('a raincoat on a rainy day', () => {
     expect(coats(list).every((t) => t === 'raincoat')).toBe(true);
   });
 
-  it('without rain the raincoat is just one jacket among others', () => {
+  it('without rain the raincoat is never suggested', () => {
     expect(coats(run('everyday', 14, false))).not.toContain('raincoat');
+  });
+
+  it('without rain the raincoat is not suggested even when it is the only jacket the look allows (Sport)', () => {
+    const c = ctx('sport', 14, false);
+    const sporty = [
+      piece('top', 'tshirt', '#f5f5f5'),
+      piece('bottom', 'sweatpants', '#111111'),
+      piece('outerwear', 'raincoat', '#2f4f3a', { seasons: ['spring-fall'] }),
+      piece('shoes', 'sneakers', '#f5f5f5')
+    ];
+    const list = generateOutfitCombinations(filterItems(sporty, c), c);
+    expect(list.length).toBeGreaterThan(0);
+    expect(coats(list).every((t) => t === 'none')).toBe(true);
+    const wet = ctx('sport', 14, true);
+    expect(coats(generateOutfitCombinations(filterItems(sporty, wet), wet)).every((t) => t === 'raincoat')).toBe(true);
   });
 
   it('on a mild rainy day with no jacket needed, the raincoat still comes along', () => {

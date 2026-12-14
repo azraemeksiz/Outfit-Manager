@@ -154,8 +154,6 @@ export function weatherZone(ctx: RecommenderContext): WeatherZone {
 export const RAINWEAR_TYPES = ['raincoat', 'trench'];
 /** Points (side value) a rainwear piece gets on a rainy day: enough to win over any other jacket. */
 const RAIN_SIDE_BONUS = 2;
-/** On a dry day a raincoat steps back behind the other jackets. */
-const DRY_DAY_RAINCOAT_PENALTY = 1;
 
 function isRainDayRaincoat(item: Item, ctx: RecommenderContext): boolean {
   return (
@@ -197,6 +195,8 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
     const mode = outerwearMode(ctx);
     // No jacket weather: only a raincoat when rain is likely (not indoors, not above the heat threshold).
     if (mode === 'none') return isRainDayRaincoat(item, ctx);
+    // A raincoat is for rain only: on a dry day it is never suggested, even when it is the only jacket.
+    if (item.type === 'raincoat' && !ctx.rain) return false;
     if (mode === 'required' && !isWarmEnoughCoat(item)) return false;
     // A long coat or a puffer is for the cold only: never over a T-shirt on a spring day.
     if (mode === 'light' && WARM_COAT_TYPES.includes(item.type ?? '')) return false;
@@ -697,9 +697,7 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
     (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0) +
     // a rainy day: a raincoat or trench comes first among the jackets
-    (ctx.rain && candidate.category === 'outerwear' && RAINWEAR_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0) -
-    // a dry day: a raincoat only when no other jacket suits
-    (!ctx.rain && candidate.type === 'raincoat' ? DRY_DAY_RAINCOAT_PENALTY : 0)
+    (ctx.rain && candidate.category === 'outerwear' && RAINWEAR_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0)
   );
 }
 

@@ -142,3 +142,12 @@ Yapıldı ve tezde (Tez.docx, 49 sayfa): K1 öğrenme (unutma, fit/desen, "öğr
 yağmur/şemsiye/soğuma uyarısı (G1), kartta puan yerine cümleler. Tezde: 2.1, 5.2, 6.1, 6.3, 6.10 (yeni tablo), 7.9 (yeni aşama), 8.2, 8.3, 9.1, 10.1-10.3, 11.
 Kalan kişiselleştirme: K3 gösterim dengesi, K4 sıcaklık hissi önerisi, K5 cold start (tezde 10.3 "further developments" olarak yazıldı;
 yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 günde birden fazla kombin, G5 parça seçimi küçük, B10 UI, deploy.
+
+## I. 2026-12-14 gece notları
+- I1 [YAPILDI] Sport'ta yağmur yokken yağmurluk geliyordu (Sport'un izin verdiği tek ceket oydu). Artık yağmurluk SADECE yağmurda.
+- I2 [YAPILDI] Bilgisayarda deneme modu: /suggest?rainIn=3 ve ?colderIn=2&colderTo=8 (sadece npm run dev).
+- I3 Kişiselleştirmenin nasıl çalıştığı: KISISELLESTIRME_NASIL.md. K3 için kullanıcının itirazı ("parça genelinde çok genel olmaz mı")
+  → öneri: look başına, küçük etki (en fazla −3), 30 günde sıfırlanır. Karar bekliyor.
+- I4 Outfits sayfası: kaydedilmiş/beğenilmiş bir kombinde tek parçayı (ör. ceketi) değiştirebilmek. Öneri: kombin kartında
+  parçaya dokun → aynı kategoriden uyan parçalar listelenir (öneri sayfasındaki swapPiece ile aynı mantık) → kaydet. Karar bekliyor.
+- I5 Bir kontrol ajanı son değişiklikleri (K1, yağmur, K2, cümleler, şifre) test ediyor; bulgular buraya eklenecek.

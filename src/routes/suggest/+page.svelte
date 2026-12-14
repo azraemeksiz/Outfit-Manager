@@ -77,6 +77,25 @@
   let calendarSavedIndex: number | null = null;
   let calendarSaveError = '';
 
+  /**
+   * Only on the developer's computer (npm run dev), for trying the notes without waiting for real weather:
+   * /suggest?rainIn=3 -> rain from 3 hours from now; /suggest?colderIn=2&colderTo=8 -> 8 degrees from 2 hours from now.
+   */
+  function withTestWeather(hourly: HourlyForecast, hour: number): HourlyForecast {
+    const q = new URL(window.location.href).searchParams;
+    const rainIn = q.get('rainIn');
+    const colderIn = q.get('colderIn');
+    if (rainIn === null && colderIn === null) return hourly;
+    const temps = [...hourly.apparent_temperature];
+    const probs = [...(hourly.precipitation_probability ?? temps.map(() => 0))];
+    if (rainIn !== null) for (let h = hour + Number(rainIn); h < probs.length; h++) probs[h] = 80;
+    if (colderIn !== null) {
+      const to = Number(q.get('colderTo') ?? 5);
+      for (let h = hour + Number(colderIn); h < temps.length; h++) temps[h] = to;
+    }
+    return { ...hourly, apparent_temperature: temps, precipitation_probability: probs };
+  }
+
   async function fetchWeather(lat: number, lon: number) {
     try {
       const res = await fetch(
@@ -85,7 +104,7 @@
       const data = await res.json();
       const hour = new Date().getHours();
       liveTemperature = Math.round(data.hourly.apparent_temperature[hour]);
-      forecast = data.hourly;
+      forecast = import.meta.env.DEV ? withTestWeather(data.hourly, hour) : data.hourly;
       forecastHour = hour;
       weatherError = '';
     } catch {
