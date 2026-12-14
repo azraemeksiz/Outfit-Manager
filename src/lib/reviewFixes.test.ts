@@ -3,7 +3,7 @@ import { explainOutfit } from './explain';
 import { dayOutlook } from './forecast';
 import { lookContext } from './looks';
 import type { LookId } from './looks';
-import { buildTaste, describeTaste, feedbackEntry, isAvoided, personalPoints } from './personal';
+import { buildTaste, describeTaste, feedbackEntry, isAvoided, learnedColor, personalPoints } from './personal';
 import type { DislikeReason, FeedbackEntry } from './personal';
 import { filterItems, generateOutfitCombinations, isWarmTop, swapPiece } from './recommender';
 import type { RecommenderContext } from './recommender';
@@ -177,5 +177,27 @@ describe('a jacket over a shirt in light jacket weather (audit 2026-12-14, user 
     const knit = piece('top', 'knit', '#1b2a4a', { seasons: ['winter', 'spring-fall'] });
     const trench = piece('outerwear', 'trench', '#c2a47a', { seasons: ['spring-fall'] });
     expect(run(knit, true, trench).items.find((i) => i.category === 'outerwear')?.type).toBe('trench');
+  });
+});
+
+describe('learning tells shades apart (user request 2026-12-14: "colours are too general")', () => {
+  it('burgundy is not red, light blue is not blue, mustard is not yellow', () => {
+    expect(learnedColor('#6d1a2b')).toBe('burgundy');
+    expect(learnedColor('#d62828')).toBe('red');
+    expect(learnedColor('#9cc3e6')).toBe('light blue');
+    expect(learnedColor('#2f6fd6')).toBe('blue');
+    expect(learnedColor('#b8860b')).toBe('mustard');
+    expect(learnedColor('#f2c41c')).toBe('yellow');
+    expect(learnedColor('#c8a2e8')).toBe('lilac');
+    expect(learnedColor('#a0461e')).toBe('rust');
+  });
+  it('disliking red does not pull a burgundy piece down', () => {
+    const red = '#d62828';
+    const taste = buildTaste([
+      dislike([piece('top', 'tshirt', red), piece('bottom', 'jeans', '#f2c41c')], 'colours', undefined, 'everyday'),
+      dislike([piece('top', 'tshirt', red), piece('bottom', 'jeans', '#111111')], 'colours', undefined, 'everyday')
+    ], NOW);
+    expect(taste.features.get('colour:red')).toBeLessThan(0);
+    expect(personalPoints([piece('top', 'knit', '#6d1a2b'), piece('bottom', 'skirt', '#f5f5f5')], 'everyday', taste)).toBe(0);
   });
 });

@@ -103,10 +103,10 @@ describe('colours are learned by name, not by rough group', () => {
     expect(['#111111', '#f5f5f5', '#808080', '#1b2a4a', '#d9c3a0'].map(learnedColor)).toEqual(['black', 'white', 'grey', 'navy', 'beige']);
   });
 
-  it('bright, pastel and dark shades are named by their hue', () => {
+  it('bright shades are named by their hue; pastel and dark shades get their own name (since 2026-12-14)', () => {
     expect(['#d62828', '#f28c28', '#f2c41c', '#2a9d3f', '#2f6fd6', '#7b3fc4', '#e85d9a'].map(learnedColor)).toEqual(['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink']);
-    expect(learnedColor('#f7b6c8')).toBe('pink');
-    expect(learnedColor('#1f5a2e')).toBe('green');
+    expect(learnedColor('#f7b6c8')).toBe('light pink');
+    expect(learnedColor('#1f5a2e')).toBe('dark green');
   });
 });
 

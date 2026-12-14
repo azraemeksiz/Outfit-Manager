@@ -79,8 +79,34 @@ export function outfitKey(items: { id: number; category: string }[]): string {
     .join('-');
 }
 
-/** The colour name used for learning (see lookColors.colourName). */
-export const learnedColor = colourName;
+/**
+ * The colour name used for learning: the plain name (lookColors.colourName) split by lightness, so that a taste
+ * for red says nothing about burgundy (user request 2026-12-14). The colour score itself does not use names.
+ */
+export function learnedColor(hex: string): string | null {
+  const base = colourName(hex);
+  const c = base ? classifyColor(hex) : null;
+  if (!base || !c) return base;
+  const { l } = c;
+  switch (base) {
+    case 'red':
+      return l < 35 ? 'burgundy' : 'red';
+    case 'pink':
+      return l >= 78 ? 'light pink' : 'pink';
+    case 'blue':
+      return l >= 65 ? 'light blue' : 'blue';
+    case 'green':
+      return l < 28 ? 'dark green' : l >= 70 ? 'mint' : 'green';
+    case 'yellow':
+      return l < 45 ? 'mustard' : 'yellow';
+    case 'orange':
+      return l < 42 ? 'rust' : 'orange';
+    case 'purple':
+      return l >= 65 ? 'lilac' : 'purple';
+    default:
+      return base;
+  }
+}
 
 /** How busy the prints of an outfit's main pieces are: none, one printed piece, or more. */
 type PrintLevel = 'plain' | 'one' | 'bold';
