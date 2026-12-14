@@ -148,7 +148,7 @@ yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 
 - I2 [YAPILDI] Bilgisayarda deneme modu: /suggest?rainIn=3 ve ?colderIn=2&colderTo=8 (sadece npm run dev).
 - I3 Kişiselleştirmenin nasıl çalıştığı: KISISELLESTIRME_NASIL.md. K3 için kullanıcının itirazı ("parça genelinde çok genel olmaz mı")
   → öneri: look başına, küçük etki (en fazla −3), 30 günde sıfırlanır. Karar bekliyor.
-- I4 Outfits sayfası: kaydedilmiş/beğenilmiş bir kombinde tek parçayı (ör. ceketi) değiştirebilmek. Öneri: kombin kartında
+- I4 [YAPILDI 2026-12-14] Outfits sayfası: kaydedilmiş/beğenilmiş bir kombinde tek parçayı (ör. ceketi) değiştirebilmek. Öneri: kombin kartında
   parçaya dokun → aynı kategoriden uyan parçalar listelenir (öneri sayfasındaki swapPiece ile aynı mantık) → kaydet. Karar bekliyor.
 - I5 [YAPILDI] Kontrol ajanının bulguları (reviewFixes.test.ts, 8 test) düzeltildi:
   1) Ayarlar'daki "öğrendiklerim" listesi stil beğenmemelerini "prefer" diye gösteriyordu → artık "do not like".
@@ -162,3 +162,14 @@ yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 
   Ek: "Rain today" kutusuna "Use the forecast again" düğmesi.
   Açık kalan (küçük): parça değiştirmenin geri alınması yok; SQL çalışmadan önce verilen "one piece"/"weather" sebepleri
   sayfa yenilenince "renk" sayılıyordu (SQL artık çalıştırıldı, sorun yok).
+
+## J. 2026-12-14 gece kararları
+- J1 K3 (gösterilip seçilmeyen parça) ŞİMDİLİK ATLANDI. Kullanıcı: "belki giymeye fırsat olmadı". Sonra bakılacak.
+- J2 Sırada K4 (sıcaklık hissi önerisi). Onaylandı.
+- J3 [YAPILDI] Yağmur: önümüzdeki 7 saat, gece yarısını geçse de (23:00'te 02:00'deki yağmur görünür). Kutu: "Rain in the next hours".
+- J4 [YAPILDI] Parça değiştirmede "Undo" düğmesi.
+- J5 [YAPILDI] Outfits sayfasında "Edit": parçaya dokun → aynı türden uyanlar en iyi eşleşme önce (Everyday gibi değerlendirilir,
+  hava yok) → değiştir / ceket-ayakkabı çıkar → Save. Çamaşırdakiler en sonda, işaretli.
+- J6 Kart notları (içlik, katman, kaban vb.) tekrar gözden geçirilecek.
+- J7 İkinci ajan: uygulamayı yeni kullanıcı gibi baştan kullanıp algoritmayı inceliyor (kadın, erkek, küçük gardırop; Aralık ve Nisan).
+- Renk beğenmeme sorusu (kullanıcı): sadece o kombin gizlenir; aynı/benzer renkler (aynı renk adı, ör. tüm kırmızılar) puan kaybeder ama yasaklanmaz.

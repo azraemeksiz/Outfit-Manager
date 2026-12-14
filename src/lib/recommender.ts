@@ -5,7 +5,7 @@ import { occasionLook } from './occasionLook';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
-import { excludedByLook, getLook, isFavored, lookSilhouette, lookTypeScore, pushedBackTypes } from './looks';
+import { excludedByLook, getLook, isFavored, lookContext as occasionLookContext, lookSilhouette, lookTypeScore, pushedBackTypes } from './looks';
 import type { LookId, WeatherZone } from './looks';
 import { hasLoudMainPiece, hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore, outfitColourNames } from './lookColors';
 import { typesClash } from './pairRules';
@@ -1040,4 +1040,48 @@ export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxI
     if (!best || candidate.score > best.score) best = candidate;
   }
   return best;
+}
+
+/**
+ * Editing a saved outfit: the other pieces of the same kind as `pieceId`, best match with the rest first.
+ * A saved outfit has no look and no weather: it is judged as Everyday without weather (colours, print, fit). Pieces that never go
+ * with the rest are left out; pieces in the laundry come last and are marked.
+ */
+export function rankReplacements(
+  outfit: Item[],
+  pieceId: number,
+  wardrobe: Item[]
+): { item: Item; score: number; inLaundry: boolean }[] {
+  const target = outfit.find((i) => i.id === pieceId);
+  if (!target) return [];
+  const rest = outfit.filter((i) => i.id !== pieceId);
+  const inOutfit = new Set(outfit.map((i) => i.id));
+  // Judged as Everyday, the look most outfits are for (its colour and print character); no weather.
+  const ctx: RecommenderContext = {
+    ...occasionLookContext('everyday'),
+    temperature: null,
+    coldThreshold: 15,
+    heatThreshold: 25,
+    userProfile: { patternAffinity: 0.5, colorAffinities: [] },
+    wornHistory: []
+  };
+  const laundry = (i: Item) => !!i.status && i.status !== 'Clean';
+  return wardrobe
+    .filter((c) => c.category === target.category && !inOutfit.has(c.id) && !piecesClash([...rest, c], ctx))
+    .map((c) => {
+      const items = [...rest, c];
+      const isDress = items.some((i) => i.category === 'dress');
+      const top = isDress ? null : (items.find((i) => i.category === 'top') ?? null);
+      const bottom = items.find((i) => i.category === (isDress ? 'dress' : 'bottom')) ?? null;
+      const score = computeScore(
+        ctx,
+        top,
+        bottom,
+        items.find((i) => i.category === 'outerwear') ?? null,
+        items.find((i) => i.category === 'shoes') ?? null,
+        isDress
+      ).total;
+      return { item: c, score, inLaundry: laundry(c) };
+    })
+    .sort((a, b) => Number(a.inLaundry) - Number(b.inLaundry) || b.score - a.score || a.item.id - b.item.id);
 }
