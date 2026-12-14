@@ -92,6 +92,13 @@ const pageText = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
 const waitForText = (text: string | RegExp) =>
   vi.waitFor(() => (typeof text === 'string' ? expect(pageText()).toContain(text) : expect(pageText()).toMatch(text)));
 
+/** The points per criterion are behind "Score details" on every card. */
+async function showDetails() {
+  await waitForText('Outfit 1');
+  for (const b of [...document.querySelectorAll('button')].filter((x) => x.textContent?.trim() === 'Score details')) b.click();
+  await tick();
+}
+
 async function open() {
   app = mount(Page, { target: document.body });
   await waitForText('20°C');
@@ -182,7 +189,7 @@ describe('Suggest page: generating', () => {
   it('lists outfits with a score and a score breakdown', async () => {
     await open();
     await press('GENERATE OUTFIT');
-    await waitForText('Outfit 1');
+    await showDetails();
     for (const part of ['/100', 'Weather', 'Color', 'Pattern', 'Freshness', 'grey tee', 'black jeans']) {
       expect(pageText(), part).toContain(part);
     }
@@ -193,6 +200,7 @@ describe('Suggest page: generating', () => {
     await open();
     // Everyday has a fit preference -> weather 10; the chip is named after the look
     await press('GENERATE OUTFIT');
+    await showDetails();
     await waitForText(/Everyday \d+\/20/);
     expect(pageText()).toMatch(/Weather \d+\/10/);
 
@@ -216,7 +224,7 @@ describe('Suggest page: generating', () => {
     await open();
     await press('Indoor');
     await press('GENERATE OUTFIT');
-    await waitForText('Outfit 1');
+    await showDetails();
     expect(pageText()).not.toContain('Fit ');
     await press('Everyday');
     await press('GENERATE OUTFIT');
@@ -287,6 +295,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
     await press('GENERATE OUTFIT');
+    await showDetails();
     await waitForText(/Everyday \d+\/20/);
     await press('Indoor');
     await waitForText(/Indoor \d+\/20/);
@@ -540,5 +549,20 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
     await waitForText(`Swapped ${firstTop} for ${otherTop}`);
     expect(fake.inserts[0].rows[0]).toMatchObject({ signal: 'dislike', reason: 'piece' });
     expect(typeof fake.inserts[0].rows[0].piece_id).toBe('number');
+  });
+});
+
+describe('Suggest page: why this outfit, in plain words (2026-12-14)', () => {
+  it('the card gives reasons in sentences; the points only after "Score details"', async () => {
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('Outfit 1');
+    expect(pageText()).toContain('Only neutral colours, easy to wear.');
+    expect(pageText()).toContain("You haven't worn your grey tee yet.");
+    expect(pageText()).not.toContain('/100');
+    expect(pageText()).not.toMatch(/Freshness \d+/);
+    await showDetails();
+    expect(pageText()).toContain('/100');
+    expect(pageText()).toMatch(/Freshness \d+\/\d+/);
   });
 });

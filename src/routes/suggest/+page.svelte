@@ -430,6 +430,7 @@
               disliked={dislikedCards[i] !== undefined}
               dislikedReason={dislikedReasons[i] ?? null}
               swapNote={swapNotes[i] ?? ''}
+              {temperature}
               on:add={() => openCalendarModal(suggestion)}
               on:worn={() => wornToday(suggestion, i)}
               on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail)}
