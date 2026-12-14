@@ -37,6 +37,14 @@ export interface Look {
   favoredWhenLoose?: string[];
   /** Types put at the back: used only when nothing else suits (Smart: sneakers). */
   pushedBack?: string[];
+  /** Outer layers it likes between the coat threshold and the light jacket limit (spring, autumn). */
+  jackets?: string[];
+  /** Outer layers it likes below the coat threshold (a long coat, a puffer). */
+  coats?: string[];
+  /** Warm coats put at the back in the cold (Going out: a puffer when a long coat exists). */
+  coatsPushedBack?: string[];
+  /** Keeps its own shoes in the cold (Formal: heels or loafers, boots are not pushed to the front). */
+  keepsShoesInCold?: boolean;
   /** Only plain pieces: anything patterned is out of the look. */
   plainOnly?: boolean;
   /** At most one colour (and tones of it) next to neutrals. */
@@ -51,7 +59,7 @@ const ALL_TYPES = Object.values(GARMENT_TYPES).flatMap((list) => list ?? []);
 const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
-const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer'];
+const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket'];
 /** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
 const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
 
@@ -64,7 +72,9 @@ export const LOOKS: Look[] = [
     // tailored (formal) trousers and blazers are not for Everyday; casual trousers and casual jackets are fine
     exclude: ['evening-dress', 'trousers', 'tailored-skirt', 'blazer', 'dressy-top'],
     // heels stay neutral: some wear them with jeans
-    favored: ['tshirt', 'longsleeve', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress', 'cardigan']
+    favored: ['tshirt', 'longsleeve', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress'],
+    jackets: ['denim-jacket', 'cardigan', 'light-jacket'],
+    coats: ['puffer', 'coat']
   },
   {
     // Semi-formal (was Work/School): neater than Everyday, not Formal. A plain T-shirt, jeans or sneakers can
@@ -74,8 +84,10 @@ export const LOOKS: Look[] = [
     emoji: '👔',
     style: 'smart',
     exclude: ['tank', 'shorts', 'sweatpants', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress'],
-    favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats', 'cardigan', 'coat', 'blazer'],
-    pushedBack: ['sneakers']
+    favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats'],
+    pushedBack: ['sneakers'],
+    jackets: ['blazer', 'cardigan', 'trench'],
+    coats: ['coat']
   },
   {
     // Dinner, friends, a party. An evening dress is too much here: weddings and galas are Formal.
@@ -84,7 +96,10 @@ export const LOOKS: Look[] = [
     emoji: '✨',
     style: null,
     exclude: ['sweatpants', 'slippers', 'evening-dress', 'hoodie', 'leggings'],
-    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'leather-jacket', 'blazer', 'shirt'],
+    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt'],
+    jackets: ['leather-jacket', 'blazer'],
+    coats: ['coat'],
+    coatsPushedBack: ['puffer'],
     silhouette: { fitted: 1, regular: 0.9, contrast: 0.95, relaxed: 0.75, oversized: 0.6 }
   },
   {
@@ -95,7 +110,10 @@ export const LOOKS: Look[] = [
     emoji: '🎩',
     style: 'formal',
     exclude: [...casualTypes, 'casual-trousers', 'cardigan'],
-    favored: ['blazer', 'evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'loafers', 'coat'],
+    favored: ['evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'loafers'],
+    jackets: ['blazer'],
+    coats: ['coat'],
+    keepsShoesInCold: true,
     silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
   },
   {
@@ -105,6 +123,8 @@ export const LOOKS: Look[] = [
     style: 'sporty',
     exclude: allTypesExcept(SPORT_TYPES),
     favored: ['tshirt', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers'],
+    jackets: ['light-jacket'],
+    coats: ['puffer'],
     // fit does not matter
     silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 1, oversized: 1 }
   },
@@ -125,8 +145,11 @@ export const LOOKS: Look[] = [
     label: 'Streetwear',
     emoji: '🧢',
     style: 'streetwear',
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers'],
-    favored: ['hoodie', 'sweatpants', 'tank', 'leather-jacket', 'puffer', 'denim-jacket', 'sneakers'],
+    // no long wool coat: in the cold a puffer
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers', 'coat'],
+    favored: ['hoodie', 'sweatpants', 'tank', 'sneakers'],
+    jackets: ['denim-jacket', 'leather-jacket', 'light-jacket'],
+    coats: ['puffer'],
     favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers'],
     favorsStatement: true,
     silhouette: { oversized: 1, relaxed: 0.95, contrast: 0.9, regular: 0.7, fitted: 0.2 }
@@ -140,7 +163,9 @@ export const LOOKS: Look[] = [
     oneColour: true,
     // clean basics: nothing sporty or homey
     exclude: ['evening-dress', 'sweatpants', 'leggings', 'hoodie', 'slippers'],
-    favored: ['knit', 'trousers', 'casual-trousers', 'tshirt', 'coat', 'loafers']
+    favored: ['knit', 'trousers', 'casual-trousers', 'tshirt', 'loafers'],
+    jackets: ['trench', 'cardigan', 'blazer'],
+    coats: ['coat']
   },
   {
     // No type preference: the colour and print knobs make it loud.
@@ -175,16 +200,42 @@ export function lookSilhouette(id: LookId): Record<SilhouetteType, number> | nul
 export const FAVORED_SCORE = 1;
 export const NEUTRAL_SCORE = 0.6;
 
-export function isFavored(p: Item, look: Look): boolean {
+/**
+ * Where the day is: 'cold' below the coat threshold, 'light' in the light jacket range, null otherwise.
+ * The outer layer a look likes depends on it, and so do the shoes (boots in the cold).
+ */
+export type WeatherZone = 'cold' | 'light' | null;
+
+/** Shoes that leave the feet cold: put at the back below the coat threshold when the look allows boots. */
+const COLD_WEATHER_PUSHED_BACK_SHOES = ['sneakers', 'loafers'];
+
+const bootsAllowed = (look: Look) => !look.exclude.includes('boots') && !look.keepsShoesInCold;
+
+/** Types used only when nothing else suits, for this look on this day. */
+export function pushedBackTypes(look: Look, zone: WeatherZone = null): string[] {
+  const extra =
+    zone === 'cold'
+      ? [...(look.coatsPushedBack ?? []), ...(bootsAllowed(look) ? COLD_WEATHER_PUSHED_BACK_SHOES : [])]
+      : [];
+  return [...(look.pushedBack ?? []), ...extra];
+}
+
+export function isFavored(p: Item, look: Look, zone: WeatherZone = null): boolean {
+  if (p.category === 'outerwear') {
+    const liked = zone === 'cold' ? look.coats : look.jackets;
+    return !!p.type && !!liked?.includes(p.type);
+  }
+  // In the cold boots are the shoes to wear, in every look that allows them.
+  if (zone === 'cold' && p.type === 'boots' && bootsAllowed(look)) return true;
   if (p.type && look.favored.includes(p.type)) return true;
   if (p.type && p.fit === 'loose' && look.favoredWhenLoose?.includes(p.type)) return true;
   return !!look.favorsStatement && isStatementPiece(p);
 }
 
 /** Look points from the types (0..1): average over the pieces; a look without favoured types gives 1. */
-export function lookTypeScore(pieces: Item[], look: Look): number {
+export function lookTypeScore(pieces: Item[], look: Look, zone: WeatherZone = null): number {
   if (!look.favored.length || !pieces.length) return 1;
-  const sum = pieces.reduce((s, p) => s + (isFavored(p, look) ? FAVORED_SCORE : NEUTRAL_SCORE), 0);
+  const sum = pieces.reduce((s, p) => s + (isFavored(p, look, zone) ? FAVORED_SCORE : NEUTRAL_SCORE), 0);
   return sum / pieces.length;
 }
 

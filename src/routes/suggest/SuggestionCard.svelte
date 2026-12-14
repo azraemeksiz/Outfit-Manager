@@ -103,6 +103,11 @@
         🧥 Your coat is louder than {lookLabel} likes, but you need one today
       </span>
     {/if}
+    {#if suggestion.layersHint}
+      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+        🧣 Cold day: wear a warm layer underneath and take a hat
+      </span>
+    {/if}
     {#if suggestion.tightsHint}
       <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
         🧦 Cool day: wear tights underneath

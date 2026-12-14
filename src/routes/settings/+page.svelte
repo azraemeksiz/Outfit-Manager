@@ -5,25 +5,28 @@
 
   let coldThreshold = 15;
   let heatThreshold = 25;
+  /** The user's own light jacket limit; null until set (then it starts 5 degrees above the cold threshold). */
+  let lightMax: number | null = null;
   let loading = true;
   let saving = false;
   let message = '';
 
-  // Light jacket weather follows from the cold threshold: one setting less to think about.
-  $: lightLimit = lightJacketLimit(coldThreshold, heatThreshold);
-  $: zones = comfortZones(coldThreshold, heatThreshold);
+  // People feel the cold differently: the light jacket limit is the user's own, kept between the other two.
+  $: lightLimit = lightJacketLimit(coldThreshold, heatThreshold, lightMax);
+  $: zones = comfortZones(coldThreshold, heatThreshold, lightMax);
 
   onMount(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data } = await supabase
         .from('profiles')
-        .select('cold_threshold_pref, heat_threshold_pref')
+        .select('cold_threshold_pref, heat_threshold_pref, light_outerwear_max_pref')
         .eq('id', user.id)
         .single();
       if (data) {
         coldThreshold = data.cold_threshold_pref ?? 15;
         heatThreshold = data.heat_threshold_pref ?? 25;
+        lightMax = data.light_outerwear_max_pref ?? null;
       }
     }
     loading = false;
@@ -35,6 +38,10 @@
       message = 'Error: Cold threshold must be lower than the heat threshold.';
       return;
     }
+    if (lightMax !== null && (lightMax < coldThreshold || lightMax > heatThreshold)) {
+      message = 'Error: The light jacket limit must lie between the cold and the heat threshold.';
+      return;
+    }
     saving = true;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { saving = false; return; }
@@ -43,7 +50,8 @@
       .from('profiles')
       .update({
         cold_threshold_pref: coldThreshold,
-        heat_threshold_pref: heatThreshold
+        heat_threshold_pref: heatThreshold,
+        light_outerwear_max_pref: lightMax
       })
       .eq('id', user.id);
 
@@ -133,8 +141,34 @@
             <span>20°C</span>
           </div>
           <p class="text-xs text-gray-400 mt-3">
-            Below {coldThreshold}°C you get a warm coat{#if lightLimit > coldThreshold}, from {coldThreshold}°C to {lightLimit}°C a light jacket{/if}.
+            Below {coldThreshold}°C you get a warm coat and boots{#if lightLimit > coldThreshold}, from {coldThreshold}°C to {lightLimit}°C a light jacket{/if}.
           </p>
+        </div>
+
+        <!-- Light jacket limit -->
+        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+          <div class="flex items-center gap-3 mb-1">
+            <span class="text-2xl">🧥</span>
+            <div class="flex-1">
+              <p class="font-black text-gray-900">Light Jacket Limit</p>
+              <p class="text-sm text-gray-400 mt-0.5">Up to this I still want a light jacket</p>
+            </div>
+            <span class="text-2xl font-black text-pink-500">{lightLimit}°C</span>
+          </div>
+          <input
+            type="range"
+            min={coldThreshold}
+            max={heatThreshold}
+            step="1"
+            value={lightLimit}
+            on:input={(e) => (lightMax = Number(e.currentTarget.value))}
+            aria-label="Light jacket limit"
+            class="pink-range mt-5"
+          />
+          <div class="flex justify-between text-xs text-pink-300 mt-1.5 font-semibold">
+            <span>{coldThreshold}°C</span>
+            <span>{heatThreshold}°C</span>
+          </div>
         </div>
 
         <!-- Heat threshold -->

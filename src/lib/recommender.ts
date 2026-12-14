@@ -5,8 +5,8 @@ import { occasionLook } from './occasionLook';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
-import { excludedByLook, getLook, isFavored, lookSilhouette, lookTypeScore } from './looks';
-import type { LookId } from './looks';
+import { excludedByLook, getLook, isFavored, lookSilhouette, lookTypeScore, pushedBackTypes } from './looks';
+import type { LookId, WeatherZone } from './looks';
 import { hasLoudMainPiece, hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore, outfitColourNames } from './lookColors';
 import { typesClash } from './pairRules';
 import { MAX_PERSONAL_POINTS, outfitKey, personalPoints } from './personal';
@@ -142,6 +142,12 @@ export function outerwearMode(ctx: RecommenderContext): OuterwearMode {
   return ctx.temperature <= lightLimit ? 'light' : 'none';
 }
 
+/** The day's zone for the look tables: below the coat threshold 'cold', in the light jacket range 'light'. */
+export function weatherZone(ctx: RecommenderContext): WeatherZone {
+  const mode = outerwearMode(ctx);
+  return mode === 'required' ? 'cold' : mode === 'light' ? 'light' : null;
+}
+
 /** Garment types that keep you warm below the cold threshold; thin jackets belong to the light jacket zone above it. */
 const WARM_COAT_TYPES = ['coat', 'puffer'];
 /** Garment types nobody wears above the heat threshold, whatever season they are tagged with. */
@@ -172,6 +178,8 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
     const mode = outerwearMode(ctx);
     if (mode === 'none') return false;
     if (mode === 'required' && !isWarmEnoughCoat(item)) return false;
+    // A long coat or a puffer is for the cold only: never over a T-shirt on a spring day.
+    if (mode === 'light' && WARM_COAT_TYPES.includes(item.type ?? '')) return false;
     const seasons = normalizeSeasons(item);
     if (seasons.length === 0 || seasons.includes('all-season')) return true;
     // required (cold): anything warm enough; light (cool): a winter-only coat is too heavy.
@@ -452,7 +460,7 @@ export function computeScore(
   // With a look (plan v4) all 10 points come from the garment types (favoured 1, neutral 0.6).
   const look = ctx.look ? getLook(ctx.look) : null;
   const occasionNorm = look
-    ? lookTypeScore(allItems, look)
+    ? lookTypeScore(allItems, look, weatherZone(ctx))
     : ctx.occasion
       ? OCCASION_TAG_SHARE * scoreOccasionNorm(coreItems, ctx.occasion) +
         (1 - OCCASION_TAG_SHARE) * occasionLook(allItems, ctx.occasion)
@@ -664,8 +672,8 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     weatherWeight * scoreWeatherNorm(candidate, ctx) +
     SIDE_PATTERN_WEIGHT * pattern +
     SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx) +
-    (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look) : 0) -
-    (look?.pushedBack?.includes(candidate.type ?? '') ? SIDE_LOOK_WEIGHT * 2 : 0) +
+    (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look, weatherZone(ctx)) : 0) -
+    (look && pushedBackTypes(look, weatherZone(ctx)).includes(candidate.type ?? '') ? SIDE_LOOK_WEIGHT * 2 : 0) +
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
     (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0)
   );
@@ -863,7 +871,9 @@ export function generateOutfitCombinations(
   const cool = outerwearMode(ctx) !== 'none';
   return rotateSidePieces(selectDiverse(suitable, limit, ctx), { outerwear, shoes }, ctx)
     .filter((s) => suitsLook(s, ctx))
-    .map((s) => (cool && s.items.some(showsLegs) ? { ...s, tightsHint: true } : s));
+    .map((s) => (cool && s.items.some(showsLegs) ? { ...s, tightsHint: true } : s))
+    // Below the coat threshold: a warm layer underneath and a hat (the app has no pieces for them).
+    .map((s) => (outerwearMode(ctx) === 'required' ? { ...s, layersHint: true } : s));
 }
 
 /**
@@ -875,7 +885,7 @@ function suitsLook(s: Suggestion, ctx: RecommenderContext): boolean {
   if (s.scoreBreakdown.offStyle) return false;
   const look = getLook(ctx.look);
   if (!look.favored.length || s.items.some((i) => !i.type)) return true;
-  return s.items.some((i) => i.category !== 'shoes' && isFavored(i, look));
+  return s.items.some((i) => i.category !== 'shoes' && isFavored(i, look, weatherZone(ctx)));
 }
 
 /** How many suggestions are returned by default. */

@@ -298,7 +298,7 @@ describe('shirts', () => {
 
 describe('Smart likes a blazer', () => {
   it('is among its favoured types', () => {
-    expect(getLook('smart').favored).toContain('blazer');
+    expect(getLook('smart').jackets).toContain('blazer');
   });
 });
 

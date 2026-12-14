@@ -149,3 +149,31 @@ Virtual try-on; own model training; deep-learning outfit compatibility (needs a 
 **Choice: keep colour theory.** The aim of the system is to match colours by established colour-harmony rules, and that is a design decision.
 
 **Why the Wada result does not decide it.** The Wada book holds art and design palettes, not outfits. None of the variants does better than chance on it (0.467–0.51), so it cannot rank outfit colour rules either way. The thesis reports it as a limitation. The colour rules are to be checked with people: a blind comparison of suggested outfits against random valid outfits.
+
+## 9. Weather zones are the user's own; jackets and boots per look (2026-12-14)
+
+**Problems found while using the app (author and friends).**
+- In the cold the shoes were sneakers or loafers, never boots: at -5, 3 and 10 C on the 182-piece synthetic closet Everyday and Streetwear showed sneakers in 10 of 10 outfits, Smart and Minimal loafers. The look's type preference (favoured 1, neutral 0.6) outweighed the weather (half weight, 1 vs 0.7).
+- A long wool coat could appear over a T-shirt on a spring day, because it is also tagged spring-fall.
+- The light jacket limit had become a fixed "cold threshold + 5 C"; people feel the cold differently.
+- Sport had no jacket for spring at all.
+
+**Choice.**
+- Three personal limits in Settings: coat (cold) threshold, light jacket limit, heat threshold. No fixed temperature in the rules; without a saved light jacket limit the slider starts at cold + 5.
+- Below the coat threshold: only a long coat or puffer; boots are favoured and sneakers and loafers pushed back in every look that allows boots (not banned: a closet without boots still gets shoes). Formal keeps its own shoes. The card reminds to wear a warm layer and a hat (the app has no pieces for them).
+- In the light jacket range a long coat or puffer never appears.
+- Each look lists the jackets it likes in spring and the coats it likes in the cold (design hypotheses, set with the author):
+
+| Look | Spring / mild | Cold |
+|---|---|---|
+| Everyday | denim jacket, cardigan, light jacket | puffer, coat |
+| Smart | blazer, cardigan, trench | coat |
+| Going out | leather jacket, blazer | coat (puffer pushed back) |
+| Formal | blazer | coat |
+| Sport | light jacket | puffer |
+| Streetwear | denim, leather, light jacket | puffer (long coat excluded) |
+| Minimal | trench, cardigan, blazer | coat |
+
+- Two garment types added: trench / light coat, light jacket (bomber, windbreaker, track jacket). Their text vectors were added; the vectors of the existing types were kept unchanged.
+
+**Measured after the change (synthetic closet, coat threshold 6, light jacket limit 18).** Below the coat threshold every look that allows boots shows boots in 10 of 10 outfits (Sport sneakers, Formal loafers or heels); no coat or puffer at 12 or 17 C; Everyday 12 C: cardigan 7, denim jacket 3; Streetwear: denim 5, leather 4; in the cold Streetwear only puffers, Going out only long coats.

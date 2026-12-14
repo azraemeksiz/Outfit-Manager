@@ -246,7 +246,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     piece(4, { name: 'black puffer', category: 'outerwear', type: 'puffer', selected_color: '#111111', seasons: ['winter'] })
   ];
 
-  it('uses the cold threshold from Settings: a coat below 11, a light jacket from 11 to 16, an old saved limit is ignored', async () => {
+  it('uses the limits from Settings: a coat below 11, a light jacket from 11 up to the saved limit 13', async () => {
     fake.items = closet();
     fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: 13 };
     await open();
@@ -254,7 +254,18 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     await press('GENERATE OUTFIT');
     await waitForText('black puffer');
     expect(pageText()).not.toContain('grey cardigan');
+    await setTemperature(12);
+    await waitForText('grey cardigan');
     await setTemperature(15);
+    await vi.waitFor(() => expect(pageText()).not.toContain('grey cardigan'));
+  });
+
+  it('without a saved limit the light jacket range is the five degrees above the cold threshold', async () => {
+    fake.items = closet();
+    fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: null };
+    await open();
+    await setTemperature(15);
+    await press('GENERATE OUTFIT');
     await waitForText('grey cardigan');
     await setTemperature(17);
     await vi.waitFor(() => expect(pageText()).not.toContain('grey cardigan'));

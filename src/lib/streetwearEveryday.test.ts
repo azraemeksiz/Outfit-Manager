@@ -16,9 +16,11 @@ const score = (p: Item, look = street) => lookTypeScore([p], look);
 
 describe('Streetwear', () => {
   it('favours sweatpants, hoodies, crop tops and jackets', () => {
-    for (const [c, t] of [['bottom', 'sweatpants'], ['top', 'hoodie'], ['top', 'tank'], ['outerwear', 'leather-jacket'], ['outerwear', 'denim-jacket'], ['outerwear', 'puffer'], ['shoes', 'sneakers']]) {
+    for (const [c, t] of [['bottom', 'sweatpants'], ['top', 'hoodie'], ['top', 'tank'], ['outerwear', 'leather-jacket'], ['outerwear', 'denim-jacket'], ['shoes', 'sneakers']]) {
       expect(score(piece(c, t)), t).toBe(1);
     }
+    // in the cold: a puffer (never a long coat)
+    expect(lookTypeScore([piece('outerwear', 'puffer')], street, 'cold')).toBe(1);
   });
 
   it('favours a T-shirt or jeans only when they are loose', () => {
@@ -48,7 +50,7 @@ describe('Everyday', () => {
   });
 
   it('leaves the street pieces neutral', () => {
-    for (const [c, t] of [['top', 'hoodie'], ['bottom', 'sweatpants'], ['outerwear', 'denim-jacket'], ['outerwear', 'leather-jacket']]) {
+    for (const [c, t] of [['top', 'hoodie'], ['bottom', 'sweatpants'], ['outerwear', 'leather-jacket']]) {
       expect(score(piece(c, t), everyday), t).toBeCloseTo(0.6, 6);
     }
   });

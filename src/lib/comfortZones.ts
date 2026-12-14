@@ -1,15 +1,19 @@
 import { LIGHT_OUTERWEAR_BUFFER } from './recommender';
 
-/** Light jacket weather: the few degrees above the cold threshold, never past the heat threshold. */
-export function lightJacketLimit(cold: number, heat: number): number {
-  return Math.max(cold, Math.min(cold + LIGHT_OUTERWEAR_BUFFER, heat));
+/**
+ * Light jacket weather: from the coat (cold) threshold up to the user's own light jacket limit.
+ * Without a saved limit it starts at the cold threshold + LIGHT_OUTERWEAR_BUFFER; it never goes past the heat threshold.
+ */
+export function lightJacketLimit(cold: number, heat: number, saved?: number | null): number {
+  const wanted = saved ?? cold + LIGHT_OUTERWEAR_BUFFER;
+  return Math.max(cold, Math.min(wanted, heat));
 }
 
 /** The temperature zones as the recommender uses them, from cold to warm, without overlaps. */
-export function comfortZones(cold: number, heat: number): string[] {
-  const limit = lightJacketLimit(cold, heat);
+export function comfortZones(cold: number, heat: number, saved?: number | null): string[] {
+  const limit = lightJacketLimit(cold, heat, saved);
   return [
-    `❄️ Below ${cold}°C → Warm coat`,
+    `❄️ Below ${cold}°C → Warm coat and boots`,
     ...(limit > cold ? [`🧥 ${cold}–${limit}°C → Light jacket`] : []),
     ...(heat > limit ? [`🌤️ ${limit}–${heat}°C → No jacket`] : []),
     `☀️ Above ${heat}°C → Warm`

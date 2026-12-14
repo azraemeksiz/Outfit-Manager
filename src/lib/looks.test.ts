@@ -124,7 +124,7 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Sport: everything but sport pieces (crop tops and long sleeves are fine)', () => {
-    const allowed = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer'];
+    const allowed = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket'];
     expect([...ex('sport')].sort()).toEqual(ids((t) => !allowed.includes(t.id)).sort());
   });
 
@@ -133,7 +133,7 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Streetwear (hip hop): no heels, flats, evening dress, smart dress or leggings (crop tops allowed)', () => {
-    expect([...ex('streetwear')].sort()).toEqual(['blazer', 'evening-dress', 'flats', 'heels', 'leggings', 'loafers', 'smart-dress', 'tailored-skirt', 'trousers']);
+    expect([...ex('streetwear')].sort()).toEqual(['blazer', 'coat', 'evening-dress', 'flats', 'heels', 'leggings', 'loafers', 'smart-dress', 'tailored-skirt', 'trousers']);
   });
 
   it('Minimal leaves out the evening dress and sporty or homey pieces; Maximalist only the evening dress', () => {
