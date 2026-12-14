@@ -1,19 +1,28 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
-  import { comfortZones, lightJacketLimit } from '$lib/comfortZones';
+  import { lightJacketLimit } from '$lib/comfortZones';
 
+  /** Below this the user needs a warm coat. */
   let coldThreshold = 15;
+  /** Above this it is warm for the user. */
   let heatThreshold = 25;
-  /** The user's own light jacket limit; null until set (then it starts 5 degrees above the cold threshold). */
+  /** The user's own light jacket limit; null until set (then it starts 5 degrees above the coat temperature). */
   let lightMax: number | null = null;
   let loading = true;
   let saving = false;
   let message = '';
 
-  // People feel the cold differently: the light jacket limit is the user's own, kept between the other two.
+  // Slider ends: wide enough for every climate the app is used in.
+  const COLD_MIN = -15;
+  const COLD_MAX = 25;
+  const HEAT_MIN = 10;
+  const HEAT_MAX = 40;
+
+  // The light jacket limit always lies between the other two: it moves along when they move.
   $: lightLimit = lightJacketLimit(coldThreshold, heatThreshold, lightMax);
-  $: zones = comfortZones(coldThreshold, heatThreshold, lightMax);
+  $: span = Math.max(1, HEAT_MAX - COLD_MIN);
+  const pos = (t: number) => `${(((t - COLD_MIN) / span) * 100).toFixed(1)}%`;
 
   onMount(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -35,11 +44,7 @@
   async function saveSettings() {
     message = '';
     if (coldThreshold >= heatThreshold) {
-      message = 'Error: Cold threshold must be lower than the heat threshold.';
-      return;
-    }
-    if (lightMax !== null && (lightMax < coldThreshold || lightMax > heatThreshold)) {
-      message = 'Error: The light jacket limit must lie between the cold and the heat threshold.';
+      message = 'Error: Your coat temperature must be lower than your warm temperature.';
       return;
     }
     saving = true;
@@ -51,7 +56,8 @@
       .update({
         cold_threshold_pref: coldThreshold,
         heat_threshold_pref: heatThreshold,
-        light_outerwear_max_pref: lightMax
+        // saved as shown: kept between the other two
+        light_outerwear_max_pref: lightMax === null ? null : lightLimit
       })
       .eq('id', user.id);
 
@@ -106,9 +112,12 @@
 <div class="min-h-screen bg-[#FFF5F9] pb-24 p-6 font-sans">
   <div class="max-w-xl mx-auto">
 
-    <header class="mb-10">
+    <header class="mb-8">
       <h1 class="text-4xl font-black text-gray-900 tracking-tight">Settings</h1>
-      <p class="text-gray-400 mt-2">Personalize your outfit suggestions.</p>
+      <p class="text-gray-500 mt-2">
+        Everyone feels the cold differently. Tell the app which temperatures feel cold, cool and warm to you,
+        and it picks your coat, jacket and shoes from that.
+      </p>
     </header>
 
     {#if loading}
@@ -118,40 +127,78 @@
     {:else}
       <div class="space-y-5">
 
-        <!-- Cold threshold -->
+        <!-- Your temperatures at a glance -->
         <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
-          <div class="flex items-center gap-3 mb-1">
-            <span class="text-2xl">❄️</span>
+          <p class="font-black text-gray-900 mb-4">Your temperatures at a glance</p>
+          <div class="relative h-4 rounded-full overflow-hidden flex" aria-hidden="true">
+            <div class="h-full bg-sky-300" style="width: {pos(coldThreshold)}"></div>
+            <div class="h-full bg-teal-200" style="width: calc({pos(lightLimit)} - {pos(coldThreshold)})"></div>
+            <div class="h-full bg-gray-200" style="width: calc({pos(heatThreshold)} - {pos(lightLimit)})"></div>
+            <div class="h-full bg-amber-200 flex-1"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-gray-400 mt-1">
+            <span>{COLD_MIN}°C</span>
+            <span>{HEAT_MAX}°C</span>
+          </div>
+          <ul class="mt-4 space-y-2 text-sm text-gray-700">
+            <li class="flex gap-2">
+              <span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-sky-300 shrink-0"></span>
+              <span><b>Below {coldThreshold}°C:</b> a warm coat or puffer, boots, and a reminder to wear a warm layer and a hat.</span>
+            </li>
+            {#if lightLimit > coldThreshold}
+              <li class="flex gap-2">
+                <span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-teal-200 shrink-0"></span>
+                <span><b>{coldThreshold}°C to {lightLimit}°C:</b> a light jacket or cardigan over a T-shirt. A sweater needs no jacket.</span>
+              </li>
+            {/if}
+            {#if heatThreshold > lightLimit}
+              <li class="flex gap-2">
+                <span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-gray-200 shrink-0"></span>
+                <span><b>{lightLimit}°C to {heatThreshold}°C:</b> no jacket.</span>
+              </li>
+            {/if}
+            <li class="flex gap-2">
+              <span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-amber-200 shrink-0"></span>
+              <span><b>Above {heatThreshold}°C:</b> warm for you. No sweaters, hoodies or winter pieces.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 1. Coat temperature -->
+        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+          <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">Cold Threshold</p>
-              <p class="text-sm text-gray-400 mt-0.5">I start feeling cold below this</p>
+              <p class="font-black text-gray-900">1. When do you need a warm coat?</p>
+              <p class="text-sm text-gray-500 mt-1">
+                Below this temperature you get a long coat or a puffer and boots.
+              </p>
             </div>
             <span class="text-2xl font-black text-pink-500">{coldThreshold}°C</span>
           </div>
           <input
             type="range"
-            min="-10"
-            max="20"
+            min={COLD_MIN}
+            max={COLD_MAX}
             step="1"
             bind:value={coldThreshold}
+            aria-label="Coat temperature"
             class="pink-range mt-5"
           />
           <div class="flex justify-between text-xs text-pink-300 mt-1.5 font-semibold">
-            <span>-10°C</span>
-            <span>20°C</span>
+            <span>{COLD_MIN}°C</span>
+            <span>{COLD_MAX}°C</span>
           </div>
-          <p class="text-xs text-gray-400 mt-3">
-            Below {coldThreshold}°C you get a warm coat and boots{#if lightLimit > coldThreshold}, from {coldThreshold}°C to {lightLimit}°C a light jacket{/if}.
-          </p>
         </div>
 
-        <!-- Light jacket limit -->
+        <!-- 2. Light jacket limit -->
         <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
-          <div class="flex items-center gap-3 mb-1">
-            <span class="text-2xl">🧥</span>
+          <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">Light Jacket Limit</p>
-              <p class="text-sm text-gray-400 mt-0.5">Up to this I still want a light jacket</p>
+              <p class="font-black text-gray-900">2. Up to which temperature do you still want a light jacket?</p>
+              <p class="text-sm text-gray-500 mt-1">
+                Between your coat temperature and this one you get a light jacket or cardigan instead of a coat.
+                Warmer than this, no jacket.
+              </p>
             </div>
             <span class="text-2xl font-black text-pink-500">{lightLimit}°C</span>
           </div>
@@ -169,39 +216,35 @@
             <span>{coldThreshold}°C</span>
             <span>{heatThreshold}°C</span>
           </div>
+          <p class="text-xs text-gray-400 mt-3">
+            This slider starts at your coat temperature and ends at your warm temperature, because light jacket weather
+            lies between the two. Move those and it moves along.
+          </p>
         </div>
 
-        <!-- Heat threshold -->
+        <!-- 3. Warm temperature -->
         <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
-          <div class="flex items-center gap-3 mb-1">
-            <span class="text-2xl">☀️</span>
+          <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">Heat Threshold</p>
-              <p class="text-sm text-gray-400 mt-0.5">I start feeling warm above this</p>
+              <p class="font-black text-gray-900">3. When is it warm for you?</p>
+              <p class="text-sm text-gray-500 mt-1">
+                Above this temperature you get no sweaters, hoodies or winter pieces.
+              </p>
             </div>
             <span class="text-2xl font-black text-pink-500">{heatThreshold}°C</span>
           </div>
           <input
             type="range"
-            min="15"
-            max="40"
+            min={HEAT_MIN}
+            max={HEAT_MAX}
             step="1"
             bind:value={heatThreshold}
+            aria-label="Warm temperature"
             class="pink-range mt-5"
           />
           <div class="flex justify-between text-xs text-pink-300 mt-1.5 font-semibold">
-            <span>15°C</span>
-            <span>40°C</span>
-          </div>
-        </div>
-
-        <!-- Comfort zone summary -->
-        <div class="rounded-[20px] p-5" style="background: linear-gradient(135deg, rgba(249,168,212,0.2), rgba(236,72,153,0.08))">
-          <p class="text-sm font-black text-pink-500 mb-2">Your comfort zones</p>
-          <div class="flex items-center gap-2 flex-wrap">
-            {#each zones as zone}
-              <span class="text-xs font-bold bg-white px-3 py-1.5 rounded-full text-pink-400 shadow-sm">{zone}</span>
-            {/each}
+            <span>{HEAT_MIN}°C</span>
+            <span>{HEAT_MAX}°C</span>
           </div>
         </div>
 
