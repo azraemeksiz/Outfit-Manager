@@ -164,15 +164,14 @@ describe('coat weather: nothing that leaves arms or legs bare', () => {
   // the user's settings: a coat below 11 C
   const cold11 = (t: number) => ctx(t, { coldThreshold: 11 });
 
-  it('no t-shirt, tank, shorts or summer-only skirt or dress at 2 C', () => {
-    // a skirt or dress for spring/autumn or all year comes with tights since 2026-12-14 (user decision)
+  it('no t-shirt, tank, skirt, shorts or dress at 2 C, whatever the season tag', () => {
     for (const p of [
       piece('top', 'tshirt', ['summer', 'spring-fall']),
       piece('top', 'tshirt', ['all-season']),
       piece('top', 'tank', ['all-season']),
-      piece('bottom', 'skirt', ['summer']),
+      piece('bottom', 'skirt', ['summer', 'spring-fall']),
       piece('bottom', 'shorts', ['all-season']),
-      piece('dress', 'casual-dress', ['summer'])
+      piece('dress', 'casual-dress', ['spring-fall'])
     ]) {
       expect(fitsWeather(p, cold11(2)), p.name).toBe(false);
     }
@@ -199,7 +198,7 @@ describe('coat weather: nothing that leaves arms or legs bare', () => {
     expect(fitsWeather(piece('bottom', 'skirt', ['spring-fall']), cold11(13))).toBe(true);
   });
 
-  it('Going out at 2 C: no t-shirt under a puffer; a spring skirt only with the tights note', () => {
+  it('Going out at 2 C: no spring skirt with a t-shirt under a puffer', () => {
     const items = [
       piece('top', 'tshirt', ['summer', 'spring-fall'], { fit: 'regular' }),
       piece('top', 'longsleeve', ['spring-fall'], { fit: 'slim' }),
@@ -211,7 +210,7 @@ describe('coat weather: nothing that leaves arms or legs bare', () => {
     ];
     const list = suggest(items, { ...lookCtx('out', 2), coldThreshold: 11 });
     expect(list.length).toBeGreaterThan(0);
-    for (const s of list) if (s.items.some((i) => i.type === 'skirt')) expect(s.tightsHint).toBe(true);
+    for (const s of list) expect(s.items.map((i) => i.type)).not.toContain('skirt');
     for (const s of list) expect(s.items.map((i) => i.type)).not.toContain('tshirt');
   });
 

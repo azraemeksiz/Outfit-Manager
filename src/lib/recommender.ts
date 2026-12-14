@@ -240,14 +240,12 @@ const isShorts = (item: Item) => item.type === 'shorts' || item.type === 'denim-
 const showsLegs = (item: Item) => item.category === 'dress' || BARE_LEG_TYPES.includes(item.type ?? '');
 
 /**
- * Short sleeves, shorts or thin shoes (ballet flats, sandals, flip-flops), unless the user tagged it for winter.
- * A skirt or a dress is worn with tights in the cold (the card says so): it is bare only when it is for summer alone.
+ * Short sleeves, a skirt, shorts, a dress or thin shoes (ballet flats, sandals, flip-flops), unless the user tagged
+ * it for winter (a skirt worn with tights).
  */
 function leavesSkinBare(item: Item): boolean {
-  const seasons = normalizeSeasons(item);
-  const skirtOrDress = item.category === 'dress' || item.type === 'skirt' || item.type === 'tailored-skirt';
-  if (skirtOrDress) return seasons.length > 0 && seasons.every((x) => x === 'summer');
-  return BARE_TYPES.includes(item.type ?? '') && !seasons.includes('winter');
+  const bare = item.category === 'dress' || BARE_TYPES.includes(item.type ?? '');
+  return bare && !normalizeSeasons(item).includes('winter');
 }
 
 /** Why the weather leaves a piece out (for the empty-list message); null when it fits. */

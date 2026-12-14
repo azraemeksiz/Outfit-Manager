@@ -201,26 +201,3 @@ describe('learning tells shades apart (user request 2026-12-14: "colours are too
     expect(personalPoints([piece('top', 'knit', '#6d1a2b'), piece('bottom', 'skirt', '#f5f5f5')], 'everyday', taste)).toBe(0);
   });
 });
-
-describe('skirts and dresses in the cold, with tights (user decision 2026-12-14)', () => {
-  const closetWith = (bottom: Item) => [piece('top', 'knit', '#1b2a4a', { seasons: ['winter'] }), bottom,
-    piece('outerwear', 'coat', '#3a3a3a', { seasons: ['winter'] }), piece('shoes', 'boots', '#111111', { seasons: ['winter'] })];
-  const at4 = (bottom: Item) => {
-    const c = ctx('everyday', 4);
-    return generateOutfitCombinations(filterItems(closetWith(bottom), c), c);
-  };
-  it('a skirt for spring and autumn comes in coat weather, with the tights note', () => {
-    const list = at4(piece('bottom', 'skirt', '#8b5a2b', { seasons: ['spring-fall'] }));
-    expect(list.length).toBeGreaterThan(0);
-    expect(list[0].tightsHint).toBe(true);
-  });
-  it('a dress for all seasons comes too', () => {
-    const c = ctx('everyday', 4);
-    const items = [piece('dress', 'casual-dress', '#1b2a4a', { seasons: ['all-season'] }), piece('outerwear', 'coat', '#3a3a3a', { seasons: ['winter'] }), piece('shoes', 'boots', '#111111', { seasons: ['winter'] })];
-    expect(generateOutfitCombinations(filterItems(items, c), c).length).toBeGreaterThan(0);
-  });
-  it('a summer-only skirt does not, and shorts still need a winter tag', () => {
-    expect(at4(piece('bottom', 'skirt', '#f2c41c', { seasons: ['summer'] }))).toHaveLength(0);
-    expect(at4(piece('bottom', 'shorts', '#3b5b8a', { seasons: ['spring-fall'] }))).toHaveLength(0);
-  });
-});
