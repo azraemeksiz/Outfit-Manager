@@ -13,9 +13,11 @@
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
+  import { addShown, daysSinceShown } from '$lib/shownMemory';
   import { limitAdvice } from '$lib/comfortAdvice';
   import type { LimitAdvice } from '$lib/comfortAdvice';
   import type { HourlyForecast, Outlook } from '$lib/forecast';
+  import type { ShownStore } from '$lib/shownMemory';
   import type { DislikeReason, FeedbackEntry, FeedbackSignal } from '$lib/personal';
   import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
@@ -371,33 +373,21 @@
    * Variety over days: the main pieces of the first three cards are kept on this device for a week; on the next days
    * they step back a little (recommender: shownStepBack, rested picks).
    */
-  const SHOWN_KEY = 'shownTop';
-  function readShown(): Record<string, number[]> {
+  // one memory per look: browsing other looks does not push tomorrow's pieces back
+  const shownKey = () => `shownTop:${look}`;
+  function readShown(): ShownStore {
     try {
-      return JSON.parse(localStorage.getItem(SHOWN_KEY) ?? '{}');
+      return JSON.parse(localStorage.getItem(shownKey()) ?? '{}');
     } catch {
       return {};
     }
   }
   function recentlyShown(): Record<number, number> {
-    const out: Record<number, number> = {};
-    const today = new Date(todayIso() + 'T12:00:00').getTime();
-    for (const [date, ids] of Object.entries(readShown())) {
-      const days = Math.round((today - new Date(date + 'T12:00:00').getTime()) / 86400000);
-      for (const id of ids) if (out[id] === undefined || days < out[id]) out[id] = days;
-    }
-    return out;
+    return daysSinceShown(readShown(), todayIso());
   }
   function rememberShown(list: Suggestion[]) {
-    const shown = readShown();
-    const today = todayIso();
-    const ids = new Set(shown[today] ?? []);
-    for (const s of list.slice(0, 3)) for (const i of s.items) if (['top', 'bottom', 'dress'].includes(i.category)) ids.add(i.id);
-    shown[today] = [...ids];
-    const weekAgo = Date.now() - 7 * 86400000;
-    for (const date of Object.keys(shown)) if (new Date(date + 'T12:00:00').getTime() < weekAgo) delete shown[date];
     try {
-      localStorage.setItem(SHOWN_KEY, JSON.stringify(shown));
+      localStorage.setItem(shownKey(), JSON.stringify(addShown(readShown(), todayIso(), list)));
     } catch {
       /* private mode */
     }

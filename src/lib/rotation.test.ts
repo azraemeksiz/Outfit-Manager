@@ -91,3 +91,23 @@ describe('C: rested pieces get a place in the list', () => {
     expect(generateOutfitCombinations(filterItems(closet, c), c).some((s) => s.restedPick)).toBe(false);
   });
 });
+
+describe('check agent findings (2026-12-14)', () => {
+  const worn = (category: string, type: string, color: string, daysAgo: number) =>
+    piece(category, type, color, { last_worn_date: dateAgo(daysAgo) });
+  it('the first three cards are never marked as rested; a never-worn piece is not "not worn in a while"', () => {
+    const closet = [
+      ...NEUTRALS.map((c) => worn('top', 'tshirt', c, 2)),
+      worn('top', 'shirt', '#6b8e23', 30),
+      piece('top', 'shirt', '#9cc3e6'), // new, never worn
+      ...['#3b5b8a', '#111111', '#d9c3a0'].map((c) => worn('bottom', 'jeans', c, 2)),
+      piece('shoes', 'sneakers', '#f5f5f5')
+    ];
+    const c = ctx();
+    const list = generateOutfitCombinations(filterItems(closet, c), c);
+    expect(list.slice(0, 3).some((s) => s.restedPick)).toBe(false);
+    for (const s of list.filter((x) => x.restedPick)) {
+      expect(s.items.some((i) => i.last_worn_date === dateAgo(30))).toBe(true);
+    }
+  });
+});

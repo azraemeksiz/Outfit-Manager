@@ -969,7 +969,8 @@ const RESTED_MIN_SCORE = 60;
 function isRestedPiece(piece: Item, ctx: RecommenderContext): boolean {
   const shown = ctx.recentlyShown?.[piece.id];
   if (shown !== undefined && shown <= 3) return false;
-  if (!piece.last_worn_date) return true;
+  // a piece never worn is new, not "not worn in a while" (freshness already favours it)
+  if (!piece.last_worn_date) return false;
   const worn = new Date(piece.last_worn_date + 'T12:00:00').getTime();
   return (nowOf(ctx) - worn) / DAY_MS >= RESTED_DAYS;
 }
@@ -989,7 +990,8 @@ function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, 
   if (!active) return list;
   const out = [...list];
   let marked = 0;
-  for (let i = 0; i < out.length && marked < MAX_RESTED_PICKS; i++) {
+  // the first three cards stay as they are: a rested pick is an extra choice further down
+  for (let i = 3; i < out.length && marked < MAX_RESTED_PICKS; i++) {
     if (hasRestedPiece(out[i], ctx)) {
       out[i] = { ...out[i], restedPick: true };
       marked++;
@@ -1012,7 +1014,7 @@ function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, 
   if (!extra.length) return out;
   // in the list, not only at the end: the 3rd and the 7th card
   const kept = out.slice(0, Math.max(0, Math.min(out.length, limit) - (out.length >= limit ? extra.length : 0)));
-  const positions = [2, 6];
+  const positions = [3, 6];
   extra.forEach((s, k) => kept.splice(Math.min(positions[k], kept.length), 0, s));
   return kept.slice(0, limit);
 }

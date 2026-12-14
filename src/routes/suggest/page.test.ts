@@ -612,3 +612,17 @@ describe('Suggest page: pieces without a type (2026-12-14)', () => {
     expect(pageText()).not.toContain('type is missing');
   });
 });
+
+describe('Suggest page: memory of the first cards (check agent 2026-12-14)', () => {
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  it('keeps one memory per look and saves the pieces of the first three cards under today', async () => {
+    localStorage.clear();
+    await open();
+    await press('GENERATE OUTFIT');
+    await waitForText('Outfit 1');
+    const saved = JSON.parse(localStorage.getItem('shownTop:everyday') ?? '{}');
+    expect(saved[iso(new Date())]).toEqual(expect.arrayContaining([1, 2]));
+  });
+  // that today's entry does not change today's list is tested in src/lib/shownMemory.test.ts
+
+});
