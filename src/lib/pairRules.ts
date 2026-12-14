@@ -38,8 +38,9 @@ export function typesClash(
 ): boolean {
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
-      const a = items[i].type;
-      const b = items[j].type;
+      // denim shorts follow every rule shorts follow
+      const a = items[i].type === 'denim-shorts' ? 'shorts' : items[i].type;
+      const b = items[j].type === 'denim-shorts' ? 'shorts' : items[j].type;
       if (!a || !b) continue;
       if (NEVER_TOGETHER.some(([x, others]) => others.some((y) => isPair(a, b, x, y)))) return true;
       for (const other of ['heels', 'blazer']) {

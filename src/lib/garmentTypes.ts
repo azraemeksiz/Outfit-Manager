@@ -44,6 +44,7 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'casual-trousers', label: 'Casual trousers', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
     { id: 'sweatpants', label: 'Sweatpants / joggers', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
     { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
+    { id: 'denim-shorts', label: 'Denim shorts (jorts)', prompt: 'a pair of short blue denim shorts cut above the knee', formality: 1, seasons: ['summer'] },
     { id: 'skirt', label: 'Skirt (casual)', prompt: 'a casual skirt such as a denim, mini or flowy skirt', formality: 1 },
     { id: 'tailored-skirt', label: 'Tailored / pencil skirt', prompt: 'a formal tailored pencil skirt', formality: 3 },
     { id: 'leggings', label: 'Leggings', prompt: 'a pair of skin-tight stretchy leggings', formality: 1 }

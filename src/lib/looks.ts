@@ -83,7 +83,7 @@ export const LOOKS: Look[] = [
     label: 'Smart',
     emoji: '👔',
     style: 'smart',
-    exclude: ['tank', 'shorts', 'sweatpants', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress'],
+    exclude: ['tank', 'shorts', 'denim-shorts', 'sweatpants', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress'],
     favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats'],
     pushedBack: ['sneakers'],
     jackets: ['blazer', 'cardigan', 'trench'],
@@ -147,7 +147,7 @@ export const LOOKS: Look[] = [
     style: 'streetwear',
     // no long wool coat: in the cold a puffer
     exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers', 'coat'],
-    favored: ['hoodie', 'sweatpants', 'tank', 'sneakers'],
+    favored: ['hoodie', 'sweatpants', 'tank', 'denim-shorts', 'sneakers'],
     jackets: ['denim-jacket', 'leather-jacket', 'light-jacket'],
     coats: ['puffer'],
     favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers'],

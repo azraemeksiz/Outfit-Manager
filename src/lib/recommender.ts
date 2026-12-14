@@ -219,7 +219,7 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
   // Coat weather: nothing that leaves arms or legs bare.
   if (cold && leavesSkinBare(item)) return false;
   // Light jacket weather: shorts only when the user tagged them for winter (worn with tights).
-  if (outerwearMode(ctx) === 'light' && item.type === 'shorts' && !normalizeSeasons(item).includes('winter')) return false;
+  if (outerwearMode(ctx) === 'light' && isShorts(item) && !normalizeSeasons(item).includes('winter')) return false;
 
   const seasons = normalizeSeasons(item);
   if (seasons.length === 0 || seasons.includes('all-season')) return true;
@@ -231,8 +231,10 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
   return true;
 }
 
-const BARE_TYPES = ['tshirt', 'tank', 'skirt', 'tailored-skirt', 'shorts', 'flats', 'sandals', 'slippers'];
-const BARE_LEG_TYPES = ['skirt', 'tailored-skirt', 'shorts'];
+const BARE_TYPES = ['tshirt', 'tank', 'skirt', 'tailored-skirt', 'shorts', 'denim-shorts', 'flats', 'sandals', 'slippers'];
+const BARE_LEG_TYPES = ['skirt', 'tailored-skirt', 'shorts', 'denim-shorts'];
+/** Shorts, denim shorts included. */
+const isShorts = (item: Item) => item.type === 'shorts' || item.type === 'denim-shorts';
 
 /** Bare legs on a cool day: a skirt, shorts or a dress. */
 const showsLegs = (item: Item) => item.category === 'dress' || BARE_LEG_TYPES.includes(item.type ?? '');
@@ -254,7 +256,7 @@ function weatherRejection(item: Item, ctx: RecommenderContext): 'bare' | 'warm' 
   const t = ctx.temperature;
   if (t !== null && t > ctx.heatThreshold && (isHeavyTop(item) || isWinterPiece(item))) return 'warm';
   if (t !== null && t < ctx.coldThreshold && leavesSkinBare(item)) return 'bare';
-  if (item.type === 'shorts' && outerwearMode(ctx) === 'light') return 'bare';
+  if (isShorts(item) && outerwearMode(ctx) === 'light') return 'bare';
   return 'season';
 }
 
