@@ -59,7 +59,7 @@ const ALL_TYPES = Object.values(GARMENT_TYPES).flatMap((list) => list ?? []);
 const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
-const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket'];
+const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
 /** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
 const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
 

@@ -186,3 +186,13 @@ Choice: (1) every feedback row loses half its weight every 60 days (TASTE_HALF_L
 (3) the personal points are two equal halves, colours and style (types, fit, print), still at most ±10;
 (4) the Settings page lists what was learned in plain words (describeTaste). No trained model: counts with a prior, readable by the user.
 Tests: personalK1.test.ts (11). All 671 tests pass.
+
+## 11. Rain and getting colder from the hourly forecast (2026-12-14)
+
+Problem: a raincoat was not a garment type (the photo model chose the nearest one), and the app looked at the temperature only.
+Choice: Open-Meteo's hourly precipitation probability is read with the temperature (same free request, two days).
+Rain is likely when one of the next 12 hours has a 50% chance or more. Then a raincoat or trench gets a side bonus over other
+jackets; on a mild day with no jacket a raincoat still comes; in coat weather the warm coat stays (a raincoat is not warm enough).
+On a dry day a raincoat steps back behind other jackets. The page tells the user to take an umbrella, and the user can switch rain
+on or off. From the same forecast: when one of the next 8 hours falls into a colder zone than now, the page says to take a jacket
+or a coat along. Tests: rain.test.ts (15) and three page tests.

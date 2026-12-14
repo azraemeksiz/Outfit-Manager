@@ -123,3 +123,14 @@ gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok;
 - K3 Gösterim dengesi: her gün gösterilen kombinler kaydedilir; çok gösterilip seçilmeyen parça biraz geri, hiç gösterilmeyen biraz öne.
 - K4 Sıcaklık hissini öğren: kullanıcı sınırının üstünde sık ceket giyiyorsa "ayarını 20 °C yapalım mı?" önerisi (otomatik değiştirmez).
 - K5 Cold start: ilk ~10 parçadan sonra kendi gardırobundan 6-8 kombin çifti "hangisi daha sen?" → başlangıç tercihleri; atlanabilir.
+
+## G. 2026-12-14 yeni notlar
+- G1 [YAPILDI, stage-v7-rain] Yağmur: "Raincoat" türü; tahminde önümüzdeki 12 saatte %50+ yağmur → yağmurluk/trençkot önce,
+  ceket gerekmeyen ılık günde de yağmurluk; soğukta kaban kalır. Sayfada "☔ şemsiye al" + elle "Rain today" kutusu.
+  Aynı saatlik veriden "🌡️ X saatte Y°C'ye düşüyor, ceket/kaban al" uyarısı (E19 da böylece yapıldı).
+- G2 Beğenmeme sadece rengi öğreniyor (sebep bilinmediği için). Öneri: beğenmeyince tek dokunuş sebep
+  (Renkler / Şu parça / Tarzı / Hava) → sadece o öğrenilir; "Şu parça" = K2 parça değiştirme. Sırada.
+- G3 Desen sadece Solid/Patterned. Öneri: desen türü (düz, çizgili, ekose, çiçekli, puantiye, baskılı, hayvan), desen
+  uyum kuralları, kişiselleştirmede desen türü öğrenme. DB kolonu gerekir (SQL). Sonra.
+- G4 Takvimde bir güne tek kombin (aynı güne eklenen eskisinin yerine geçiyor). Kullanıcı emin değil; ör. gündüz/akşam
+  iki kombin olabilir mi? Karar bekliyor.

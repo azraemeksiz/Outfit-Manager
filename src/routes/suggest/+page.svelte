@@ -11,6 +11,8 @@
   import { DEFAULT_LOOK, getLook, lookContext } from '$lib/looks';
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
+  import { dayOutlook } from '$lib/forecast';
+  import type { HourlyForecast, Outlook } from '$lib/forecast';
   import type { FeedbackEntry, FeedbackSignal } from '$lib/personal';
   import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
@@ -32,6 +34,18 @@
   let liveTemperature: number | null = null;
   let manualTemperature: number | null = null;
   $: temperature = manualTemperature ?? liveTemperature;
+  /** The hourly forecast, kept so the outlook follows the settings. */
+  let forecast: HourlyForecast | null = null;
+  let forecastHour = 0;
+  /** Rain and getting colder in the coming hours (only from the real forecast). */
+  let outlook: Outlook | null = null;
+  $: outlook = forecast
+    ? dayOutlook(forecast, forecastHour, { coldThreshold, heatThreshold, lightOuterwearMax })
+    : null;
+  /** Set by the user to say it does or does not rain; null = as the forecast says. */
+  let rainOverride: boolean | null = null;
+  $: rain = rainOverride ?? !!outlook?.rain;
+  const hourText = (h: number) => `${String(h).padStart(2, '0')}:00`;
   let weatherError = '';
   let suggestions: Suggestion[] = [];
   let wornIndex: number | null = null;
@@ -44,7 +58,7 @@
   let generated = false;
   // What the list on screen was built for: once there is a list, it follows the look and the temperature.
   let shownFor: string | null = null;
-  $: wantedFor = `${look}|${temperature}`;
+  $: wantedFor = `${look}|${temperature}|${rain}`;
   $: if (shownFor !== null && shownFor !== wantedFor) generate();
   let coldThreshold = 15;
   let heatThreshold = 25;
@@ -62,11 +76,13 @@
   async function fetchWeather(lat: number, lon: number) {
     try {
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature&timezone=auto&forecast_days=1`
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability&timezone=auto&forecast_days=2`
       );
       const data = await res.json();
       const hour = new Date().getHours();
       liveTemperature = Math.round(data.hourly.apparent_temperature[hour]);
+      forecast = data.hourly;
+      forecastHour = hour;
       weatherError = '';
     } catch {
       weatherError = 'Could not fetch weather data.';
@@ -213,6 +229,7 @@
       coldThreshold: Math.min(coldThreshold, heatThreshold),
       heatThreshold,
       lightOuterwearMax,
+      rain,
       style,
       look,
       taste,
@@ -293,6 +310,32 @@
       {heatThreshold}
       on:retry={requestLocation}
     />
+
+    {#if temperature !== null && look !== 'indoor'}
+      <div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-gray-50 space-y-2">
+        {#if rain && outlook?.rain && rainOverride === null}
+          <p class="text-sm font-semibold text-gray-700">☔ Rain is likely from {hourText(outlook.rain.fromHour)}. Take an umbrella.</p>
+        {:else if rain}
+          <p class="text-sm font-semibold text-gray-700">☔ Rainy day: take an umbrella.</p>
+        {/if}
+        {#if outlook?.colder && manualTemperature === null}
+          <p class="text-sm font-semibold text-gray-700">
+            🌡️ It gets colder: {outlook.colder.temperature}°C at {hourText(outlook.colder.atHour)}.
+            {outlook.colder.needs === 'coat' ? 'Take a warm coat along.' : 'Take a light jacket along.'}
+          </p>
+        {/if}
+        <label class="flex items-center gap-2 text-sm text-gray-500 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={rain}
+            on:change={(e) => (rainOverride = e.currentTarget.checked)}
+            class="accent-pink-500"
+          />
+          Rain today {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
+        </label>
+        <p class="text-xs text-gray-400">On a rainy day a raincoat or trench comes first, if you have one.</p>
+      </div>
+    {/if}
 
     {#if wornHistory.length > 0}
       <div class="bg-white rounded-[24px] p-5 mb-5 shadow-sm border border-gray-50">

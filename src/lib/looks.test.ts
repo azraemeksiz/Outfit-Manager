@@ -124,7 +124,7 @@ describe('excluded types (never appear in the look)', () => {
   });
 
   it('Sport: everything but sport pieces (crop tops and long sleeves are fine)', () => {
-    const allowed = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket'];
+    const allowed = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
     expect([...ex('sport')].sort()).toEqual(ids((t) => !allowed.includes(t.id)).sort());
   });
 

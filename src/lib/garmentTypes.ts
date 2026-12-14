@@ -62,7 +62,8 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'cardigan', label: 'Cardigan', prompt: 'a cardigan', formality: 2, seasons: ['spring-fall', 'winter'] },
     // Spring and autumn layers: a light coat for neater looks, a light jacket (bomber, windbreaker, track jacket) for casual ones.
     { id: 'trench', label: 'Trench / light coat', prompt: 'a trench coat', formality: 2, seasons: ['spring-fall'] },
-    { id: 'light-jacket', label: 'Light jacket', prompt: 'a light bomber or windbreaker jacket', formality: 1, seasons: ['spring-fall'] }
+    { id: 'light-jacket', label: 'Light jacket', prompt: 'a light bomber or windbreaker jacket', formality: 1, seasons: ['spring-fall'] },
+    { id: 'raincoat', label: 'Raincoat', prompt: 'a hooded waterproof raincoat', formality: 1, seasons: ['spring-fall'] }
   ],
   shoes: [
     // Goes with most outfits, only not with a formal one.

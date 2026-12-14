@@ -145,8 +145,10 @@ describe('fit per look (silhouette points)', () => {
 
 describe('looks give clearly different lists (one typed closet, same colour everywhere)', () => {
   const fits: Record<string, string> = { hoodie: 'loose', sweatpants: 'loose', shirt: 'slim', leggings: 'slim', tank: 'slim', longsleeve: 'slim' };
+  // A dry day, so the raincoat stays out; it is left out before the ids are given, because the daily rotation
+  // depends on the ids and the test should not change when a type is added.
   const closet = (Object.entries(GARMENT_TYPES) as [string, { id: string }[]][]).flatMap(([category, list]) =>
-    list.map((t) => piece(category, t.id, { fit: category === 'shoes' ? null : (fits[t.id] ?? 'regular') }))
+    list.filter((t) => t.id !== 'raincoat').map((t) => piece(category, t.id, { fit: category === 'shoes' ? null : (fits[t.id] ?? 'regular') }))
   );
   const top5 = (look: LookId) =>
     new Set(

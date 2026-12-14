@@ -40,6 +40,8 @@ export interface RecommenderContext {
   taste?: Taste;
   /** Highest temperature (°C) where a light jacket is still added; defaults to coldThreshold + LIGHT_OUTERWEAR_BUFFER. */
   lightOuterwearMax?: number | null;
+  /** Rain is likely in the coming hours (from the forecast): rainwear is preferred, a raincoat may come on a mild day. */
+  rain?: boolean;
   userProfile: UserStyleProfile;
   wornHistory: CalendarEntry[];
   /** Current time in ms; injectable so tests are deterministic. */
@@ -148,6 +150,23 @@ export function weatherZone(ctx: RecommenderContext): WeatherZone {
   return mode === 'required' ? 'cold' : mode === 'light' ? 'light' : null;
 }
 
+/** Garment types that keep the rain off; on a rainy day they come first among the jackets. */
+export const RAINWEAR_TYPES = ['raincoat', 'trench'];
+/** Points (side value) a rainwear piece gets on a rainy day: enough to win over any other jacket. */
+const RAIN_SIDE_BONUS = 2;
+/** On a dry day a raincoat steps back behind the other jackets. */
+const DRY_DAY_RAINCOAT_PENALTY = 1;
+
+function isRainDayRaincoat(item: Item, ctx: RecommenderContext): boolean {
+  return (
+    !!ctx.rain &&
+    item.type === 'raincoat' &&
+    ctx.occasion !== 'Indoor' &&
+    ctx.temperature !== null &&
+    ctx.temperature <= ctx.heatThreshold
+  );
+}
+
 /** Garment types that keep you warm below the cold threshold; thin jackets belong to the light jacket zone above it. */
 const WARM_COAT_TYPES = ['coat', 'puffer'];
 /** Garment types nobody wears above the heat threshold, whatever season they are tagged with. */
@@ -176,7 +195,8 @@ function isWarmEnoughCoat(item: Item): boolean {
 export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
   if (item.category === 'outerwear') {
     const mode = outerwearMode(ctx);
-    if (mode === 'none') return false;
+    // No jacket weather: only a raincoat when rain is likely (not indoors, not above the heat threshold).
+    if (mode === 'none') return isRainDayRaincoat(item, ctx);
     if (mode === 'required' && !isWarmEnoughCoat(item)) return false;
     // A long coat or a puffer is for the cold only: never over a T-shirt on a spring day.
     if (mode === 'light' && WARM_COAT_TYPES.includes(item.type ?? '')) return false;
@@ -675,7 +695,11 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look, weatherZone(ctx)) : 0) -
     (look && pushedBackTypes(look, weatherZone(ctx)).includes(candidate.type ?? '') ? SIDE_LOOK_WEIGHT * 2 : 0) +
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
-    (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0)
+    (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0) +
+    // a rainy day: a raincoat or trench comes first among the jackets
+    (ctx.rain && candidate.category === 'outerwear' && RAINWEAR_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0) -
+    // a dry day: a raincoat only when no other jacket suits
+    (!ctx.rain && candidate.type === 'raincoat' ? DRY_DAY_RAINCOAT_PENALTY : 0)
   );
 }
 
@@ -825,9 +849,9 @@ export function generateOutfitCombinations(
   for (const [top, bottom] of pairs) {
     // Cool range (light jacket only): a warm top such as a sweater does not need one.
     const noJacketNeeded = mode === 'light' && isWarmTop(top);
-    const bestOuterwear = noJacketNeeded
-      ? null
-      : pickComplement(fitsWith([top, bottom], outerwear), [top, bottom], ctx, 0.5);
+    // ...but on a rainy day a raincoat still comes along
+    const jackets = noJacketNeeded ? outerwear.filter((o) => isRainDayRaincoat(o, ctx)) : outerwear;
+    const bestOuterwear = pickComplement(fitsWith([top, bottom], jackets), [top, bottom], ctx, 0.5);
     const shoesBase = [top, bottom, bestOuterwear].filter((i): i is Item => !!i);
     const bestShoes = pickComplement(fitsWith(shoesBase, shoes), shoesBase, ctx, 0.5);
     const shoesMissing = isShoesMissing(bestShoes, ctx);

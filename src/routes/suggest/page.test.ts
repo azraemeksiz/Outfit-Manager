@@ -448,3 +448,47 @@ describe('Suggest page: add to calendar', () => {
     expect(document.querySelector('[role="dialog"]')).toBeTruthy();
   });
 });
+
+describe('Suggest page: rain and getting colder (2026-12-14)', () => {
+  const forecast = (temps: number[], rain: number[]) =>
+    vi.fn(async () => ({ json: async () => ({ hourly: { apparent_temperature: temps, precipitation_probability: rain } }) }));
+
+  beforeEach(() => {
+    fake.items = [
+      ...fake.items,
+      piece(3, { name: 'green raincoat', category: 'outerwear', type: 'raincoat', selected_color: '#2f4f3a', seasons: ['spring-fall'] }),
+      piece(4, { name: 'denim jacket', category: 'outerwear', type: 'denim-jacket', selected_color: '#4a6fa5', seasons: ['spring-fall'] })
+    ];
+  });
+
+  it('rain in the forecast: the page says to take an umbrella and the raincoat is suggested', async () => {
+    vi.stubGlobal('fetch', forecast(Array(48).fill(20), Array(48).fill(80)));
+    await open();
+    expect(pageText()).toContain('Take an umbrella');
+    await press('GENERATE OUTFIT');
+    await waitForText('green raincoat');
+    expect(pageText()).not.toContain('denim jacket');
+  });
+
+  it('no rain in the forecast: no umbrella, and the user can still say it rains', async () => {
+    vi.stubGlobal('fetch', forecast(Array(48).fill(20), Array(48).fill(0)));
+    await open();
+    expect(pageText()).not.toContain('umbrella');
+    const box = document.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    expect(pageText()).toContain('Rainy day: take an umbrella');
+    expect(pageText()).toContain('(set by you)');
+  });
+
+  it('it gets colder later in the day: the page says to take a jacket along', async () => {
+    const hour = new Date().getHours();
+    fake.profile = { ...fake.profile, light_outerwear_max_pref: 18 };
+    const temps = Array(48).fill(20);
+    temps[hour + 3] = 16;
+    vi.stubGlobal('fetch', forecast(temps, Array(48).fill(0)));
+    await open();
+    expect(pageText()).toMatch(/It gets colder: 16°C at \d\d:00\. Take a light jacket along\./);
+  });
+});
