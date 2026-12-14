@@ -119,10 +119,10 @@ gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok;
 Önerilen adımlar (her biri ayrı onay):
 - K1 [YAPILDI 2026-12-14, stage-v6-personal] Öğrenmeyi güçlendir: zamanla azalan ağırlık (eski geri bildirim yavaş unutulur), kural tablosu başlangıç (önsel) değeri olur,
   fit/siluet ve desen tercihi de öğrenilir; "Senden öğrendiklerim" ekranı (açıklanabilirlik).
-- K2 "Bu parçayı değiştir": kartta bir parçaya dokun → aynı kombin başka üst/alt ile; o parça-o eş çifti hafif eksi sayılır.
-- K3 Gösterim dengesi: her gün gösterilen kombinler kaydedilir; çok gösterilip seçilmeyen parça biraz geri, hiç gösterilmeyen biraz öne.
-- K4 Sıcaklık hissini öğren: kullanıcı sınırının üstünde sık ceket giyiyorsa "ayarını 20 °C yapalım mı?" önerisi (otomatik değiştirmez).
-- K5 Cold start: ilk ~10 parçadan sonra kendi gardırobundan 6-8 kombin çifti "hangisi daha sen?" → başlangıç tercihleri; atlanabilir.
+- K2 [YAPILDI 2026-12-14, stage-v8, beğenmeme sebebiyle birlikte] "Bu parçayı değiştir": kartta bir parçaya dokun → aynı kombin başka üst/alt ile; o parça-o eş çifti hafif eksi sayılır.
+- K3 [YAPILMADI] Gösterim dengesi: her gün gösterilen kombinler kaydedilir; çok gösterilip seçilmeyen parça biraz geri, hiç gösterilmeyen biraz öne.
+- K4 [YAPILMADI] Sıcaklık hissini öğren: kullanıcı sınırının üstünde sık ceket giyiyorsa "ayarını 20 °C yapalım mı?" önerisi (otomatik değiştirmez).
+- K5 [YAPILMADI] Cold start: ilk ~10 parçadan sonra kendi gardırobundan 6-8 kombin çifti "hangisi daha sen?" → başlangıç tercihleri; atlanabilir.
 
 ## G. 2026-12-14 yeni notlar
 - G1 [YAPILDI, stage-v7-rain] Yağmur: "Raincoat" türü; tahminde önümüzdeki 12 saatte %50+ yağmur → yağmurluk/trençkot önce,
@@ -136,3 +136,9 @@ gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok;
   iki kombin olabilir mi? Karar bekliyor.
 - G5 (2026-12-14, kullanıcı denedi) "One piece" değiştirme çalışıyor ama seçim alanı küçük kalmış (küçük yazılı düğmeler).
   UI yeniden tasarımında (B10) büyütülecek: parça fotoğraflarıyla seçme, daha büyük dokunma alanı. Tekrar bakılacak.
+
+## H. Durum özeti (2026-12-14 akşam)
+Yapıldı ve tezde (Tez.docx, 49 sayfa): K1 öğrenme (unutma, fit/desen, "öğrendiklerim"), K2 + beğenmeme sebebi + tek parça değiştirme,
+yağmur/şemsiye/soğuma uyarısı (G1), kartta puan yerine cümleler. Tezde: 2.1, 5.2, 6.1, 6.3, 6.10 (yeni tablo), 7.9 (yeni aşama), 8.2, 8.3, 9.1, 10.1-10.3, 11.
+Kalan kişiselleştirme: K3 gösterim dengesi, K4 sıcaklık hissi önerisi, K5 cold start (tezde 10.3 "further developments" olarak yazıldı;
+yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 günde birden fazla kombin, G5 parça seçimi küçük, B10 UI, deploy.
