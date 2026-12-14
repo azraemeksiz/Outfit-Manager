@@ -134,3 +134,5 @@ gösterilip giyilmeyen kombinler hiç sayılmıyor; tek parça değiştirme yok;
   uyum kuralları, kişiselleştirmede desen türü öğrenme. DB kolonu gerekir (SQL). Sonra.
 - G4 Takvimde bir güne tek kombin (aynı güne eklenen eskisinin yerine geçiyor). Kullanıcı emin değil; ör. gündüz/akşam
   iki kombin olabilir mi? Karar bekliyor.
+- G5 (2026-12-14, kullanıcı denedi) "One piece" değiştirme çalışıyor ama seçim alanı küçük kalmış (küçük yazılı düğmeler).
+  UI yeniden tasarımında (B10) büyütülecek: parça fotoğraflarıyla seçme, daha büyük dokunma alanı. Tekrar bakılacak.
