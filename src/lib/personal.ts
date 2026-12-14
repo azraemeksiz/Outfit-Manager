@@ -61,6 +61,8 @@ export interface Taste {
 
 /** The most points the learned taste can add to or take from an outfit. */
 export const MAX_PERSONAL_POINTS = 10;
+/** The most a liked outfit can gain (a disliked one can still lose MAX_PERSONAL_POINTS). */
+export const MAX_LIKED_POINTS = 5;
 /** A dislike says more than a wear: people wear what is clean, they only reject on purpose. */
 const SIGNAL_WEIGHT: Record<FeedbackSignal, number> = { worn: 1, dislike: 1.5 };
 /** How much evidence counts as "a few times": a higher value makes the taste move more slowly. */
@@ -265,7 +267,9 @@ export function personalPoints(items: Item[], look: LookId | null | undefined, t
   const parts = [colourPart, stylePart].filter((p): p is number => p !== null);
   if (!parts.length) return 0;
   const mean = parts.reduce((a, b) => a + b, 0) / parts.length;
-  return Math.round(mean * MAX_PERSONAL_POINTS) + 0;
+  // favourites stay favoured, but a liked outfit gains at most MAX_LIKED_POINTS, so it cannot lead every day
+  // (scaled, not cut off, so a stronger favourite still ranks above a weaker one)
+  return Math.round(mean * (mean > 0 ? MAX_LIKED_POINTS : MAX_PERSONAL_POINTS)) + 0;
 }
 
 /** A learned preference is shown to the user from this strength on (about two recent wears). */

@@ -44,6 +44,8 @@ export interface RecommenderContext {
   rain?: boolean;
   userProfile: UserStyleProfile;
   wornHistory: CalendarEntry[];
+  /** Piece id -> days since it was in the top 3 of a list (0 = today). The page keeps it on the device. */
+  recentlyShown?: Record<number, number>;
   /** Current time in ms; injectable so tests are deterministic. */
   now?: number;
 }
@@ -897,7 +899,7 @@ export function generateOutfitCombinations(
   const suitable = combinations.filter((s) => suitsLook(s, ctx) && !isHidden(s.items, ctx.look, ctx.taste));
   // Cool or cold weather with bare legs (a skirt, shorts or dress that made it through): suggest tights.
   const cool = outerwearMode(ctx) !== 'none';
-  return rotateSidePieces(selectDiverse(suitable, limit, ctx), { outerwear, shoes }, ctx)
+  return rotateSidePieces(withRestedPicks(selectDiverse(suitable, limit, ctx), suitable, limit, ctx), { outerwear, shoes }, ctx)
     .filter((s) => suitsLook(s, ctx) && !isAvoided(s.items, ctx.taste))
     .map((s) => (cool && s.items.some(showsLegs) ? { ...s, tightsHint: true } : s))
     // Below the coat threshold: a warm layer underneath and a hat (the app has no pieces for them).
@@ -944,6 +946,72 @@ function dailyRotation(outfitKey: string, now: number): number {
  * A piece is never banned, so a small wardrobe still gets a full list.
  * Returned suggestions keep their real score.
  */
+/** Points a piece loses when it was at the top of the list 1 or 2 days ago (today's own list never moves). */
+export const SHOWN_STEP_BACK: Record<number, number> = { 1: 4, 2: 2 };
+function shownStepBack(piece: Item, ctx: RecommenderContext): number {
+  const days = ctx.recentlyShown?.[piece.id];
+  return days === undefined ? 0 : (SHOWN_STEP_BACK[days] ?? 0);
+}
+
+/** A piece counts as rested when it was not worn for this many days and not at the top of a list for 3 days. */
+export const RESTED_DAYS = 14;
+export const MAX_RESTED_PICKS = 2;
+/** A rested outfit is only brought in when it is still a good outfit. */
+const RESTED_MIN_SCORE = 60;
+
+function isRestedPiece(piece: Item, ctx: RecommenderContext): boolean {
+  const shown = ctx.recentlyShown?.[piece.id];
+  if (shown !== undefined && shown <= 3) return false;
+  if (!piece.last_worn_date) return true;
+  const worn = new Date(piece.last_worn_date + 'T12:00:00').getTime();
+  return (nowOf(ctx) - worn) / DAY_MS >= RESTED_DAYS;
+}
+const hasRestedPiece = (s: Suggestion, ctx: RecommenderContext) =>
+  s.items.some((i) => CORE_CATEGORIES.has(i.category) && isRestedPiece(i, ctx));
+
+/**
+ * Variety over weeks: up to MAX_RESTED_PICKS cards hold a piece not worn and not shown for a while. Outfits of the
+ * list that already have one are marked; otherwise the best good rested outfits take the places of the last cards.
+ * Only for someone who wears the app's suggestions (a piece worn in the last RESTED_DAYS days): for a new wardrobe
+ * every piece would count as rested.
+ */
+function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, ctx: RecommenderContext): Suggestion[] {
+  const wornLately = (i: Item) =>
+    !!i.last_worn_date && (nowOf(ctx) - new Date(i.last_worn_date + 'T12:00:00').getTime()) / DAY_MS < RESTED_DAYS;
+  const active = pool.some((s) => s.items.some((i) => CORE_CATEGORIES.has(i.category) && wornLately(i)));
+  if (!active) return list;
+  const out = [...list];
+  let marked = 0;
+  for (let i = 0; i < out.length && marked < MAX_RESTED_PICKS; i++) {
+    if (hasRestedPiece(out[i], ctx)) {
+      out[i] = { ...out[i], restedPick: true };
+      marked++;
+    }
+  }
+  if (marked > 0) return out;
+  const inList = new Set(out.map((s) => outfitKeyOf(s)));
+  const used = new Set<number>();
+  const extra = pool
+    .filter((s) => !inList.has(outfitKeyOf(s)) && !s.scoreBreakdown.offStyle && s.score >= RESTED_MIN_SCORE && hasRestedPiece(s, ctx))
+    .sort((a, b) => b.score - a.score)
+    .filter((s) => {
+      const core = s.items.filter((i) => CORE_CATEGORIES.has(i.category)).map((i) => i.id);
+      if (core.some((id) => used.has(id))) return false;
+      core.forEach((id) => used.add(id));
+      return true;
+    })
+    .slice(0, MAX_RESTED_PICKS)
+    .map((s) => ({ ...s, restedPick: true }));
+  if (!extra.length) return out;
+  // in the list, not only at the end: the 3rd and the 7th card
+  const kept = out.slice(0, Math.max(0, Math.min(out.length, limit) - (out.length >= limit ? extra.length : 0)));
+  const positions = [2, 6];
+  extra.forEach((s, k) => kept.splice(Math.min(positions[k], kept.length), 0, s));
+  return kept.slice(0, limit);
+}
+const outfitKeyOf = (s: Suggestion) =>
+  s.items.filter((i) => CORE_CATEGORIES.has(i.category)).map((i) => i.id).sort((a, b) => a - b).join('-');
+
 function selectDiverse(combinations: Suggestion[], limit: number, ctx: RecommenderContext): Suggestion[] {
   // Equal total scores are common (scores are whole numbers): break ties by freshness, then colour.
   const idKey = (s: Suggestion) =>
@@ -976,6 +1044,8 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
       if (pieceUsedUp(combo)) return;
       // The learned taste also counts for the order: a score that reached 100 could not show it otherwise.
       let adjusted = combo.score + combo.scoreBreakdown.personal + (ctx.look ? dailyRotation(idKey(combo), nowOf(ctx)) : 0);
+      // what led the list on the previous days steps back a little, so the next pieces get their turn
+      for (const piece of combo.items) if (CORE_CATEGORIES.has(piece.category)) adjusted -= shownStepBack(piece, ctx);
       for (const piece of combo.items) {
         if (CORE_CATEGORIES.has(piece.category)) adjusted -= REPEAT_PENALTY * (uses.get(piece.id) ?? 0);
       }

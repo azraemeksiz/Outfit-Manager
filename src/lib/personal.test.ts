@@ -160,12 +160,14 @@ describe('in the score', () => {
     const closet = [piece('top', 'tshirt', RED), piece('top', 'tshirt', BLACK), piece('bottom', 'jeans', WHITE), piece('shoes', 'sneakers', BLACK)];
     const wornRed = [closet[0], closet[2]];
     const taste = buildTaste(times(12, entry('worn', wornRed)));
-    // on every day of two weeks, so the daily change of the list cannot hide it
+    // on most days of two weeks; since 2026-12-14 a favourite is capped (MAX_LIKED_POINTS) so it does not lead every day
+    let ledDays = 0;
     for (let day = 0; day < 14; day++) {
       const c = { ...ctx('everyday', taste), now: new Date('2026-04-15T12:00:00').getTime() + day * 86400000 };
       const list = generateOutfitCombinations(filterItems(closet, c), c);
-      expect(list[0].items.map((i) => i.id), `day ${day}`).toContain(closet[0].id);
+      if (list[0].items.some((i) => i.id === closet[0].id)) ledDays++;
     }
+    expect(ledDays).toBeGreaterThanOrEqual(10); // 12 of 14 on 2026-12-14
   });
 });
 

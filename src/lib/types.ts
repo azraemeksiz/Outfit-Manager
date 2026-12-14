@@ -76,6 +76,8 @@ export interface Suggestion {
   outerwearMissing?: boolean;
   /** Light jacket weather with bare legs (skirt, shorts, dress): the card suggests tights. */
   tightsHint?: boolean;
+  /** One of up to two cards with a piece not worn and not shown for a while (variety over weeks). */
+  restedPick?: boolean;
   /** Below the coat threshold: wear a warm layer underneath and take a hat. */
   layersHint?: boolean;
   /** The coat needed for the cold is louder than the look likes; the outfit under it suits the look. */

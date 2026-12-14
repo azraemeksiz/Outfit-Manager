@@ -358,9 +358,46 @@
     swapUndo = {};
     const ctx = currentContext();
     suggestions = generateOutfitCombinations(filterItems(items, ctx), ctx);
+    rememberShown(suggestions);
     emptyMessage = suggestions.length === 0 ? diagnoseEmpty(items, ctx).message : '';
     generated = true;
     loading = false;
+  }
+
+  /**
+   * Variety over days: the main pieces of the first three cards are kept on this device for a week; on the next days
+   * they step back a little (recommender: shownStepBack, rested picks).
+   */
+  const SHOWN_KEY = 'shownTop';
+  function readShown(): Record<string, number[]> {
+    try {
+      return JSON.parse(localStorage.getItem(SHOWN_KEY) ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+  function recentlyShown(): Record<number, number> {
+    const out: Record<number, number> = {};
+    const today = new Date(todayIso() + 'T12:00:00').getTime();
+    for (const [date, ids] of Object.entries(readShown())) {
+      const days = Math.round((today - new Date(date + 'T12:00:00').getTime()) / 86400000);
+      for (const id of ids) if (out[id] === undefined || days < out[id]) out[id] = days;
+    }
+    return out;
+  }
+  function rememberShown(list: Suggestion[]) {
+    const shown = readShown();
+    const today = todayIso();
+    const ids = new Set(shown[today] ?? []);
+    for (const s of list.slice(0, 3)) for (const i of s.items) if (['top', 'bottom', 'dress'].includes(i.category)) ids.add(i.id);
+    shown[today] = [...ids];
+    const weekAgo = Date.now() - 7 * 86400000;
+    for (const date of Object.keys(shown)) if (new Date(date + 'T12:00:00').getTime() < weekAgo) delete shown[date];
+    try {
+      localStorage.setItem(SHOWN_KEY, JSON.stringify(shown));
+    } catch {
+      /* private mode */
+    }
   }
 
   /** What the recommender needs to know about now: the look, the weather, the user's limits and taste. */
@@ -377,7 +414,8 @@
       look,
       taste,
       userProfile,
-      wornHistory
+      wornHistory,
+      recentlyShown: recentlyShown()
     };
   }
 

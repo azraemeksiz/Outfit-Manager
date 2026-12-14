@@ -87,6 +87,11 @@
   {/if}
 
   <div class="flex gap-2 flex-wrap mb-4">
+    {#if suggestion.restedPick}
+      <span class="text-[11px] font-bold bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full">
+        ✨ Something you haven't worn in a while
+      </span>
+    {/if}
     {#if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}
       <span class="text-[11px] font-bold bg-red-50 text-red-400 px-2.5 py-1 rounded-full">
         🔁 Worn recently
