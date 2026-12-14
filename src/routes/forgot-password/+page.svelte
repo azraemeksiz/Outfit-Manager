@@ -12,7 +12,8 @@
     successMsg = ''
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'http://localhost:5177/reset-password'
+      // the address the app runs at (local or deployed), so the link in the email comes back here
+      redirectTo: `${window.location.origin}/reset-password`
     })
 
     if (error) {

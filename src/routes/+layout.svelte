@@ -14,7 +14,7 @@
     { href: '/settings', label: 'Settings', icon: '⚙️' },
   ];
 
-  const hideNavRoutes = ['/login', '/register', '/forgot-password'];
+  const hideNavRoutes = ['/login', '/register', '/forgot-password', '/reset-password'];
 
   function isActive(href: string): boolean {
     return $page.url.pathname === href;
