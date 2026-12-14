@@ -14,7 +14,7 @@ Kod: `src/lib/personal.ts`. Testler: `personal.test.ts`, `personalK1.test.ts`, `
 | **I wore this today** | O look'ta: renk ikilileri (ör. lacivert+bej), parça türleri, fit (bol üst + bol alt gibi), desen seviyesi (düz / 1 desenli / daha fazla) | Takvime "giyildi" yazılır; tazelik (freshness) yüzünden birkaç gün geri düşer |
 | **Don't like → The colours** | Sadece o renk ikilisi eksi alır | O kombin (aynı üst + alt) bir daha hiç önerilmez |
 | **Don't like → The style** | O look'ta türler, fit ve desen seviyesi eksi alır (renkler değil) | Bir daha önerilmez |
-| **Don't like → Not for today's weather** | Hiçbir şey öğrenilmez | Başka bir gün yine çıkabilir |
+| **Don't like → Not for today's weather → Too cold / Too warm** | Zevk öğrenilmez; o günün sıcaklığı ve kombinde ceket/kaban olup olmadığı kaydedilir (K4) | Başka bir gün yine çıkabilir |
 | **Don't like → One piece** | O parça, o üst+alt ile bir daha bir araya gelmez | Kart hemen o parçayı başka bir parçayla değiştirir |
 | **Don't like → Skip** | "The colours" ile aynı | Bir daha önerilmez |
 
@@ -52,7 +52,6 @@ ikisini de beğenmedin. Tek bir kombinden "sarıyı sevmiyor" sonucu çıkarılm
   - Sayım 30 günde sıfırlanır.
 
   Böylece bir parça bir look'ta geri düşse bile başka look'larda etkilenmez.
-- **K4:** Kendi sınırının üstünde sık ceket giyiyorsan "sınırını değiştirelim mi?" diye sorar. Ayarı kendi kendine değiştirmez.
 - **K5, ilk gün:** Kendi gardırobundan çiftler gösterir, "hangisi daha sen?" diye sorar. Atlanabilir.
 
 ## Bilgisayarda deneme modu (sadece `npm run dev` ile, telefondaki sürümde yok)
@@ -62,3 +61,21 @@ ikisini de beğenmedin. Tek bir kombinden "sarıyı sevmiyor" sonucu çıkarılm
   "It gets colder: 8°C at ..." uyarısı çıkmalı.
 - İkisi birlikte de olur: `?rainIn=3&colderIn=2&colderTo=8`
 - Not: konum izni vermen gerekir, çünkü deneme modu gerçek hava verisinin üzerine yazıyor.
+
+## K4: sıcaklık hissin (YAPILDI)
+"Too cold / Too warm" cevapların sıcak/soğuk sınırlarını değiştirme önerisine dönüşür. Kural şöyle:
+- Son 60 günde **aynı yönde en az 2 gün** olmalı. Tek bir gün yetmez.
+- O gün kombinde ne vardı, ona bakılır:
+  - Ceketsiz ve üşüdün → ince ceket sınırı o dereceye çıksın.
+  - İnce ceketle üşüdün → kaban daha erken başlasın.
+  - Kabanla terledin → kaban daha geç başlasın.
+  - Ceketle terledin → ince ceket sınırı aşağı insin.
+  - Ceketsiz terledin → "sıcak" sınırı aşağı insin.
+- Öneri sayfasında bir kutu çıkar, örneğin "2 times you said you would be cold without a jacket. Take a light jacket up to 21°C (now 18°C)?"
+  "Yes, change it" ya da "Not now" dersin. **Ayar asla kendi kendine değişmez.**
+- Neden "ceket giydiğin günler" değil? Giydiğin kombini zaten uygulama kendi sınırlarına göre öneriyor.
+  Onu saymak uygulamanın kendi kararını ölçmek olurdu. Senin "üşürdüm / terlerdim" demen gerçek bilgi.
+
+## Senin sorun: renk beğenmeyince ne oluyor?
+Sadece o kombin (o üst + alt) bir daha çıkmaz. Aynı renk ikilisine sahip başka kombinler **yasaklanmaz**, sadece puan kaybeder.
+Renkler adıyla öğrenilir: kırmızı, bordo, açık kırmızı hepsi "kırmızı" sayılır. Yani "benzer" renkler de etkilenir, ama sadece puan olarak.
