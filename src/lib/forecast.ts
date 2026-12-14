@@ -43,7 +43,9 @@ export function dayOutlook(forecast: HourlyForecast, hour: number, limits: Limit
   const probs = forecast.precipitation_probability ?? [];
 
   let rain: Outlook['rain'] = null;
-  for (let h = hour; h < Math.min(hour + RAIN_HOURS_AHEAD, probs.length); h++) {
+  // the rest of today only (the forecast also holds tomorrow): the page says "Rain today"
+  const endOfToday = hour - (hour % 24) + 24;
+  for (let h = hour; h < Math.min(hour + RAIN_HOURS_AHEAD, probs.length, endOfToday); h++) {
     if ((probs[h] ?? 0) >= RAIN_CHANCE) {
       rain = { fromHour: h % 24 };
       break;
@@ -54,7 +56,7 @@ export function dayOutlook(forecast: HourlyForecast, hour: number, limits: Limit
   const now = temps[hour];
   if (typeof now === 'number') {
     const zoneNow = zone(now, limits);
-    for (let h = hour + 1; h <= Math.min(hour + COLDER_HOURS_AHEAD, temps.length - 1); h++) {
+    for (let h = hour + 1; h <= Math.min(hour + COLDER_HOURS_AHEAD, temps.length - 1, endOfToday - 1); h++) {
       const t = temps[h];
       if (typeof t !== 'number') continue;
       const z = zone(t, limits);

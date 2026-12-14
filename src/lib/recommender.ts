@@ -1021,13 +1021,20 @@ export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxI
     const shoesMissing = isShoesMissing(shoes, ctx);
     const scored = scoreUnderCoat(ctx, top, bottom, outer, shoes, isDress);
     const data = capIncomplete(scored.data, shoesMissing);
+    const mode = outerwearMode(ctx);
+    const newItems = [top ?? null, bottom, outer, shoes].filter((i): i is Item => !!i);
+    // the notes of the new outfit, not of the old one
+    const { tightsHint: _t, layersHint: _l, outerwearMissing: _o, ...base } = s;
     const candidate: Suggestion = {
-      ...s,
-      items: [top ?? null, bottom, outer, shoes].filter((i): i is Item => !!i),
+      ...base,
+      items: newItems,
       score: data.total,
       scoreBreakdown: data,
       shoesMissing,
-      coatOffLook: scored.coatOffLook
+      coatOffLook: scored.coatOffLook,
+      ...(mode === 'required' && !outer ? { outerwearMissing: true } : {}),
+      ...(mode !== 'none' && newItems.some(showsLegs) ? { tightsHint: true } : {}),
+      ...(mode === 'required' ? { layersHint: true } : {})
     };
     if (!suitsLook(candidate, ctx)) continue;
     if (!best || candidate.score > best.score) best = candidate;

@@ -40,7 +40,7 @@
   /** Rain and getting colder in the coming hours (only from the real forecast). */
   let outlook: Outlook | null = null;
   $: outlook = forecast
-    ? dayOutlook(forecast, forecastHour, { coldThreshold, heatThreshold, lightOuterwearMax })
+    ? dayOutlook(forecast, forecastHour, { coldThreshold: Math.min(coldThreshold, heatThreshold), heatThreshold, lightOuterwearMax })
     : null;
   /** Set by the user to say it does or does not rain; null = as the forecast says. */
   let rainOverride: boolean | null = null;
@@ -230,6 +230,9 @@
     const old = suggestion.items.find((i) => i.id === pieceId);
     if (swapped) {
       suggestions = suggestions.map((s, i) => (i === index ? swapped : s));
+      // "saved" and "worn" belonged to the old outfit on this card
+      if (calendarSavedIndex === index) calendarSavedIndex = null;
+      if (wornIndex === index) wornIndex = null;
       const now = swapped.items.find((i) => i.category === old?.category);
       swapNotes = { ...swapNotes, [index]: `Swapped ${old?.name ?? 'the piece'} for ${now?.name ?? 'another one'}.` };
     } else {
@@ -262,7 +265,10 @@
     }
     wornIndex = index;
     const wornIds = new Set(suggestion.items.map((i) => i.id));
-    items = items.map((i) => (wornIds.has(i.id) ? { ...i, last_worn_date: date } : i));
+    const markWornDate = (i: Item) => (wornIds.has(i.id) ? { ...i, last_worn_date: date } : i);
+    items = items.map(markWornDate);
+    // the cards read the same pieces: "You haven't worn ... yet" must not stay after this
+    suggestions = suggestions.map((s) => ({ ...s, items: s.items.map(markWornDate) }));
     wornHistory = [...wornHistory, { date, is_worn: true, outfits: { item_list: outfitItemList(suggestion.items) } }];
     await saveFeedback('worn', suggestion);
   }
@@ -393,6 +399,9 @@
           />
           Rain today {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
         </label>
+        {#if rainOverride !== null && forecast}
+          <button on:click={() => (rainOverride = null)} class="text-xs font-bold text-pink-500 hover:underline">Use the forecast again</button>
+        {/if}
         <p class="text-xs text-gray-400">On a rainy day a raincoat or trench comes first, if you have one.</p>
       </div>
     {/if}

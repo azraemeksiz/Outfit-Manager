@@ -133,7 +133,11 @@ export const PAIRS_FOR_A_COLOUR = 2;
 
 /** "This piece, not with this outfit": the piece and the top and bottom (or dress) it was shown with. */
 export function avoidKey(pieceId: number, items: { id: number; category: string }[]): string {
-  return `${pieceId}@${outfitKey(items.filter((i) => i.id !== pieceId))}`;
+  const rest = items.filter((i) => i.id !== pieceId);
+  const core = outfitKey(rest);
+  // A dress has no top or bottom next to it: then the rest is its shoes and coat, so the dress is not avoided everywhere.
+  if (core) return `${pieceId}@${core}`;
+  return `${pieceId}@with:${rest.map((i) => i.id).sort((a, b) => a - b).join('-')}`;
 }
 
 /** True when the outfit puts together a piece and an outfit the user said no to. */
@@ -175,7 +179,8 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
   const hidden = new Set<string>();
   const avoid = new Set<string>();
   // colour -> the different partner colours it was seen with, per signal
-  const partners: Record<FeedbackSignal, Map<string, Set<string>>> = { worn: new Map(), dislike: new Map() };
+  // (the weight of a partner is the age weight of its newest feedback, so old single colours fade too)
+  const partners: Record<FeedbackSignal, Map<string, Map<string, number>>> = { worn: new Map(), dislike: new Map() };
   for (const e of entries) {
     const reason = e.signal === 'dislike' ? (e.reason ?? 'colours') : null;
     if (reason === 'piece') {
@@ -192,9 +197,10 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
     if (reason === 'style') continue;
     const names = colourNames(e.items ?? []);
     for (const a of names) {
-      const set = partners[e.signal].get(a) ?? new Set<string>();
-      for (const b of names) if (b !== a) set.add(b);
-      partners[e.signal].set(a, set);
+      const seen = partners[e.signal].get(a) ?? new Map<string, number>();
+      const age = ageWeight(e, now);
+      for (const b of names) if (b !== a) seen.set(b, Math.max(seen.get(b) ?? 0, age));
+      partners[e.signal].set(a, seen);
     }
   }
   const features = new Map<string, number>();
@@ -205,8 +211,9 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
   }
   // A colour on its own: only after it appeared in a few different pairs ("yellow with black, and yellow with white").
   for (const name of new Set([...partners.worn.keys(), ...partners.dislike.keys()])) {
-    const pos = partners.worn.get(name)?.size ?? 0;
-    const neg = (partners.dislike.get(name)?.size ?? 0) * SIGNAL_WEIGHT.dislike;
+    const sum = (m: Map<string, number> | undefined) => [...(m?.values() ?? [])].reduce((a, b) => a + b, 0);
+    const pos = sum(partners.worn.get(name));
+    const neg = sum(partners.dislike.get(name)) * SIGNAL_WEIGHT.dislike;
     if (Math.max(partners.worn.get(name)?.size ?? 0, partners.dislike.get(name)?.size ?? 0) < PAIRS_FOR_A_COLOUR) continue;
     features.set(`colour:${name}`, (pos - neg) / (pos + neg + SHRINKAGE));
   }
@@ -269,9 +276,12 @@ export function describeTaste(taste: Taste, limit = 6): string[] {
         const what = a.includes('+') ? a.replace('+', ' with ') : a;
         return v > 0 ? `You like ${what}` : `You do not like ${what}`;
       }
-      if (kind === 'type') return `In ${lookLabel(a)} you often wear: ${typeLabel(b)}`;
-      if (kind === 'fit') return `In ${lookLabel(a)} you prefer ${SHAPE_WORDS[b as SilhouetteType] ?? b}`;
-      if (kind === 'print') return `In ${lookLabel(a)} you wear ${PRINT_WORDS[b as PrintLevel] ?? b}`;
+      if (kind === 'type')
+        return v > 0 ? `In ${lookLabel(a)} you often wear: ${typeLabel(b)}` : `In ${lookLabel(a)} you do not like: ${typeLabel(b)}`;
+      const shape = SHAPE_WORDS[b as SilhouetteType] ?? b;
+      if (kind === 'fit') return v > 0 ? `In ${lookLabel(a)} you prefer ${shape}` : `In ${lookLabel(a)} you do not like ${shape}`;
+      const print = PRINT_WORDS[b as PrintLevel] ?? b;
+      if (kind === 'print') return v > 0 ? `In ${lookLabel(a)} you wear ${print}` : `In ${lookLabel(a)} you do not like ${print}`;
       return key;
     });
 }

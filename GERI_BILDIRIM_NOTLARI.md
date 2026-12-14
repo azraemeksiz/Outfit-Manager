@@ -150,4 +150,15 @@ yapılırsa oradan 6.10/7.9'a taşınır). Diğer açık: G3 desen türleri, G4 
   → öneri: look başına, küçük etki (en fazla −3), 30 günde sıfırlanır. Karar bekliyor.
 - I4 Outfits sayfası: kaydedilmiş/beğenilmiş bir kombinde tek parçayı (ör. ceketi) değiştirebilmek. Öneri: kombin kartında
   parçaya dokun → aynı kategoriden uyan parçalar listelenir (öneri sayfasındaki swapPiece ile aynı mantık) → kaydet. Karar bekliyor.
-- I5 Bir kontrol ajanı son değişiklikleri (K1, yağmur, K2, cümleler, şifre) test ediyor; bulgular buraya eklenecek.
+- I5 [YAPILDI] Kontrol ajanının bulguları (reviewFixes.test.ts, 8 test) düzeltildi:
+  1) Ayarlar'daki "öğrendiklerim" listesi stil beğenmemelerini "prefer" diye gösteriyordu → artık "do not like".
+  2) Elbisede "One piece" elbiseyi her yerden siliyordu → artık sadece o ayakkabı/ceketle.
+  3) Tek renk (ör. "kırmızı") eski beğenmemelerde unutulmuyordu → artık o da 60 günde yarıya iniyor.
+  4) Kaban yokken kart "Right for 5°C" diyordu → artık demiyor.
+  5) "X gündür giymedin" günün saatine göre 1 fazla çıkabiliyordu → takvim günü sayılıyor.
+  6) "I wore this today" sonrası kart hâlâ "hiç giymedin" diyordu → düzeldi.
+  7) Parça değiştirince eski kombinin notları (içlik giy, takvime kaydedildi) kalıyordu → yeni kombine göre.
+  8) Yağmur/soğuma uyarısı gece yarısından sonrasına (yarına) bakıyordu → sadece bugünün kalanı.
+  Ek: "Rain today" kutusuna "Use the forecast again" düğmesi.
+  Açık kalan (küçük): parça değiştirmenin geri alınması yok; SQL çalışmadan önce verilen "one piece"/"weather" sebepleri
+  sayfa yenilenince "renk" sayılıyordu (SQL artık çalıştırıldı, sorun yok).

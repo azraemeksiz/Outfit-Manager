@@ -31,7 +31,7 @@ export function explainOutfit(
   const now = opts.now ?? Date.now();
   const lines: string[] = [];
 
-  if (opts.temperature !== null && b.max.weather > 0 && share(b.weather, b.max.weather) >= GOOD_SHARE) {
+  if (opts.temperature !== null && !s.outerwearMissing && b.max.weather > 0 && share(b.weather, b.max.weather) >= GOOD_SHARE) {
     const jacket = s.items.find((i) => i.category === 'outerwear');
     lines.push(jacket ? `Right for ${opts.temperature}°C, with your ${jacket.name}.` : `Right for ${opts.temperature}°C.`);
   }
@@ -45,7 +45,10 @@ export function explainOutfit(
     if (never) lines.push(`You haven't worn your ${never.name} yet.`);
     else {
       const oldest = [...main].sort((x, y) => String(x.last_worn_date).localeCompare(String(y.last_worn_date)))[0];
-      const days = oldest?.last_worn_date ? Math.round((now - new Date(oldest.last_worn_date).getTime()) / DAY) : 0;
+      // whole calendar days: both days at local noon, so the time of day never changes the count
+      const today = new Date(now);
+      today.setHours(12, 0, 0, 0);
+      const days = oldest?.last_worn_date ? Math.round((today.getTime() - new Date(oldest.last_worn_date + 'T12:00:00').getTime()) / DAY) : 0;
       if (oldest && days >= 7) lines.push(`You haven't worn your ${oldest.name} for ${days} days.`);
     }
   }
