@@ -156,7 +156,7 @@
             type="button"
             on:click={() => remove(i)}
             aria-label="Remove color {i + 1}"
-            class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white text-gray-400 text-xs font-black shadow hover:text-red-400"
+            class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white text-gray-400 text-xs font-semibold shadow hover:text-red-400"
           >×</button>
         {/if}
       </div>
@@ -169,12 +169,12 @@
           on:click={() => open(ADD)}
           aria-label="Add a color"
           title="Add a color from the photo"
-          class="w-12 h-12 rounded-full border-2 border-dashed flex items-center justify-center text-2xl font-black leading-none {target === ADD ? 'border-pink-400 text-pink-500 bg-pink-50' : 'border-gray-300 text-gray-400'}"
+          class="w-12 h-12 rounded-full border-2 border-dashed flex items-center justify-center text-2xl font-semibold leading-none {target === ADD ? 'border-pink-400 text-pink-500 bg-pink-50' : 'border-gray-300 text-gray-400'}"
         >+</button>
       {:else}
         <label
           title="Add a color"
-          class="w-12 h-12 rounded-full border-2 border-dashed border-gray-300 text-gray-400 flex items-center justify-center text-2xl font-black leading-none cursor-pointer"
+          class="w-12 h-12 rounded-full border-2 border-dashed border-gray-300 text-gray-400 flex items-center justify-center text-2xl font-semibold leading-none cursor-pointer"
         >
           +
           <input type="color" value="#808080" on:change={(e) => addColor(e.currentTarget.value)} class="sr-only" aria-label="Add a color" />
@@ -227,11 +227,11 @@
           type="button"
           on:click={confirm}
           disabled={preview === null}
-          class="px-4 py-2 rounded-xl text-sm font-black text-white disabled:opacity-40"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-40"
           style="background: linear-gradient(135deg, #f472b6, #ec4899)"
         >Use this color</button>
-        <button type="button" on:click={close} class="px-3 py-2 rounded-xl text-sm font-bold text-gray-400">Cancel</button>
-        <label class="ml-auto text-xs font-bold text-gray-400 underline cursor-pointer">
+        <button type="button" on:click={close} class="px-3 py-2 rounded-xl text-sm font-semibold text-gray-400">Cancel</button>
+        <label class="ml-auto text-xs font-semibold text-gray-400 underline cursor-pointer">
           Manual
           <input type="color" value={preview ?? (target !== null && target >= 0 ? colors[target] : '#808080')} on:change={(e) => manual(e.currentTarget.value)} class="sr-only" aria-label="Choose a color manually" />
         </label>

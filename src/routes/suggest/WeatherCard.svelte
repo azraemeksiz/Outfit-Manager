@@ -22,7 +22,7 @@
     {:else if manualTemperature === null && weatherError}
       <p class="text-red-400 font-medium text-sm">{weatherError}</p>
       <p class="text-gray-400 text-xs mt-1">Suggestions will be based on color and preferences only.</p>
-      <button on:click={() => dispatch('retry')} class="mt-2 text-pink-500 font-bold text-sm hover:underline">Try again</button>
+      <button on:click={() => dispatch('retry')} class="mt-2 text-pink-500 font-semibold text-sm hover:underline">Try again</button>
     {:else if temperature !== null}
       <p class="text-3xl font-semibold text-gray-900">{temperature}°C <span class="text-base font-medium text-gray-400">{manualTemperature !== null ? 'manual' : 'feels like'}</span></p>
       <p class="text-sm text-gray-400 mt-1">
@@ -48,7 +48,7 @@
   <div class="flex items-center justify-between mb-2">
     <p class="text-xs font-semibold text-gray-400">Try another temperature</p>
     {#if manualTemperature !== null}
-      <button on:click={() => (manualTemperature = null)} class="text-pink-500 font-bold text-xs hover:underline">
+      <button on:click={() => (manualTemperature = null)} class="text-pink-500 font-semibold text-xs hover:underline">
         Use real weather
       </button>
     {/if}

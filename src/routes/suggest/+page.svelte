@@ -515,7 +515,7 @@
           Rain in the next hours {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
         </label>
         {#if rainOverride !== null && forecast}
-          <button on:click={() => (rainOverride = null)} class="text-xs font-bold text-pink-500 hover:underline">Use the forecast again</button>
+          <button on:click={() => (rainOverride = null)} class="text-xs font-semibold text-pink-500 hover:underline">Use the forecast again</button>
         {/if}
         <p class="text-xs text-gray-400">On a rainy day a raincoat or trench comes first, if you have one.</p>
       </div>
@@ -526,7 +526,7 @@
         <p class="text-sm font-semibold text-gray-700">
           🏷️ {untyped.length === 1 ? '1 piece is' : `${untyped.length} pieces are`} never suggested because the type is missing
           ({untyped.slice(0, 3).map((i) => i.name).join(', ')}{untyped.length > 3 ? ', ...' : ''}).
-          <span class="text-pink-500 font-bold">Set the type →</span>
+          <span class="text-pink-500 font-semibold">Set the type →</span>
         </p>
       </a>
     {/if}
@@ -565,12 +565,12 @@
       {#if suggestions.length === 0}
         <div class="bg-white rounded-lg p-8 text-center border border-gray-50">
           <p class="text-2xl mb-2">😕</p>
-          <p class="font-bold text-gray-700">No suitable outfits found.</p>
+          <p class="font-semibold text-gray-700">No suitable outfits found.</p>
           <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or choosing another look.'}</p>
         </div>
       {:else}
         {#if wornError}
-          <p class="text-sm font-bold text-red-500 bg-red-50 rounded-lg px-4 py-3 mb-4">{wornError}</p>
+          <p class="text-sm font-semibold text-red-500 bg-red-50 rounded-lg px-4 py-3 mb-4">{wornError}</p>
         {/if}
         <div class="space-y-4">
           {#each suggestions as suggestion, i}

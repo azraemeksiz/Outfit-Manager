@@ -56,3 +56,8 @@ h1 {
   font-weight: 400;
   letter-spacing: -0.01em;
 }
+
+/* Every button in one weight (unlayered, so it wins over font-bold and similar classes). */
+button {
+  font-weight: 500;
+}

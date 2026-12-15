@@ -67,14 +67,14 @@
 {#if disliked}
 <div class="bg-white rounded-lg p-6 border border-gray-50 flex items-center justify-between gap-3">
   <p class="text-sm font-semibold text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit for the next 30 days."}</p>
-  <button on:click={() => dispatch('undo')} class="text-sm font-bold text-pink-500 hover:underline">Undo</button>
+  <button on:click={() => dispatch('undo')} class="text-sm font-semibold text-pink-500 hover:underline">Undo</button>
 </div>
 {:else}
 <div class="bg-white rounded-lg p-6 border border-gray-50">
   <div class="flex items-center justify-between mb-3">
     <span class="text-xs font-semibold text-gray-400">Outfit {index + 1}</span>
     <div class="flex items-center gap-2">
-      <span class="text-xs font-bold px-2.5 py-1 rounded-full {scoreBadgeColor(suggestion.score)}">
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-full {scoreBadgeColor(suggestion.score)}">
         {scoreLabel(suggestion.score)}
       </span>
     </div>
@@ -88,42 +88,42 @@
 
   <div class="flex gap-2 flex-wrap mb-4">
     {#if suggestion.restedPick}
-      <span class="text-[11px] font-bold bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full">
         ✨ Something you haven't worn in a while
       </span>
     {/if}
     {#if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}
-      <span class="text-[11px] font-bold bg-red-50 text-red-400 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-red-50 text-red-400 px-2.5 py-1 rounded-full">
         🔁 Worn recently
       </span>
     {/if}
     {#if suggestion.scoreBreakdown.offStyle}
-      <span class="text-[11px] font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
         ⚠ Off-style: too much print or colour for this style
       </span>
     {/if}
     {#if suggestion.coatOffLook}
-      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
         🧥 Your coat is louder than {lookLabel} likes, but you need one today
       </span>
     {/if}
     {#if suggestion.layersHint}
-      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
         🧣 Cold day: wear a warm layer underneath and take a hat
       </span>
     {/if}
     {#if suggestion.tightsHint}
-      <span class="text-[11px] font-bold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-amber-50 text-amber-600 px-2.5 py-1 rounded-full">
         🧦 Cool day: wear tights underneath
       </span>
     {/if}
     {#if suggestion.outerwearMissing}
-      <span class="text-[11px] font-bold bg-red-50 text-red-500 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-red-50 text-red-500 px-2.5 py-1 rounded-full">
         🧥 It's cold, but no suitable coat in your wardrobe
       </span>
     {/if}
     {#if suggestion.shoesMissing}
-      <span class="text-[11px] font-bold bg-red-50 text-red-500 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-red-50 text-red-500 px-2.5 py-1 rounded-full">
         👞 No suitable shoes in your wardrobe for this look
       </span>
     {/if}
@@ -134,38 +134,38 @@
   </button>
   {#if showDetails}
     <div class="flex gap-2 flex-wrap mb-4">
-      <span class="text-[11px] font-bold bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">Total {suggestion.score}/100</span>
+      <span class="text-[11px] font-semibold bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">Total {suggestion.score}/100</span>
       {#if suggestion.scoreBreakdown.max.weather > 0}
-      <span class="text-[11px] font-bold bg-sky-50 text-sky-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-sky-50 text-sky-600 px-2.5 py-1 rounded-full">
         🌤 Weather {suggestion.scoreBreakdown.weather}/{suggestion.scoreBreakdown.max.weather}
       </span>
       {/if}
-      <span class="text-[11px] font-bold bg-purple-50 text-purple-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-purple-50 text-purple-600 px-2.5 py-1 rounded-full">
         🎨 Color {suggestion.scoreBreakdown.color}/{suggestion.scoreBreakdown.max.color}
       </span>
-      <span class="text-[11px] font-bold bg-pink-50 text-pink-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-pink-50 text-pink-600 px-2.5 py-1 rounded-full">
         🌀 Pattern {suggestion.scoreBreakdown.pattern}/{suggestion.scoreBreakdown.max.pattern}
       </span>
       {#if suggestion.scoreBreakdown.max.occasion > 0}
-        <span class="text-[11px] font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
+        <span class="text-[11px] font-semibold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full">
           🎯 {lookLabel} {suggestion.scoreBreakdown.occasion}/{suggestion.scoreBreakdown.max.occasion}
         </span>
       {/if}
       {#if suggestion.scoreBreakdown.max.silhouette > 0}
-        <span class="text-[11px] font-bold bg-teal-50 text-teal-600 px-2.5 py-1 rounded-full">
+        <span class="text-[11px] font-semibold bg-teal-50 text-teal-600 px-2.5 py-1 rounded-full">
           👖 Fit {suggestion.scoreBreakdown.silhouette}/{suggestion.scoreBreakdown.max.silhouette}{suggestion.scoreBreakdown.silhouetteType ? ` · ${silhouetteLabels[suggestion.scoreBreakdown.silhouetteType]}` : ' · not tagged'}
         </span>
       {/if}
-      <span class="text-[11px] font-bold bg-green-50 text-green-600 px-2.5 py-1 rounded-full">
+      <span class="text-[11px] font-semibold bg-green-50 text-green-600 px-2.5 py-1 rounded-full">
         ⏱ Freshness {suggestion.scoreBreakdown.history}/{suggestion.scoreBreakdown.max.history}
       </span>
       {#if suggestion.scoreBreakdown.personal !== 0}
-        <span class="text-[11px] font-bold bg-rose-50 text-rose-500 px-2.5 py-1 rounded-full">
+        <span class="text-[11px] font-semibold bg-rose-50 text-rose-500 px-2.5 py-1 rounded-full">
           💗 Your taste {suggestion.scoreBreakdown.personal > 0 ? '+' : ''}{suggestion.scoreBreakdown.personal}
         </span>
       {/if}
       {#if suggestion.scoreBreakdown.colorHarmony}
-        <span class="text-[11px] font-bold bg-yellow-50 text-yellow-600 px-2.5 py-1 rounded-full">
+        <span class="text-[11px] font-semibold bg-yellow-50 text-yellow-600 px-2.5 py-1 rounded-full">
           🎨 {harmonyLabels[suggestion.scoreBreakdown.colorHarmony]}
         </span>
       {/if}
@@ -182,7 +182,7 @@
             <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
           {/if}
         </div>
-        <p class="text-xs font-bold text-gray-700 truncate">{item.name}</p>
+        <p class="text-xs font-semibold text-gray-700 truncate">{item.name}</p>
         <p class="text-[10px] text-gray-400 capitalize">{item.category}</p>
       </div>
     {/each}
@@ -216,7 +216,7 @@
     <p class="mt-3 text-xs font-semibold text-gray-500 text-center">
       🔄 {swapNote}
       {#if canUndoSwap}
-        <button on:click={() => dispatch('undoSwap')} class="ml-1 font-bold text-pink-500 hover:underline">Undo</button>
+        <button on:click={() => dispatch('undoSwap')} class="ml-1 font-semibold text-pink-500 hover:underline">Undo</button>
       {/if}
     </p>
   {/if}
@@ -224,7 +224,7 @@
   {#if !worn}
     {#if asking === 'reasons'}
       <div class="mt-3 rounded-lg bg-gray-50 p-3">
-        <p class="text-xs font-bold text-gray-500 mb-2">What don't you like? The app learns only that.</p>
+        <p class="text-xs font-semibold text-gray-500 mb-2">What don't you like? The app learns only that.</p>
         <div class="flex flex-wrap gap-2">
           {#each REASONS as r}
             <button on:click={() => say(r.id)} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{r.label}</button>
@@ -237,7 +237,7 @@
       </div>
     {:else if asking === 'weather'}
       <div class="mt-3 rounded-lg bg-gray-50 p-3">
-        <p class="text-xs font-bold text-gray-500 mb-2">In this outfit today you would be...</p>
+        <p class="text-xs font-semibold text-gray-500 mb-2">In this outfit today you would be...</p>
         <div class="flex flex-wrap gap-2">
           <button on:click={() => say('weather', 'cold')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🥶 Too cold</button>
           <button on:click={() => say('weather', 'warm')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🥵 Too warm</button>
@@ -247,7 +247,7 @@
       </div>
     {:else if asking === 'pieces'}
       <div class="mt-3 rounded-lg bg-gray-50 p-3">
-        <p class="text-xs font-bold text-gray-500 mb-2">Which piece doesn't go with this outfit? It is swapped for another.</p>
+        <p class="text-xs font-semibold text-gray-500 mb-2">Which piece doesn't go with this outfit? It is swapped for another.</p>
         <div class="flex flex-wrap gap-2">
           {#each suggestion.items as item}
             <button on:click={() => { asking = null; dispatch('swap', item.id); }} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">{item.name}</button>

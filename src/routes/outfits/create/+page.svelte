@@ -162,7 +162,7 @@
   <div class="max-w-4xl mx-auto p-6">
 
     <header class="mb-6">
-      <a href="/outfits" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back</a>
+      <a href="/outfits" class="text-pink-500 font-semibold text-sm hover:opacity-80 transition">← Back</a>
       <h1 class="text-4xl font-semibold text-gray-900 mt-3 tracking-tight">Create Outfit</h1>
       <p class="text-gray-400 mt-1 text-sm">Drag items into the slots or tap to select.</p>
     </header>
@@ -173,7 +173,7 @@
         bind:value={outfitName}
         type="text"
         placeholder="Outfit name — e.g. Monday Casual"
-        class="w-full bg-gray-50 rounded-lg px-5 py-4 font-bold text-gray-900 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none text-lg"
+        class="w-full bg-gray-50 rounded-lg px-5 py-4 font-semibold text-gray-900 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none text-lg"
       />
     </div>
 
@@ -207,7 +207,7 @@
               </p>
               <button
                 on:click={() => removeSlot(cat)}
-                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 flex items-center justify-center text-gray-600 hover:text-red-500 transition-colors z-10 text-xs font-bold"
+                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 flex items-center justify-center text-gray-600 hover:text-red-500 transition-colors z-10 text-xs font-semibold"
               >
                 ✕
               </button>
@@ -216,7 +216,7 @@
               <span class="text-2xl mb-1 opacity-40">{SLOT_ICONS[cat]}</span>
               <span class="text-[9px] font-semibold text-gray-400">{SLOT_LABELS[cat]}</span>
               {#if isOver && compatible}
-                <span class="text-[8px] text-pink-400 font-bold mt-0.5">Drop here</span>
+                <span class="text-[8px] text-pink-400 font-semibold mt-0.5">Drop here</span>
               {/if}
             {/if}
           </div>
@@ -226,7 +226,7 @@
       {#if selectedCount > 0}
         <div class="mt-4 flex items-center gap-2">
           <div class="flex-1 h-px bg-gray-100"></div>
-          <span class="text-xs font-bold text-gray-400">{selectedCount} item{selectedCount > 1 ? 's' : ''} selected</span>
+          <span class="text-xs font-semibold text-gray-400">{selectedCount} item{selectedCount > 1 ? 's' : ''} selected</span>
           <div class="flex-1 h-px bg-gray-100"></div>
         </div>
       {/if}
@@ -241,7 +241,7 @@
         {#each filters as f}
           <button
             on:click={() => activeFilter = f}
-            class="flex-shrink-0 px-4 py-1.5 rounded-xl font-bold text-xs transition-all capitalize
+            class="flex-shrink-0 px-4 py-1.5 rounded-xl font-semibold text-xs transition-all capitalize
               {activeFilter === f ? 'bg-[#1A1C1E] text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}"
           >
             {f === 'all' ? 'All' : f}
@@ -284,7 +284,7 @@
 
               <!-- Name overlay -->
               <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent pt-4 pb-1.5 px-1.5">
-                <p class="text-[9px] font-bold text-white truncate">{item.name}</p>
+                <p class="text-[9px] font-semibold text-white truncate">{item.name}</p>
               </div>
 
               <!-- Selected checkmark -->
@@ -313,7 +313,7 @@
     </div>
 
     {#if message}
-      <div class="mt-4 p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
+      <div class="mt-4 p-4 rounded-lg text-center text-sm font-semibold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
         {message}
       </div>
     {/if}

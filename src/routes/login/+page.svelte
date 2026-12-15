@@ -59,7 +59,7 @@
 
       <div class="text-center mt-5 space-y-2">
         <p class="text-sm text-gray-400">
-          No account? <a href="/register" class="text-pink-500 font-bold hover:underline">Register</a>
+          No account? <a href="/register" class="text-pink-500 font-semibold hover:underline">Register</a>
         </p>
         <p class="text-sm">
           <a href="/forgot-password" class="text-pink-400 text-xs hover:underline">Forgot password?</a>

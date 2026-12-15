@@ -273,7 +273,7 @@
         </div>
 
         {#if message}
-          <div class="p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-pink-50 text-pink-500'}">
+          <div class="p-4 rounded-lg text-center text-sm font-semibold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-pink-50 text-pink-500'}">
             {message}
           </div>
         {/if}

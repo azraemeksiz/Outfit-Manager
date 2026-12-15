@@ -50,7 +50,7 @@
       <input
         type="date"
         bind:value={date}
-        class="w-full bg-[#F1F4F9] rounded-lg px-4 py-3 font-bold text-gray-800 border-none outline-none focus:ring-2 focus:ring-pink-300 transition"
+        class="w-full bg-[#F1F4F9] rounded-lg px-4 py-3 font-semibold text-gray-800 border-none outline-none focus:ring-2 focus:ring-pink-300 transition"
       />
     </label>
 

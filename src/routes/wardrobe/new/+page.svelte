@@ -61,7 +61,7 @@
 
     <div class="flex items-center gap-3 mb-6">
       <a href="/wardrobe" class="text-gray-400 hover:text-black">← Back</a>
-      <h1 class="text-2xl font-bold">Add New Item</h1>
+      <h1 class="text-2xl font-semibold">Add New Item</h1>
     </div>
 
     324qc

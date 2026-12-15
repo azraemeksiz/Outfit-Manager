@@ -59,7 +59,7 @@
   }
 
   const chip = (on: boolean) =>
-    `px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${on ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}`;
+    `px-3 py-1.5 rounded-xl font-semibold text-xs transition-all ${on ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}`;
 </script>
 
 <div class="bg-white rounded-lg p-4 border border-gray-50 {saved ? 'opacity-60' : ''}">
@@ -70,7 +70,7 @@
       {/if}
     </div>
     <div class="flex-1 min-w-0">
-      <p class="font-bold text-gray-800 truncate">{item.name}</p>
+      <p class="font-semibold text-gray-800 truncate">{item.name}</p>
       <p class="text-xs mt-0.5 {status === 'unavailable' ? 'text-gray-400' : 'text-gray-500'}">
         {#if status === 'thinking'}
           Looking at the photo…
@@ -119,12 +119,12 @@
   </div>
 
   {#if suggestion && !sameSeasons && suggestion.seasons.length}
-    <button type="button" on:click={() => suggestion && (seasons = [...suggestion.seasons])} class="mt-3 text-xs font-bold text-pink-500">
+    <button type="button" on:click={() => suggestion && (seasons = [...suggestion.seasons])} class="mt-3 text-xs font-semibold text-pink-500">
       Use suggested seasons: {suggestion.seasons.map(seasonLabel).join(', ')}
     </button>
   {/if}
 
-  {#if error}<p class="mt-2 text-xs font-bold text-red-500">{error}</p>{/if}
+  {#if error}<p class="mt-2 text-xs font-semibold text-red-500">{error}</p>{/if}
 
   <button
     type="button"

@@ -69,7 +69,7 @@
 
 <div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
-    <a href="/wardrobe" class="text-pink-500 font-bold text-sm">← Back to Wardrobe</a>
+    <a href="/wardrobe" class="text-pink-500 font-semibold text-sm">← Back to Wardrobe</a>
     <h1 class="text-3xl font-semibold text-gray-900 mt-3 tracking-tight">Review your pieces</h1>
     <p class="text-gray-400 mt-1 text-sm">
       The app looks at each photo and suggests the type, category and seasons. Pick the fit, fix what is wrong and press Save.
@@ -77,7 +77,7 @@
     </p>
 
     {#if missingColumn}
-      <p class="mt-4 text-sm font-bold text-amber-700 bg-amber-50 rounded-lg p-4">
+      <p class="mt-4 text-sm font-semibold text-amber-700 bg-amber-50 rounded-lg p-4">
         The database has no "type" column yet. Run <code>supabase/migrations/20261117_items_type.sql</code> in the Supabase SQL editor, then reload.
       </p>
     {/if}
@@ -86,7 +86,7 @@
       <p class="mt-6 text-gray-400">Loading your pieces…</p>
     {:else}
       <div class="mt-4 flex items-center justify-between gap-2">
-        <label class="text-sm font-bold text-gray-500 flex items-center gap-2">
+        <label class="text-sm font-semibold text-gray-500 flex items-center gap-2">
           <input type="checkbox" bind:checked={onlyUntyped} class="accent-pink-500" />
           Only pieces without a type ({items.filter((i) => !i.type).length})
         </label>
@@ -99,7 +99,7 @@
           {running ? 'Analysing…' : 'Analyse photos'}
         </button>
       </div>
-      {#if progress}<p class="mt-2 text-xs font-bold text-gray-400">{progress}</p>{/if}
+      {#if progress}<p class="mt-2 text-xs font-semibold text-gray-400">{progress}</p>{/if}
 
       {#if !shown.length}
         <p class="mt-6 text-gray-400">Every piece has a type. 🎉</p>

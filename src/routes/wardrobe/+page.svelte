@@ -67,7 +67,7 @@
     <header class="flex justify-between items-center mb-6">
       <div>
         <h1 class="text-4xl font-semibold text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
-        <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-bold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
+        <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-semibold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
       </div>
       <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
         + Add
@@ -80,11 +80,11 @@
       </a>
     {/if}
 
-    <div class="flex gap-2 flex-wrap mb-5">
+    <div class="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-5">
       {#each filters as filter}
         <button
           on:click={() => activeFilter = filter}
-          class="px-4 py-2 rounded-xl font-bold text-sm transition-all {activeFilter === filter ? 'bg-[#1A1C1E] text-white' : 'bg-white text-gray-500 border border-gray-100 hover:border-gray-300'}"
+          class="flex-shrink-0 px-3.5 py-1.5 rounded-md border text-sm transition-colors {activeFilter === filter ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}"
         >
           {filter}
         </button>
@@ -104,14 +104,14 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-900">Your wardrobe is empty</h2>
+        <h2 class="text-2xl font-semibold text-gray-900">Your wardrobe is empty</h2>
         <p class="text-gray-500 mt-2 max-w-xs text-center">Start adding your favorite clothes to see them here.</p>
         <a href="/wardrobe/add" class="mt-8 text-pink-500 font-semibold hover:underline">Add your first item</a>
       </div>
 
     {:else if filteredItems.length === 0}
       <div class="flex flex-col items-center justify-center py-32 bg-white rounded-lg border border-dashed border-gray-200">
-        <h2 class="text-2xl font-bold text-gray-900">No {activeFilter.toLowerCase()} items</h2>
+        <h2 class="text-2xl font-semibold text-gray-900">No {activeFilter.toLowerCase()} items</h2>
         <p class="text-gray-500 mt-2">Add some {activeFilter.toLowerCase()} items to your wardrobe.</p>
       </div>
 
@@ -124,14 +124,14 @@
               {#if item.photo_url}
                 <img src={item.photo_url} alt={item.name} class="w-full h-full {item.category === 'dress' ? 'object-contain' : 'object-cover'}" />
               {:else}
-                <span class="text-gray-400 font-bold text-xs">{item.category}</span>
+                <span class="text-gray-400 font-semibold text-xs">{item.category}</span>
               {/if}
 
-              <div class="absolute bottom-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-gray-600">
+              <div class="absolute bottom-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-semibold text-gray-600">
                 {item.seasons?.[0] || 'All Season'}
               </div>
 
-              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold transition-all {statusColors[shownStatus(item)]}">
+              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-semibold transition-all {statusColors[shownStatus(item)]}">
                 {shownStatus(item)}
               </button>
 
@@ -153,7 +153,7 @@
             </div>
 
             <div class="p-3">
-              <h3 class="text-sm font-bold text-gray-900 mb-1 truncate">{item.name}</h3>
+              <h3 class="text-sm font-semibold text-gray-900 mb-1 truncate">{item.name}</h3>
               <div class="flex items-center justify-between">
                 <p class="text-sm text-gray-500 capitalize">{item.category}</p>
                 <div class="flex items-center -space-x-1">

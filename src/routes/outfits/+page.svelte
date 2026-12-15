@@ -151,7 +151,7 @@
     {:else if outfits.length === 0}
       <div class="flex flex-col items-center justify-center py-32 bg-white rounded-lg border border-dashed border-gray-200">
         <div class="text-6xl mb-6">👗</div>
-        <h2 class="text-2xl font-bold text-gray-900">No outfits yet</h2>
+        <h2 class="text-2xl font-semibold text-gray-900">No outfits yet</h2>
         <p class="text-gray-400 mt-2 text-sm text-center max-w-xs">
           Create your first outfit by combining pieces from your wardrobe.
         </p>
@@ -218,7 +218,7 @@
 
             {#if editingId === outfit.id}
               <div class="border-t border-gray-100 p-4">
-                <p class="text-xs font-bold text-gray-500 mb-3">Tap a piece to change it.</p>
+                <p class="text-xs font-semibold text-gray-500 mb-3">Tap a piece to change it.</p>
                 <div class="grid grid-cols-2 gap-3">
                   {#each draft as item (item.id)}
                     <button
@@ -232,7 +232,7 @@
                           <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
                         {/if}
                       </div>
-                      <p class="text-[11px] font-bold text-gray-400">{CATEGORY_LABEL[item.category] ?? item.category}</p>
+                      <p class="text-[11px] font-semibold text-gray-400">{CATEGORY_LABEL[item.category] ?? item.category}</p>
                       <p class="text-sm font-semibold text-gray-800 truncate">{item.name}</p>
                     </button>
                   {/each}
@@ -241,7 +241,7 @@
                 {#if choosingFor !== null}
                   {@const current = draft.find((i) => i.id === choosingFor)}
                   <div class="mt-4 rounded-lg bg-gray-50 p-3">
-                    <p class="text-sm font-bold text-gray-700 mb-3">Instead of {current?.name}: best match first</p>
+                    <p class="text-sm font-semibold text-gray-700 mb-3">Instead of {current?.name}: best match first</p>
                     {#if options.length === 0}
                       <p class="text-sm text-gray-500">No other piece of this kind goes with the rest of this outfit.</p>
                     {:else}
@@ -256,25 +256,25 @@
                               {/if}
                             </div>
                             <p class="text-xs font-semibold text-gray-700 truncate">{option.item.name}</p>
-                            {#if option.inLaundry}<p class="text-[10px] font-bold text-amber-600">In the laundry</p>{/if}
+                            {#if option.inLaundry}<p class="text-[10px] font-semibold text-amber-600">In the laundry</p>{/if}
                           </button>
                         {/each}
                       </div>
                     {/if}
                     {#if current && (current.category === 'outerwear' || current.category === 'shoes')}
-                      <button on:click={() => removePiece(choosingFor ?? -1)} class="mt-3 text-xs font-bold text-red-500 hover:underline">
+                      <button on:click={() => removePiece(choosingFor ?? -1)} class="mt-3 text-xs font-semibold text-red-500 hover:underline">
                         Remove {current.name} from this outfit
                       </button>
                     {/if}
                   </div>
                 {/if}
 
-                {#if editError}<p class="mt-3 text-sm font-bold text-red-500">{editError}</p>{/if}
+                {#if editError}<p class="mt-3 text-sm font-semibold text-red-500">{editError}</p>{/if}
                 <div class="mt-4 flex gap-2">
                   <button on:click={saveEdit} disabled={savingEdit} class="flex-1 py-3 rounded-lg bg-pink-500 text-white font-medium text-sm disabled:opacity-50">
                     {savingEdit ? 'Saving...' : 'Save changes'}
                   </button>
-                  <button on:click={() => (editingId = null)} class="px-5 py-3 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm">Cancel</button>
+                  <button on:click={() => (editingId = null)} class="px-5 py-3 rounded-lg bg-gray-100 text-gray-600 font-semibold text-sm">Cancel</button>
                 </div>
               </div>
             {/if}

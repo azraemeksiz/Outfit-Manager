@@ -343,7 +343,7 @@
       {:else}
         <div class="mt-5 bg-white rounded-lg p-10 text-center border border-gray-100">
           <p class="text-2xl mb-3">🗓️</p>
-          <p class="text-gray-600 font-bold">Nothing planned yet</p>
+          <p class="text-gray-600 font-semibold">Nothing planned yet</p>
           <p class="text-gray-400 text-sm mt-1">Tap a day to assign an outfit.</p>
         </div>
       {/if}
@@ -354,101 +354,61 @@
 
 
 {#if showModal && selectedDate}
-  <div
-    class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[200] flex items-end justify-center"
-    on:click|self={() => showModal = false}
-    role="dialog"
-    aria-modal="true"
-  >
-    <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-28 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-start justify-between mb-6">
+  <div class="fixed inset-0 bg-black/30 z-[200] flex items-end justify-center" on:click|self={() => (showModal = false)} role="dialog" aria-modal="true" tabindex="-1">
+    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-28 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-start justify-between mb-5">
         <div>
-          <p class="text-xs font-semibold text-gray-400">Assign Outfit</p>
-          <h3 class="text-xl font-semibold text-gray-900 mt-1">{formatDate(selectedDate)}</h3>
+          <h2 class="font-serif text-2xl text-gray-900">{formatDate(selectedDate)}</h2>
+          <p class="text-sm text-gray-500 mt-0.5">
+            {#if entries[selectedDate]?.is_worn}Worn on this day{:else if entries[selectedDate]}Planned. Tap another outfit to change it.{:else}Choose an outfit for this day.{/if}
+          </p>
         </div>
-        <div class="flex items-center gap-3">
-          {#if entries[selectedDate]?.is_worn}
-            <span class="text-xs font-semibold text-green-500 bg-green-50 px-3 py-1 rounded-full">Worn ✓</span>
-          {/if}
-          {#if entries[selectedDate]}
-            <button
-              on:click={removeEntry}
-              class="text-red-400 hover:text-red-600 text-sm font-medium transition-colors"
-            >
-              Remove
-            </button>
-          {/if}
-          <button
-            on:click={() => showModal = false}
-            class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-all"
-          >
-            ✕
-          </button>
-        </div>
+        <button on:click={() => (showModal = false)} aria-label="Close" class="p-1 -mr-1 text-gray-400 hover:text-black">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       </div>
 
       {#if outfits.length === 0}
         <div class="text-center py-12">
-          <p class="text-gray-400 font-medium">No saved outfits yet.</p>
-          <a href="/outfits/create" class="text-blue-600 font-bold text-sm mt-2 inline-block hover:underline">
-            Create your first outfit →
-          </a>
+          <p class="text-gray-500">No saved outfits yet.</p>
+          <a href="/outfits/create" class="text-pink-700 font-medium text-sm mt-2 inline-block hover:underline">Create your first outfit →</a>
         </div>
       {:else}
-        <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
           {#each outfits as outfit}
             {@const isAssigned = entries[selectedDate]?.outfit_id === outfit.id}
             {@const dirtyInOutfit = getDirtyItems(outfit.item_list || [])}
             <button
               on:click={() => assignOutfit(outfit)}
               disabled={saving || entries[selectedDate]?.is_worn}
-              class="w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left disabled:opacity-50
-                {isAssigned ? 'border-pink-400 bg-pink-50' : 'border-gray-100 hover:border-gray-200 bg-white'}"
+              aria-pressed={isAssigned}
+              class="relative text-left rounded-lg border p-2 transition-colors disabled:opacity-60 {isAssigned ? 'border-pink-600 ring-1 ring-pink-600' : 'border-gray-200 hover:border-gray-400'}"
             >
-              <div class="flex gap-1.5 flex-shrink-0">
-                {#each (outfit.item_list || []).slice(0, 3) as item}
-                  <div class="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 relative">
-                    {#if item.photo_url}
-                      <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
-                    {:else}
-                      <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-                    {/if}
-                    {#if itemStatusMap[item.id] && itemStatusMap[item.id] !== 'Clean'}
-                      <div class="absolute inset-0 bg-amber-400/30 flex items-center justify-center">
-                        <span class="text-[10px]">⚠️</span>
-                      </div>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="font-bold text-gray-900 truncate">{outfit.name}</p>
-                {#if dirtyInOutfit.length > 0}
-                  <p class="text-xs text-amber-600 font-semibold mt-0.5">
-                    ⚠️ {dirtyInOutfit.map(i => i.name).join(', ')} {dirtyInOutfit.length === 1 ? dirtyLabel(itemStatusMap[dirtyInOutfit[0].id]) : 'need attention'}
-                  </p>
-                {:else}
-                  <p class="text-xs text-gray-400">{outfit.item_list?.length || 0} items · All clean</p>
-                {/if}
-              </div>
+              <OutfitBoard items={outfit.item_list || []} bare />
+              <p class="mt-1.5 text-sm font-medium text-gray-900 truncate">{outfit.name}</p>
+              {#if dirtyInOutfit.length > 0}
+                <p class="text-xs text-amber-700 truncate">{dirtyInOutfit.map((i) => i.name).join(', ')} {dirtyInOutfit.length === 1 ? dirtyLabel(itemStatusMap[dirtyInOutfit[0].id]) : 'need washing'}</p>
+              {:else}
+                <p class="text-xs text-gray-400">{outfit.item_list?.length || 0} pieces, all clean</p>
+              {/if}
               {#if isAssigned}
-                <div class="w-6 h-6 rounded-full bg-pink-500 flex items-center justify-center flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                  </svg>
-                </div>
+                <span class="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center text-white" style="background: var(--accent);">
+                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </span>
               {/if}
             </button>
           {/each}
         </div>
 
-        {#if entries[selectedDate] && !entries[selectedDate].is_worn}
-          <button
-            on:click={openLaundryModal}
-            class="w-full mt-4 bg-gray-900 text-white py-4 rounded-lg font-medium text-sm hover:bg-gray-700 active:scale-95 transition-all"
-          >
-            👕 Mark as Worn
-          </button>
+        {#if entries[selectedDate]}
+          <div class="flex gap-2 mt-5">
+            {#if !entries[selectedDate].is_worn}
+              <button on:click={openLaundryModal} class="flex-1 py-3 rounded-md text-white font-medium text-sm" style="background: var(--accent);">Wore it</button>
+            {/if}
+            <button on:click={removeEntry} class="px-4 py-3 rounded-md border border-gray-300 text-gray-700 font-medium text-sm hover:border-red-400 hover:text-red-600">
+              Remove from this day
+            </button>
+          </div>
         {/if}
       {/if}
     </div>
@@ -456,56 +416,33 @@
 {/if}
 
 {#if showLaundryModal && selectedDate}
-  <div
-    class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] flex items-end justify-center"
-    on:click|self={() => showLaundryModal = false}
-    role="dialog"
-    aria-modal="true"
-  >
-    <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-28 max-h-[85vh] overflow-y-auto">
-      <div class="mb-6">
-        <p class="text-xs font-semibold text-gray-400">Mark as Worn</p>
-        <h3 class="text-xl font-semibold text-gray-900 mt-1">Which items need washing?</h3>
-        <p class="text-sm text-gray-400 mt-1">Unselect anything that's still clean.</p>
-      </div>
+  <div class="fixed inset-0 bg-black/30 z-[300] flex items-end justify-center" on:click|self={() => (showLaundryModal = false)} role="dialog" aria-modal="true" tabindex="-1">
+    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-28 max-h-[85vh] overflow-y-auto">
+      <h2 class="font-serif text-2xl text-gray-900">Which pieces go to the wash?</h2>
+      <p class="text-sm text-gray-500 mt-0.5 mb-4">Untick what is still clean.</p>
 
-      <div class="space-y-3">
+      <div class="divide-y divide-gray-100 border-y border-gray-100">
         {#each (entries[selectedDate]?.outfits?.item_list || []) as item}
           {@const isDirty = dirtyItemIds.has(item.id)}
-          <button
-            on:click={() => toggleDirty(item.id)}
-            class="w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left
-              {isDirty ? 'border-gray-900 bg-gray-50' : 'border-gray-100 bg-white opacity-50'}"
-          >
-            <div class="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+          <label class="flex items-center gap-3 py-3 cursor-pointer">
+            <input type="checkbox" checked={isDirty} on:change={() => toggleDirty(item.id)} class="rounded border-gray-300 text-pink-600 focus:ring-pink-600" />
+            <div class="w-12 h-12 flex-shrink-0 flex items-center justify-center bg-white">
               {#if item.photo_url}
-                <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
+                <img src={item.photo_url} alt={item.name} class="max-w-full max-h-full object-contain" />
               {:else}
-                <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
+                <div class="w-9 h-9 rounded-md" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
               {/if}
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-bold text-gray-900 truncate">{item.name}</p>
-              <p class="text-xs capitalize {isDirty ? 'text-red-400 font-bold' : 'text-gray-400'}">{isDirty ? 'Needs washing' : 'Still clean'}</p>
+              <p class="text-sm text-gray-900 truncate">{item.name}</p>
+              <p class="text-xs {isDirty ? 'text-gray-600' : 'text-gray-400'}">{isDirty ? 'To the wash' : 'Still clean'}</p>
             </div>
-            <div class="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center
-              {isDirty ? 'bg-gray-900' : 'border-2 border-gray-200'}">
-              {#if isDirty}
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                </svg>
-              {/if}
-            </div>
-          </button>
+          </label>
         {/each}
       </div>
 
-      <button
-        on:click={confirmWorn}
-        disabled={markingWorn}
-        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-medium text-base active:scale-95 transition-all disabled:opacity-50"
-      >
-        {markingWorn ? 'Saving...' : 'Done'}
+      <button on:click={confirmWorn} disabled={markingWorn} class="w-full mt-5 py-3 rounded-md text-white font-medium text-sm disabled:opacity-50" style="background: var(--accent);">
+        {markingWorn ? 'Saving…' : 'Save'}
       </button>
     </div>
   </div>

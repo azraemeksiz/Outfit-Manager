@@ -28,7 +28,7 @@
 
 <div class="flex flex-col items-center justify-center min-h-screen bg-gray-100">
   <div class="bg-white p-8 rounded-xl w-full max-w-sm">
-    <h1 class="text-2xl font-bold mb-2 text-center">Forgot Password</h1>
+    <h1 class="text-2xl font-semibold mb-2 text-center">Forgot Password</h1>
     <p class="text-gray-500 text-sm text-center mb-6">
       Enter your email and we'll send you a reset link.
     </p>

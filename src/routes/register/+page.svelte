@@ -76,7 +76,7 @@
       </button>
 
       <p class="text-center text-sm mt-5 text-gray-400">
-        Already have an account? <a href="/login" class="text-pink-500 font-bold hover:underline">Login</a>
+        Already have an account? <a href="/login" class="text-pink-500 font-semibold hover:underline">Login</a>
       </p>
     </div>
   </div>

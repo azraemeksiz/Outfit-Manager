@@ -32,7 +32,7 @@
 
 <div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
   <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-[32px] p-6 max-h-[95vh] overflow-y-auto">
-    <h2 class="text-xl font-black text-gray-900 mb-1">Crop photo</h2>
+    <h2 class="text-xl font-semibold text-gray-900 mb-1">Crop photo</h2>
     <p class="text-sm text-gray-400 mb-4">Cut away what is not the piece (feet, floor, a second item). The dark area is removed.</p>
 
     <div class="relative mx-auto rounded-2xl overflow-hidden border border-gray-100 bg-white" style="max-width: 320px;">
@@ -46,7 +46,7 @@
 
     <div class="mt-4 space-y-3">
       {#each SIDES as side}
-        <label class="flex items-center gap-3 text-sm font-bold text-gray-500">
+        <label class="flex items-center gap-3 text-sm font-semibold text-gray-500">
           <span class="w-14">{side.label}</span>
           <input
             type="range"
@@ -63,12 +63,12 @@
     </div>
 
     <div class="mt-5 grid grid-cols-3 gap-2">
-      <button type="button" on:click={() => dispatch('cancel')} class="py-3 rounded-2xl font-bold text-sm bg-gray-50 text-gray-400">Cancel</button>
-      <button type="button" on:click={() => (margins = clampMargins({ top: 0, bottom: 0, left: 0, right: 0 }))} class="py-3 rounded-2xl font-bold text-sm bg-gray-50 text-gray-500">Reset</button>
+      <button type="button" on:click={() => dispatch('cancel')} class="py-3 rounded-2xl font-semibold text-sm bg-gray-50 text-gray-400">Cancel</button>
+      <button type="button" on:click={() => (margins = clampMargins({ top: 0, bottom: 0, left: 0, right: 0 }))} class="py-3 rounded-2xl font-semibold text-sm bg-gray-50 text-gray-500">Reset</button>
       <button
         type="button"
         on:click={() => dispatch('apply', margins)}
-        class="py-3 rounded-2xl font-bold text-sm text-white"
+        class="py-3 rounded-2xl font-semibold text-sm text-white"
         style="background: linear-gradient(135deg, #f472b6, #ec4899);"
       >
         {isCropped(margins) ? 'Apply' : 'No crop'}

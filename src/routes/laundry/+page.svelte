@@ -65,11 +65,11 @@
               {/if}
             </div>
             <div class="p-3">
-              <p class="text-sm font-bold text-gray-800 truncate">{p.name}</p>
+              <p class="text-sm font-semibold text-gray-800 truncate">{p.name}</p>
               <button
                 on:click={() => markWashed([p.id])}
                 disabled={saving}
-                class="mt-2 w-full py-2 rounded-xl bg-green-50 text-green-700 text-xs font-bold hover:bg-green-100 disabled:opacity-50"
+                class="mt-2 w-full py-2 rounded-xl bg-green-50 text-green-700 text-xs font-semibold hover:bg-green-100 disabled:opacity-50"
               >
                 ✓ Washed
               </button>
