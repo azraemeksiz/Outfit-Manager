@@ -3,7 +3,7 @@
 
 /*
  * Look of the app (2026-12-15): white background, black text, thin lines, one accent colour (khaki green). The old pink scale is mapped to the accent, so every `pink-*` class
- * follows it. One font everywhere, titles included. To try blue instead, swap the scale below for the commented one.
+ * follows it. One font everywhere (the serif), titles included. To try blue instead, swap the scale below for the commented one.
  */
 @theme {
   --color-pink-50: #f5f6f0;
@@ -18,7 +18,7 @@
   --color-pink-900: #2a301f;
   /* blue: 50 #f1f5fa, 100 #dfe8f3, 200 #bfd1e7, 300 #93b2d6, 400 #6189bd, 500 #3f67a0, 600 #335486, 700 #29436b, 800 #213654, 900 #1a2a41 */
   --font-serif: Georgia, 'Times New Roman', serif;
-  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: Georgia, 'Times New Roman', serif;
 }
 
 :root {
@@ -33,14 +33,14 @@
 ::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
 
-/* One font for everything that is not a page title: text, buttons, links, fields and lists (2026-12-15). */
+/* One font for everything, titles, text, buttons, fields and lists alike: the serif (2026-12-15, user choice). */
 html,
 body,
 button,
 input,
 select,
 textarea {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
 }
 
 body {
@@ -49,11 +49,11 @@ body {
   color: #111111;
 }
 
-/* Page titles in the same font as everything else (2026-12-15: one font in the whole app), a little heavier. */
+/* Page titles: the same serif, larger and in normal weight. */
 h1 {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* Every button in one weight (unlayered, so it wins over font-bold and similar classes). */
