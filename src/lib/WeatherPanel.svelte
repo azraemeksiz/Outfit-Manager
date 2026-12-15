@@ -1,3 +1,16 @@
+<script lang="ts" module>
+  import type { Sky as SkyKind } from './dayWeather';
+  /** Icon colour per kind of weather (also used by the one-line weather on the suggest page). */
+  export const SKY_COLOR: Record<SkyKind, string> = {
+    clear: '#d99a1e',
+    cloudy: '#7b8794',
+    fog: '#8a939c',
+    rain: '#3f6fa8',
+    snow: '#6c9bd2',
+    storm: '#5b5f86'
+  };
+</script>
+
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { SKY_TEXT } from './dayWeather';
@@ -15,16 +28,16 @@
   export let range: { low: number; high: number } | null = null;
   export let hours: HourWeather[] = [];
 
-  /** A soft background and an icon colour per kind of weather, so the card is not just black on white. */
-  const TINT: Record<Sky, { bg: string; icon: string }> = {
-    clear: { bg: 'linear-gradient(160deg, #fff6df 0%, #ffffff 70%)', icon: '#d99a1e' },
-    cloudy: { bg: 'linear-gradient(160deg, #eef1f4 0%, #ffffff 70%)', icon: '#7b8794' },
-    fog: { bg: 'linear-gradient(160deg, #eef0f2 0%, #ffffff 70%)', icon: '#8a939c' },
-    rain: { bg: 'linear-gradient(160deg, #e6eef8 0%, #ffffff 70%)', icon: '#3f6fa8' },
-    snow: { bg: 'linear-gradient(160deg, #eef4fb 0%, #ffffff 70%)', icon: '#6c9bd2' },
-    storm: { bg: 'linear-gradient(160deg, #e7e8f0 0%, #ffffff 70%)', icon: '#5b5f86' }
+  /** A soft background per kind of weather, so the card is not just black on white. */
+  const TINT: Record<Sky, { bg: string }> = {
+    clear: { bg: 'linear-gradient(160deg, #fff6df 0%, #ffffff 70%)' },
+    cloudy: { bg: 'linear-gradient(160deg, #eef1f4 0%, #ffffff 70%)' },
+    fog: { bg: 'linear-gradient(160deg, #eef0f2 0%, #ffffff 70%)' },
+    rain: { bg: 'linear-gradient(160deg, #e6eef8 0%, #ffffff 70%)' },
+    snow: { bg: 'linear-gradient(160deg, #eef4fb 0%, #ffffff 70%)' },
+    storm: { bg: 'linear-gradient(160deg, #e7e8f0 0%, #ffffff 70%)' }
   };
-  const iconColor = (s: Sky) => TINT[s].icon;
+  const iconColor = (s: Sky) => SKY_COLOR[s];
 </script>
 
 <section class="rounded-lg border border-gray-200 p-5" style="background: {sky ? TINT[sky].bg : '#fff'};">

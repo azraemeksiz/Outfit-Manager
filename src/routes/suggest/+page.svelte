@@ -13,8 +13,8 @@
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
-  import { nextHours, placeName, todayRange } from '$lib/dayWeather';
-  import { cached, readCache, PLACE_MAX_AGE, WEATHER_MAX_AGE } from '$lib/cache';
+  import { nextHours } from '$lib/dayWeather';
+  import { cached, readCache, WEATHER_MAX_AGE } from '$lib/cache';
   import { addShown, daysSinceShown } from '$lib/shownMemory';
   import { limitAdvice } from '$lib/comfortAdvice';
   import type { LimitAdvice } from '$lib/comfortAdvice';
@@ -44,10 +44,7 @@
   /** The hourly forecast, kept so the outlook follows the settings. */
   let forecast: HourlyForecast | null = null;
   let forecastHour = 0;
-  /** The place name above the weather (null: unknown). */
-  let place: string | null = null;
   $: weatherHours = forecast ? nextHours(forecast, forecastHour) : [];
-  $: weatherRange = forecast ? todayRange(forecast) : null;
   /** Rain and getting colder in the coming hours (only from the real forecast). */
   let outlook: Outlook | null = null;
   $: outlook = forecast
@@ -186,7 +183,6 @@
     // weather loaded a few minutes ago (home page or an earlier visit): no need to ask for the location again
     const recent = readCache<HourlyForecast>('weather:hourly', WEATHER_MAX_AGE);
     if (recent) {
-      place = readCache<string>('place', PLACE_MAX_AGE);
       showForecast(recent);
       weatherLoading = false;
       return;
@@ -200,7 +196,6 @@
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        cached('place', PLACE_MAX_AGE, () => placeName(pos.coords.latitude, pos.coords.longitude)).then((n) => (place = n));
         await fetchWeather(pos.coords.latitude, pos.coords.longitude);
       },
       () => {
@@ -488,9 +483,8 @@
 
 <div class="min-h-screen bg-white px-5 pt-6 pb-32 font-sans">
   <div class="max-w-lg mx-auto">
-    <header class="mb-6">
+    <header class="mb-3">
       <h1 class="text-4xl text-gray-900">Suggestions</h1>
-      <p class="text-gray-500 mt-1 text-sm">Outfits from your clean pieces, for the feels-like temperature.</p>
     </header>
 
     <WeatherCard
@@ -501,15 +495,13 @@
       {locationAsked}
       {coldThreshold}
       {heatThreshold}
-      {place}
       hours={weatherHours}
-      range={weatherRange}
       on:retry={requestLocation}
     />
 
     {#if showAdvice && advice}
-      <div class="bg-white rounded-lg p-5 mb-6 border border-amber-100">
-        <p class="text-sm font-semibold text-gray-700">🌡️ {ADVICE_TEXT[`${advice.setting}:${advice.feel}`](advice)}</p>
+      <div class="rounded-lg p-4 mb-4 border border-amber-200">
+        <p class="text-sm text-gray-800">{ADVICE_TEXT[`${advice.setting}:${advice.feel}`](advice)}</p>
         <div class="flex gap-2 mt-3">
           <button on:click={applyAdvice} class="px-4 py-2 rounded-md bg-pink-500 text-white text-xs font-medium">Yes, change it</button>
           <button on:click={dismissAdvice} class="px-4 py-2 rounded-md bg-gray-100 text-gray-600 text-xs font-medium">Not now</button>
@@ -520,66 +512,39 @@
     {/if}
 
     {#if temperature !== null && look !== 'indoor'}
-      <div class="bg-white rounded-lg p-5 mb-6 border border-gray-50 space-y-2">
+      <!-- rain and getting colder: plain lines, only what matters today -->
+      <div class="mb-4 space-y-1 text-sm">
         {#if rain && outlook?.rain && rainOverride === null}
-          <p class="text-sm font-semibold text-gray-700">☔ Rain is likely from {hourText(outlook.rain.fromHour)}. Take an umbrella.</p>
+          <p class="text-sky-800">Rain is likely from {hourText(outlook.rain.fromHour)}. Take an umbrella.</p>
         {:else if rain}
-          <p class="text-sm font-semibold text-gray-700">☔ Rain: take an umbrella.</p>
+          <p class="text-sky-800">Rain: take an umbrella.</p>
         {/if}
         {#if outlook?.colder && manualTemperature === null}
-          <p class="text-sm font-semibold text-gray-700">
-            🌡️ It gets colder: {outlook.colder.temperature}°C at {hourText(outlook.colder.atHour)}.
+          <p class="text-gray-700">
+            It gets colder: {outlook.colder.temperature}°C at {hourText(outlook.colder.atHour)}.
             {outlook.colder.needs === 'coat' ? 'Take a warm coat along.' : 'Take a light jacket along.'}
           </p>
         {/if}
-        <label class="flex items-center gap-2 text-sm text-gray-500 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={rain}
-            on:change={(e) => (rainOverride = e.currentTarget.checked)}
-            class="accent-pink-500"
-          />
+        <label class="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+          <input type="checkbox" checked={rain} on:change={(e) => (rainOverride = e.currentTarget.checked)} class="rounded border-gray-300 text-pink-600 focus:ring-pink-600" />
           Rain in the next hours {rainOverride === null ? (forecast ? '(from the forecast)' : '') : '(set by you)'}
+          {#if rainOverride !== null && forecast}
+            <button on:click|preventDefault={() => (rainOverride = null)} class="ml-1 text-pink-700 hover:underline">Use the forecast again</button>
+          {/if}
         </label>
-        {#if rainOverride !== null && forecast}
-          <button on:click={() => (rainOverride = null)} class="text-xs font-semibold text-pink-500 hover:underline">Use the forecast again</button>
-        {/if}
-        <p class="text-xs text-gray-400">On a rainy day a raincoat or trench comes first, if you have one.</p>
       </div>
     {/if}
 
     {#if untyped.length > 0}
-      <a href="/wardrobe/retag" class="block bg-white rounded-lg p-5 mb-6 border border-amber-100 hover:border-amber-300">
-        <p class="text-sm font-semibold text-gray-700">
-          🏷️ {untyped.length === 1 ? '1 piece is' : `${untyped.length} pieces are`} never suggested because the type is missing
+      <a href="/wardrobe/retag" class="block rounded-lg p-4 mb-4 border border-amber-200 hover:border-amber-400">
+        <p class="text-sm text-gray-800">
+          {untyped.length === 1 ? '1 piece is' : `${untyped.length} pieces are`} never suggested because the type is missing
           ({untyped.slice(0, 3).map((i) => i.name).join(', ')}{untyped.length > 3 ? ', ...' : ''}).
           <span class="text-pink-500 font-semibold">Set the type →</span>
         </p>
       </a>
     {/if}
 
-    {#if wornHistory.length > 0}
-      <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
-        <p class="text-xs font-semibold text-gray-400 mb-3">Your Style Profile</p>
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <p class="text-sm font-semibold text-gray-900">
-              {#if userProfile.patternAffinity > 0.6}Bold & Patterned
-              {:else if userProfile.patternAffinity < 0.3}Clean & Minimal
-              {:else}Mixed Style{/if}
-            </p>
-            <p class="text-xs text-gray-400 mt-0.5">Inferred from {wornHistory.length} worn outfit{wornHistory.length > 1 ? 's' : ''}</p>
-          </div>
-          {#if userProfile.colorAffinities.length > 0}
-            <div class="flex gap-1.5 flex-shrink-0">
-              {#each userProfile.colorAffinities as color}
-                <div class="w-6 h-6 rounded-full border-2 border-white ring-1 ring-gray-100" style="background-color: {color}"></div>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      </div>
-    {/if}
 
     <LookPicker bind:look />
 
