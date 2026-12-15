@@ -158,7 +158,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-28 font-sans">
+<div class="min-h-screen bg-white pb-28 font-sans">
   <div class="max-w-4xl mx-auto p-6">
 
     <header class="mb-6">
@@ -322,7 +322,7 @@
       on:click={saveOutfit}
       disabled={saving || selectedCount === 0}
       class="w-full mt-5 text-white py-5 rounded-2xl font-black text-lg hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-40"
-      style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 8px 24px rgba(236,72,153,0.3);"
+      style="background: var(--accent);"
     >
       {saving ? 'SAVING...' : `SAVE OUTFIT${selectedCount > 0 ? ` (${selectedCount} items)` : ''}`}
     </button>

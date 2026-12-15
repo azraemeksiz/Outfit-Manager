@@ -112,7 +112,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] p-6 pb-24 font-sans">
+<div class="min-h-screen bg-white p-6 pb-24 font-sans">
   <div class="bg-white w-full max-w-xl mx-auto rounded-[32px] shadow-sm border border-gray-100 p-8 md:p-12">
     <header class="mb-10">
       <a href="/wardrobe" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Wardrobe</a>

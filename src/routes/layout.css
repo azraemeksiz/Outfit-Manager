@@ -1,6 +1,31 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 
+/*
+ * Look of the app (2026-12-15): white background, black text, thin lines, one accent colour (khaki green),
+ * headings in a serif like a magazine. The old pink scale is mapped to the accent, so every `pink-*` class
+ * follows it. To try blue instead, swap the scale below for the commented one.
+ */
+@theme {
+  --color-pink-50: #f5f6f0;
+  --color-pink-100: #e8ebdd;
+  --color-pink-200: #d2d8bf;
+  --color-pink-300: #b3bc96;
+  --color-pink-400: #8e9a6b;
+  --color-pink-500: #67754a;
+  --color-pink-600: #56623d;
+  --color-pink-700: #454f31;
+  --color-pink-800: #363e27;
+  --color-pink-900: #2a301f;
+  /* blue: 50 #f1f5fa, 100 #dfe8f3, 200 #bfd1e7, 300 #93b2d6, 400 #6189bd, 500 #3f67a0, 600 #335486, 700 #29436b, 800 #213654, 900 #1a2a41 */
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+:root {
+  --accent: var(--color-pink-600);
+  --surface: #f6f6f4;
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }
@@ -10,4 +35,13 @@
 
 body {
   padding-bottom: env(safe-area-inset-bottom);
+  background: #ffffff;
+  color: #111111;
+}
+
+/* Page titles in a serif, normal weight (unlayered, so it wins over the font-black utility). */
+h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }

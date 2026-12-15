@@ -92,7 +92,7 @@
   }
 
   input[type='range'].pink-range {
-    background: linear-gradient(to right, #f9a8d4, #ec4899);
+    background: var(--accent);
   }
 
   input[type='range'].pink-range::-webkit-slider-thumb {
@@ -101,7 +101,7 @@
     width: 22px;
     height: 22px;
     border-radius: 9999px;
-    background: #ec4899;
+    background: var(--accent);
     border: 3px solid white;
     box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
     cursor: pointer;
@@ -111,14 +111,14 @@
     width: 22px;
     height: 22px;
     border-radius: 9999px;
-    background: #ec4899;
+    background: var(--accent);
     border: 3px solid white;
     box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
     cursor: pointer;
   }
 </style>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 p-6 font-sans">
+<div class="min-h-screen bg-white pb-24 p-6 font-sans">
   <div class="max-w-xl mx-auto">
 
     <header class="mb-8">
@@ -282,7 +282,7 @@
           on:click={saveSettings}
           disabled={saving}
           class="w-full py-5 rounded-2xl font-black text-lg text-white transition-all active:scale-95 disabled:opacity-50"
-          style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 8px 24px rgba(236,72,153,0.3);"
+          style="background: var(--accent);"
         >
           {saving ? 'SAVING...' : 'SAVE SETTINGS'}
         </button>

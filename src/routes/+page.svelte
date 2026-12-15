@@ -24,7 +24,7 @@
   });
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
 
     <header class="mb-7">
@@ -50,7 +50,7 @@
     </div>
 
     <div class="flex flex-col gap-4">
-      <a href="/suggest" class="rounded-[24px] p-6 transition-all active:scale-95" style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 8px 24px rgba(236,72,153,0.3);">
+      <a href="/suggest" class="rounded-[24px] p-6 transition-all active:scale-95" style="background: var(--accent);">
         <div class="text-3xl mb-3">✨</div>
         <h2 class="text-xl font-black mb-1 text-white">Generate an Outfit for MEEEE, Let's GO!</h2>
         <p class="text-pink-100 text-sm">Let the algorithm pick the best outfit based on weather, color and your wardrobe</p>

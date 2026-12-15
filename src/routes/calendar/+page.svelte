@@ -205,7 +205,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 font-sans">
+<div class="min-h-screen bg-white pb-24 font-sans">
   <div class="max-w-2xl mx-auto px-4 pt-6">
 
     <header class="mb-6 flex items-end justify-between">
@@ -310,7 +310,7 @@
               class="w-full bg-white rounded-[20px] shadow-sm border border-gray-100 flex items-center gap-0 overflow-hidden hover:shadow-md transition-all text-left active:scale-[0.99]"
             >
               <div class="flex flex-col items-center justify-center w-16 py-4 flex-shrink-0 self-stretch"
-                style="background: linear-gradient(135deg, rgba(249,168,212,0.25), rgba(249,168,212,0.1))">
+                style="background: var(--surface)">
                 <p class="text-xl font-black text-gray-800 leading-none">{dayNum(dateStr)}</p>
                 <p class="text-[9px] text-pink-400 font-black uppercase tracking-wider mt-0.5">{formatDateShort(dateStr)}</p>
               </div>

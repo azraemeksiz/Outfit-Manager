@@ -34,7 +34,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
     <header class="mb-6">
       <h1 class="text-4xl font-black text-[#1A1C1E] tracking-tight">Laundry</h1>

@@ -29,7 +29,7 @@
   <title>Outfit Manager</title>
   <meta name="description" content="Smart outfit suggestions based on weather, color theory, and your personal style." />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#ec4899" />
+  <meta name="theme-color" content="#ffffff" />
 </svelte:head>
 
 {@render children()}

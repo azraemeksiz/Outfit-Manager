@@ -131,7 +131,7 @@
     on:click={save}
     disabled={saving || saved}
     class="mt-3 w-full py-2.5 rounded-xl font-bold text-sm text-white disabled:opacity-60"
-    style="background: linear-gradient(135deg, #f472b6, #ec4899);"
+    style="background: var(--accent);"
   >
     {saved ? 'Saved ✓' : saving ? 'Saving…' : 'Save'}
   </button>

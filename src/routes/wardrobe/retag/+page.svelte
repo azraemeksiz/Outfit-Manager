@@ -67,7 +67,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
     <a href="/wardrobe" class="text-pink-500 font-bold text-sm">← Back to Wardrobe</a>
     <h1 class="text-3xl font-black text-gray-900 mt-3 tracking-tight">Review your pieces</h1>
@@ -94,7 +94,7 @@
           on:click={analyse}
           disabled={running || !shown.length}
           class="px-4 py-2 rounded-xl font-bold text-sm text-white disabled:opacity-50"
-          style="background: linear-gradient(135deg, #f472b6, #ec4899);"
+          style="background: var(--accent);"
         >
           {running ? 'Analysing…' : 'Analyse photos'}
         </button>

@@ -61,7 +61,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
 
     <header class="flex justify-between items-center mb-6">
@@ -69,7 +69,7 @@
         <h1 class="text-4xl font-black text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
         <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-bold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
       </div>
-      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 4px 14px rgba(236,72,153,0.3);">
+      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
         + Add
       </a>
     </header>

@@ -296,7 +296,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-24 p-6 font-sans">
+<div class="min-h-screen bg-white pb-24 p-6 font-sans">
   <div class="bg-white w-full max-w-xl mx-auto rounded-[32px] shadow-sm border border-gray-100 p-8 md:p-12">
     <header class="mb-10">
       <a href="/wardrobe" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Wardrobe</a>
@@ -459,7 +459,7 @@
 
       <button type="submit" disabled={loading}
         class="w-full text-white py-5 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
-        style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 8px 24px rgba(236,72,153,0.3);">
+        style="background: var(--accent);">
         {#if uploading}
           UPLOADING PHOTO...
         {:else if loading}

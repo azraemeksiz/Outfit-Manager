@@ -80,7 +80,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] pb-28 font-sans">
+<div class="min-h-screen bg-white pb-28 font-sans">
 
   <div class="px-4 pt-6 max-w-lg mx-auto">
     <header class="flex items-center justify-between mb-6 gap-3">
@@ -89,7 +89,7 @@
         <p class="text-gray-400 mt-1 text-sm">Your saved combinations</p>
       </div>
       <a href="/outfits/create"
-        class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0 whitespace-nowrap" style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 4px 14px rgba(236,72,153,0.25);">
+        class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0 whitespace-nowrap" style="background: var(--accent);">
         + Create
       </a>
     </header>
@@ -107,7 +107,7 @@
         <p class="text-gray-400 mt-2 text-sm text-center max-w-xs">
           Create your first outfit by combining pieces from your wardrobe.
         </p>
-        <a href="/outfits/create" class="mt-8 text-white px-8 py-3 rounded-2xl font-bold text-sm transition-all" style="background: linear-gradient(135deg, #f472b6, #ec4899);">
+        <a href="/outfits/create" class="mt-8 text-white px-8 py-3 rounded-2xl font-bold text-sm transition-all" style="background: var(--accent);">
           Create Outfit
         </a>
       </div>

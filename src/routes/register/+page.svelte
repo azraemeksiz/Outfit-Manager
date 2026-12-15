@@ -70,7 +70,7 @@
         onclick={handleRegister}
         disabled={loading}
         class="w-full py-4 rounded-2xl font-black text-white text-base transition-all active:scale-95 disabled:opacity-50"
-        style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 6px 20px rgba(236,72,153,0.3);"
+        style="background: var(--accent);"
       >
         {loading ? 'Creating account...' : 'Register'}
       </button>

@@ -462,7 +462,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-[#FFF5F9] p-6 pb-24 font-sans">
+<div class="min-h-screen bg-white p-6 pb-24 font-sans">
   <div class="max-w-3xl mx-auto">
     <header class="mb-10">
       <a href="/" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Dashboard</a>
