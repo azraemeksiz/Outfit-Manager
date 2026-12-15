@@ -61,7 +61,7 @@
     <button
       on:click={() => dispatch('save')}
       disabled={saving || !date}
-      class="w-full bg-pink-500 text-white py-4 rounded-lg font-semibold text-base shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
+      class="w-full bg-pink-500 text-white py-4 rounded-lg font-semibold text-base active:scale-95 transition-all disabled:opacity-50"
     >
       {saving ? 'Saving...' : '📅 Save to Calendar'}
     </button>

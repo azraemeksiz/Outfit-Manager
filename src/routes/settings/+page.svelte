@@ -103,7 +103,7 @@
     border-radius: 9999px;
     background: var(--accent);
     border: 3px solid white;
-    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
+    box-shadow: 0 2px 8px rgba(86, 98, 61, 0.35);
     cursor: pointer;
   }
 
@@ -113,7 +113,7 @@
     border-radius: 9999px;
     background: var(--accent);
     border: 3px solid white;
-    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4);
+    box-shadow: 0 2px 8px rgba(86, 98, 61, 0.35);
     cursor: pointer;
   }
 </style>

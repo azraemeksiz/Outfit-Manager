@@ -19,7 +19,7 @@
   }
 </script>
 
-<div class="flex flex-col items-center justify-center min-h-screen font-sans" style="background: #FFF5F9">
+<div class="flex flex-col items-center justify-center min-h-screen font-sans" style="background: #ffffff">
   <div class="w-full max-w-sm px-6">
 
     <div class="text-center mb-10">

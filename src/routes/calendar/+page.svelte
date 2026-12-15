@@ -215,7 +215,7 @@
       </div>
       {#if !loading && sortedEntries.length > 0}
         <span class="text-xs font-semibold px-3 py-1.5 rounded-full mb-1"
-          style="background: rgba(249,168,212,0.2); color: #e879a8">
+          style="background: var(--surface); color: #333">
           {sortedEntries.length} planned
         </span>
       {/if}
@@ -264,10 +264,10 @@
                   {#if firstItem?.photo_url}
                     <img src={firstItem.photo_url} alt="" class="absolute inset-0 w-full h-full object-cover" />
                   {:else}
-                    <div class="absolute inset-0" style="background-color: {firstItem?.selected_color || '#f9a8d4'}"></div>
+                    <div class="absolute inset-0" style="background-color: {firstItem?.selected_color || '#e5e7eb'}"></div>
                   {/if}
-                  <div class="absolute inset-0" style="background: rgba(249,168,212,0.4)"></div>
-                  <span class="absolute top-1 left-0 right-0 text-center text-[10px] font-semibold text-white drop- z-10">
+                  <div class="absolute inset-0" style="background: rgba(0,0,0,0.04)"></div>
+                  <span class="absolute top-1 left-0 right-0 text-center text-[10px] font-semibold text-white drop-shadow-sm z-10">
                     {dayNum(dateStr)}
                   </span>
                   <div class="absolute bottom-0 left-0 right-0 flex z-10">
@@ -517,7 +517,7 @@
       <button
         on:click={confirmWorn}
         disabled={markingWorn}
-        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-semibold text-base shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
+        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-semibold text-base active:scale-95 transition-all disabled:opacity-50"
       >
         {markingWorn ? 'Saving...' : 'Done'}
       </button>

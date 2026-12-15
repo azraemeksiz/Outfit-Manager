@@ -321,7 +321,7 @@
     <button
       on:click={saveOutfit}
       disabled={saving || selectedCount === 0}
-      class="w-full mt-5 text-white py-5 rounded-lg font-semibold text-lg hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-40"
+      class="w-full mt-5 text-white py-5 rounded-lg font-semibold text-lg active:scale-95 transition-all disabled:opacity-40"
       style="background: var(--accent);"
     >
       {saving ? 'SAVING...' : `SAVE OUTFIT${selectedCount > 0 ? ` (${selectedCount} items)` : ''}`}

@@ -240,7 +240,7 @@
         {/if}
 
         <button type="submit" disabled={saving}
-          class="w-full bg-[#2D60FF] text-white py-5 rounded-lg font-semibold text-lg shadow-blue-100 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50">
+          class="w-full bg-[#2D60FF] text-white py-5 rounded-lg font-semibold text-lg shadow-blue-100 active:scale-95 transition-all disabled:opacity-50">
           {saving ? 'SAVING...' : 'SAVE CHANGES'}
         </button>
       </form>

@@ -458,7 +458,7 @@
       {/if}
 
       <button type="submit" disabled={loading}
-        class="w-full text-white py-5 rounded-lg font-semibold text-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
+        class="w-full text-white py-5 rounded-lg font-semibold text-lg active:scale-95 transition-all disabled:opacity-50"
         style="background: var(--accent);">
         {#if uploading}
           UPLOADING PHOTO...

@@ -2,19 +2,22 @@
   import { LOOKS } from '$lib/looks';
   import type { LookId } from '$lib/looks';
 
-  /** One choice for the day: the look (it sets both the occasion filter and the style, see looks.ts). A compact list. */
+  /** One choice for the day: the look (it sets both the occasion filter and the style, see looks.ts). One row that scrolls sideways. */
   export let look: LookId;
 </script>
 
-<label class="flex items-center gap-3 mb-4">
-  <span class="text-sm text-gray-500">Look</span>
-  <select
-    bind:value={look}
-    aria-label="Look"
-    class="flex-1 rounded-md border-gray-300 text-base focus:border-pink-600 focus:ring-pink-600"
-  >
+<div class="mb-4">
+  <p class="text-sm text-gray-500 mb-2">Look</p>
+  <div class="flex gap-2 overflow-x-auto -mx-6 px-6 pb-1" role="radiogroup" aria-label="Look">
     {#each LOOKS as l}
-      <option value={l.id}>{l.label}</option>
+      <button
+        role="radio"
+        aria-checked={look === l.id}
+        on:click={() => (look = l.id)}
+        class="flex-shrink-0 px-3.5 py-1.5 rounded-md border text-sm transition-colors {look === l.id ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}"
+      >
+        {l.label}
+      </button>
     {/each}
-  </select>
-</label>
+  </div>
+</div>

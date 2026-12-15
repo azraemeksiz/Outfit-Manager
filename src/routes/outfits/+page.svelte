@@ -4,6 +4,7 @@
   import { rankReplacements } from '$lib/recommender';
   import { markWorn, outfitItemList, sendToWash } from '$lib/wornToday';
   import type { Item } from '$lib/types';
+  import OutfitBoard from '$lib/OutfitBoard.svelte';
 
   let outfits: any[] = [];
   let loading = true;
@@ -160,28 +161,12 @@
       </div>
 
     {:else}
-      <div class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {#each outfits as outfit}
           <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-            <div class="flex items-center gap-3 p-3">
-              <div class="flex items-center gap-1.5 flex-shrink-0">
-                {#each (outfit.item_list || []).slice(0, 4) as item}
-                  <div class="w-12 h-12 rounded-md overflow-hidden bg-gray-50 flex-shrink-0">
-                    {#if item.photo_url}
-                      <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
-                    {:else}
-                      <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-                    {/if}
-                  </div>
-                {/each}
-                {#if (outfit.item_list?.length || 0) > 4}
-                  <span class="text-xs text-gray-400 ml-0.5">+{outfit.item_list.length - 4}</span>
-                {/if}
-              </div>
-              <div class="min-w-0">
-                <h3 class="text-sm font-semibold text-gray-900 truncate">{outfit.name}</h3>
-                <p class="text-xs text-gray-400 mt-0.5">{outfit.item_list?.length || 0} pieces</p>
-              </div>
+            <div class="p-3 pb-2">
+              <OutfitBoard items={outfit.item_list || []} />
+              <h3 class="mt-2 text-sm font-semibold text-gray-900 truncate">{outfit.name}</h3>
             </div>
 
             <!-- always visible actions -->

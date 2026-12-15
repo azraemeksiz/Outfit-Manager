@@ -82,14 +82,11 @@ let app: ReturnType<typeof mount> | null = null;
 
 const buttonWith = (text: string) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
-const lookSelect = () => document.querySelector('select[aria-label="Look"]') as HTMLSelectElement;
+const lookButtons = () => [...document.querySelectorAll('[aria-label="Look"] button')] as HTMLButtonElement[];
 const chooseLook = async (label: string) => {
-  const select = lookSelect();
-  expect(select, 'look list').toBeTruthy();
-  const option = [...select.options].find((o) => o.textContent?.trim() === label);
-  expect(option, `look "${label}"`).toBeTruthy();
-  select.value = option!.value;
-  select.dispatchEvent(new Event('change', { bubbles: true }));
+  const b = lookButtons().find((x) => x.textContent?.trim() === label);
+  expect(b, `look "${label}"`).toBeTruthy();
+  b!.click();
   await tick();
 };
 const press = async (text: string) => {
@@ -177,20 +174,20 @@ describe('Suggest page: weather', () => {
   });
 });
 
-describe('Suggest page: one list of looks (plan v4; a compact list since 2026-12-15)', () => {
+describe('Suggest page: one list of looks (plan v4; one sideways row since 2026-12-15)', () => {
   const LOOK_LABELS = ['Everyday', 'Smart', 'Going out', 'Formal', 'Sport', 'Indoor', 'Streetwear', 'Minimal', 'Maximalist'];
 
   it('offers the nine looks in one list, without Any, Party or Work/School', async () => {
     await open();
-    const options = [...lookSelect().options].map((o) => o.textContent?.trim());
-    expect(options).toEqual(LOOK_LABELS);
+    expect(lookButtons().map((b) => b.textContent?.trim())).toEqual(LOOK_LABELS);
   });
 
   it('opens with Everyday selected, and another look can be chosen', async () => {
     await open();
-    expect(lookSelect().selectedOptions[0].textContent?.trim()).toBe('Everyday');
+    const checked = () => lookButtons().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent?.trim());
+    expect(checked()).toEqual(['Everyday']);
     await chooseLook('Streetwear');
-    expect(lookSelect().selectedOptions[0].textContent?.trim()).toBe('Streetwear');
+    expect(checked()).toEqual(['Streetwear']);
   });
 });
 
