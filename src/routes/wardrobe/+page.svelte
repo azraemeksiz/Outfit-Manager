@@ -123,8 +123,10 @@
 
             <div class="aspect-[3/4] bg-white flex items-center justify-center transition-transform duration-500 relative overflow-hidden">
               {#if item.photo_url}
-                <img src={trimmedUrl(item.photo_url)} alt={item.name} class="max-w-full max-h-full object-contain p-4"
-                  on:error={(e) => { const img = e.currentTarget as HTMLImageElement; if (item.photo_url && img.src !== item.photo_url) img.src = item.photo_url; }} />
+                <a href="/wardrobe/edit/{item.id}" class="w-full h-full flex items-center justify-center" aria-label="Edit {item.name}">
+                  <img src={trimmedUrl(item.photo_url)} alt={item.name} class="max-w-full max-h-full object-contain p-4"
+                    on:error={(e) => { const img = e.currentTarget as HTMLImageElement; if (item.photo_url && img.src !== item.photo_url) img.src = item.photo_url; }} />
+                </a>
               {:else}
                 <span class="text-gray-400 font-semibold text-xs">{item.category}</span>
               {/if}
@@ -137,25 +139,25 @@
                 {shownStatus(item)}
               </button>
 
-              <a href="/wardrobe/edit/{item.id}" class="absolute top-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-pink-400 hover:bg-pink-50 w-8 h-8 rounded-md flex items-center justify-center">
+              <a href="/wardrobe/edit/{item.id}" aria-label="Edit" class="absolute top-2 left-2 bg-white border border-gray-200 text-gray-600 hover:text-black hover:border-gray-400 w-8 h-8 rounded-md flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 012.828 2.828L11.828 15.828a2 2 0 01-1.414.586H9v-2a2 2 0 01.586-1.414z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 012.828 2.828L11.828 15.828a2 2 0 01-1.414.586H9v-2a2 2 0 01.586-1.414z" />
                 </svg>
               </a>
 
-              <button on:click={() => deleteItem(item.id)} disabled={deletingId === item.id} class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-red-500 hover:bg-red-50 w-8 h-8 rounded-full flex items-center justify-center">
+              <button on:click={() => deleteItem(item.id)} disabled={deletingId === item.id} aria-label="Delete" class="absolute top-2 right-2 bg-white border border-gray-200 text-gray-400 hover:text-red-600 hover:border-red-300 w-8 h-8 rounded-md flex items-center justify-center">
                 {#if deletingId === item.id}
                   <div class="animate-spin w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full"></div>
                 {:else}
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 {/if}
               </button>
             </div>
 
             <div class="p-3">
-              <h3 class="text-sm font-semibold text-gray-900 mb-1 truncate">{item.name}</h3>
+              <h3 class="text-sm font-semibold text-gray-900 mb-1 truncate"><a href="/wardrobe/edit/{item.id}" class="hover:underline">{item.name}</a></h3>
               <div class="flex items-center justify-between">
                 <p class="text-sm text-gray-500 capitalize">{item.category}</p>
                 <div class="flex items-center -space-x-1">
