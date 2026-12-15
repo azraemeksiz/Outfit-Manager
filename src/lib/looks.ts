@@ -61,7 +61,7 @@ const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id
 
 const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
 /** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
-const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
+const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'denim-shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
 
 export const LOOKS: Look[] = [
   {

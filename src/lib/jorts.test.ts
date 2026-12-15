@@ -44,6 +44,7 @@ describe('denim shorts (jorts)', () => {
     expect(c('smart')).toBe(0);
     expect(c('formal')).toBe(0);
     expect(c('out')).toBe(1);
+    expect(c('indoor')).toBe(1); // like shorts (user decision 2026-12-15)
     expect(getLook('streetwear').favored).toContain('denim-shorts');
   });
 });
