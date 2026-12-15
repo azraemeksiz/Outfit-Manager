@@ -8,7 +8,7 @@
 
 <div class="mb-4">
   <p class="text-sm text-gray-500 mb-2">Look</p>
-  <div class="flex gap-2 overflow-x-auto -mx-6 px-6 pb-1" role="radiogroup" aria-label="Look">
+  <div class="flex gap-2 overflow-x-auto -mx-5 px-5 pb-1" role="radiogroup" aria-label="Look">
     {#each LOOKS as l}
       <button
         role="radio"

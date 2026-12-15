@@ -462,8 +462,8 @@
   }
 </script>
 
-<div class="min-h-screen bg-white p-6 pb-24 font-sans">
-  <div class="max-w-3xl mx-auto">
+<div class="min-h-screen bg-white px-5 pt-6 pb-32 font-sans">
+  <div class="max-w-lg mx-auto">
     <header class="mb-6">
       <h1 class="text-4xl text-gray-900">Suggestions</h1>
       <p class="text-gray-500 mt-1 text-sm">Outfits from your clean pieces, for the feels-like temperature.</p>
