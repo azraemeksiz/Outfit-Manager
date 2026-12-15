@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { paletteForItem } from '$lib/palette';
+  import { isDirty } from '$lib/laundry';
 
   let items: any[] = [];
   let loading = true;
@@ -11,13 +12,13 @@
   // Accessories are no longer added or suggested; old ones stay visible under "All".
   const filters = ['All', 'Top', 'Bottom', 'Dress', 'Outerwear', 'Shoes'];
 
-  const statusCycle = ['Clean', 'Dirty', 'Laundry', 'Drying'];
+  // Clean or dirty (2026-12-15); old 'Laundry' and 'Drying' pieces count as dirty. Washing many at once: /laundry.
   const statusColors: Record<string, string> = {
     Clean: 'bg-green-100 text-green-700',
-    Dirty: 'bg-red-100 text-red-600',
-    Laundry: 'bg-yellow-100 text-yellow-700',
-    Drying: 'bg-blue-100 text-pink-500'
+    Dirty: 'bg-red-100 text-red-600'
   };
+  const shownStatus = (item: any) => (isDirty(item) ? 'Dirty' : 'Clean');
+  $: dirtyCount = items.filter(isDirty).length;
 
   $: filteredItems = activeFilter === 'All'
     ? items
@@ -49,8 +50,7 @@
   }
 
   async function cycleStatus(item: any) {
-    const currentIndex = statusCycle.indexOf(item.status || 'Clean');
-    const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
+    const nextStatus = isDirty(item) ? 'Clean' : 'Dirty';
     const { error } = await supabase
       .from('items')
       .update({ status: nextStatus })
@@ -67,7 +67,7 @@
     <header class="flex justify-between items-center mb-6">
       <div>
         <h1 class="text-4xl font-black text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
-        <p class="text-gray-400 mt-1 text-sm">Your collection</p>
+        <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-bold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
       </div>
       <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 4px 14px rgba(236,72,153,0.3);">
         + Add
@@ -131,8 +131,8 @@
                 {item.seasons?.[0] || 'All Season'}
               </div>
 
-              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all hover:scale-105 {statusColors[item.status || 'Clean']}">
-                {item.status || 'Clean'}
+              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all hover:scale-105 {statusColors[shownStatus(item)]}">
+                {shownStatus(item)}
               </button>
 
               <a href="/wardrobe/edit/{item.id}" class="absolute top-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-pink-400 hover:bg-pink-50 w-8 h-8 rounded-full flex items-center justify-center shadow-sm">

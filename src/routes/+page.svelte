@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
+  import { isDirty } from '$lib/laundry';
 
   let userName = '';
   let totalItems = 0;
@@ -16,7 +17,7 @@
       if (data) {
         totalItems = data.length;
         cleanItems = data.filter(i => i.status === 'Clean').length;
-        dirtyItems = data.filter(i => i.status === 'Dirty' || i.status === 'Laundry' || i.status === 'Drying').length;
+        dirtyItems = data.filter(isDirty).length;
       }
     }
     loading = false;
@@ -42,10 +43,10 @@
         <p class="text-[10px] font-black uppercase tracking-tight text-gray-400 mb-1.5">Clean</p>
         <p class="text-3xl font-black text-green-500">{cleanItems}</p>
       </div>
-      <div class="bg-white rounded-[20px] p-4 shadow-sm border border-pink-50">
+      <a href="/laundry" class="bg-white rounded-[20px] p-4 shadow-sm border border-pink-50 active:scale-95 transition-all">
         <p class="text-[10px] font-black uppercase tracking-tight text-gray-400 mb-1.5">Laundry</p>
         <p class="text-3xl font-black text-red-400">{dirtyItems}</p>
-      </div>
+      </a>
     </div>
 
     <div class="flex flex-col gap-4">

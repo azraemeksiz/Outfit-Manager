@@ -149,11 +149,9 @@
     });
   }
 
-  function dirtyLabel(status: string): string {
-    if (status === 'Dirty') return 'needs washing';
-    if (status === 'Laundry') return 'in the wash';
-    if (status === 'Drying') return 'still drying';
-    return status;
+  // clean or dirty (2026-12-15): the old 'Laundry' and 'Drying' also need washing
+  function dirtyLabel(_status: string): string {
+    return 'needs washing';
   }
 
   $: sortedEntries = Object.entries(entries).sort(([a], [b]) => a.localeCompare(b));
