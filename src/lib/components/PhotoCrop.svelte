@@ -41,7 +41,7 @@
 
 <div class="fixed inset-0 z-[300] bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
   <div class="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl px-5 pt-5 max-h-[95vh] overflow-y-auto" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));">
-    <h2 class="font-serif text-2xl text-gray-900">Crop photo</h2>
+    <h2 class="text-2xl font-semibold text-gray-900">Crop photo</h2>
     <p class="text-sm text-gray-500 mt-0.5 mb-4">Drag the sides of the frame. What is outside the frame is cut away.</p>
 
     <div bind:this={box} class="crop-area relative mx-auto select-none touch-none" style="max-width: 300px;">
