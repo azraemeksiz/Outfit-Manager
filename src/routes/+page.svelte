@@ -13,7 +13,8 @@
   let parts: DayPart[] = [];
   let weatherMessage = 'Loading the weather...';
 
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const now0 = new Date();
+  const today = `${now0.toLocaleDateString('en-GB', { weekday: 'long' })}, ${now0.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 
   async function loadWeather(lat: number, lon: number) {
     try {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trimmedUrl } from '$lib/photoCrop';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { paletteForItem } from '$lib/palette';
@@ -118,11 +119,12 @@
     {:else}
       <div class="grid grid-cols-2 gap-4">
         {#each filteredItems as item}
-          <div class="group bg-white rounded-lg overflow-hidden border border-gray-50 transition-all duration-300">
+          <div class="group bg-white rounded-lg overflow-hidden border border-gray-200">
 
             <div class="aspect-[3/4] bg-white flex items-center justify-center transition-transform duration-500 relative overflow-hidden">
               {#if item.photo_url}
-                <img src={item.photo_url} alt={item.name} class="w-full h-full {item.category === 'dress' ? 'object-contain' : 'object-cover'}" />
+                <img src={trimmedUrl(item.photo_url)} alt={item.name} class="max-w-full max-h-full object-contain p-4"
+                  on:error={(e) => { const img = e.currentTarget as HTMLImageElement; if (item.photo_url && img.src !== item.photo_url) img.src = item.photo_url; }} />
               {:else}
                 <span class="text-gray-400 font-semibold text-xs">{item.category}</span>
               {/if}
