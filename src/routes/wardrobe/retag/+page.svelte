@@ -70,14 +70,14 @@
 <div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
     <a href="/wardrobe" class="text-pink-500 font-bold text-sm">← Back to Wardrobe</a>
-    <h1 class="text-3xl font-black text-gray-900 mt-3 tracking-tight">Review your pieces</h1>
+    <h1 class="text-3xl font-semibold text-gray-900 mt-3 tracking-tight">Review your pieces</h1>
     <p class="text-gray-400 mt-1 text-sm">
       The app looks at each photo and suggests the type, category and seasons. Pick the fit, fix what is wrong and press Save.
       The first time it downloads a model (about 90 MB).
     </p>
 
     {#if missingColumn}
-      <p class="mt-4 text-sm font-bold text-amber-700 bg-amber-50 rounded-2xl p-4">
+      <p class="mt-4 text-sm font-bold text-amber-700 bg-amber-50 rounded-lg p-4">
         The database has no "type" column yet. Run <code>supabase/migrations/20261117_items_type.sql</code> in the Supabase SQL editor, then reload.
       </p>
     {/if}

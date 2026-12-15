@@ -57,7 +57,7 @@
 </script>
 
 <div class="min-h-screen bg-gray-50 p-6">
-  <div class="max-w-lg mx-auto bg-white rounded-xl shadow-sm p-6">
+  <div class="max-w-lg mx-auto bg-white rounded-xl p-6">
 
     <div class="flex items-center gap-3 mb-6">
       <a href="/wardrobe" class="text-gray-400 hover:text-black">← Back</a>

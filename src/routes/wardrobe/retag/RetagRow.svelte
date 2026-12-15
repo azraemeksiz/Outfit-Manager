@@ -62,7 +62,7 @@
     `px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${on ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}`;
 </script>
 
-<div class="bg-white rounded-[24px] p-4 shadow-sm border border-gray-50 {saved ? 'opacity-60' : ''}">
+<div class="bg-white rounded-lg p-4 border border-gray-50 {saved ? 'opacity-60' : ''}">
   <div class="flex gap-3 items-start">
     <div class="w-20 h-24 rounded-xl overflow-hidden bg-white border border-gray-100 flex-shrink-0">
       {#if item.photo_url}
@@ -94,7 +94,7 @@
   </div>
 
   {#if typeOptions.length}
-    <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mt-3 mb-1">Type</p>
+    <p class="text-[11px] font-semibold text-gray-400 mt-3 mb-1">Type</p>
     <div class="flex flex-wrap gap-1.5">
       {#each typeOptions as t}
         <button type="button" class={chip(type === t.id)} on:click={() => (type = type === t.id ? null : t.id)}>{t.label}</button>
@@ -103,7 +103,7 @@
   {/if}
 
   {#if needsFit(category)}
-    <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mt-3 mb-1">Fit</p>
+    <p class="text-[11px] font-semibold text-gray-400 mt-3 mb-1">Fit</p>
     <div class="flex flex-wrap gap-1.5">
       {#each FITS as f}
         <button type="button" class={chip(fit === f)} on:click={() => (fit = fit === f ? null : f)}>{f}</button>
@@ -111,7 +111,7 @@
     </div>
   {/if}
 
-  <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mt-3 mb-1">Season</p>
+  <p class="text-[11px] font-semibold text-gray-400 mt-3 mb-1">Season</p>
   <div class="flex flex-wrap gap-1.5">
     {#each SEASON_TAGS as s}
       <button type="button" class={chip(seasons.includes(s))} on:click={() => (seasons = toggle(seasons, s))}>{seasonLabel(s)}</button>

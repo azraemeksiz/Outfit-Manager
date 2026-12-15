@@ -122,7 +122,7 @@
   <div class="max-w-xl mx-auto">
 
     <header class="mb-8">
-      <h1 class="text-4xl font-black text-gray-900 tracking-tight">Settings</h1>
+      <h1 class="text-4xl font-semibold text-gray-900 tracking-tight">Settings</h1>
       <p class="text-gray-500 mt-2">
         Everyone feels the cold differently. Tell the app which temperatures feel cold, cool and warm to you,
         and it picks your coat, jacket and shoes from that.
@@ -137,8 +137,8 @@
       <div class="space-y-5">
 
         <!-- Your temperatures at a glance -->
-        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
-          <p class="font-black text-gray-900 mb-4">Your temperatures at a glance</p>
+        <div class="bg-white rounded-lg p-6 border border-pink-100">
+          <p class="font-semibold text-gray-900 mb-4">Your temperatures at a glance</p>
           <div class="relative h-4 rounded-full overflow-hidden flex" aria-hidden="true">
             <div class="h-full bg-sky-300" style="width: {pos(coldThreshold)}"></div>
             <div class="h-full bg-teal-200" style="width: calc({pos(lightLimit)} - {pos(coldThreshold)})"></div>
@@ -174,15 +174,15 @@
         </div>
 
         <!-- 1. Coat temperature -->
-        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+        <div class="bg-white rounded-lg p-6 border border-pink-100">
           <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">1. When do you need a warm coat?</p>
+              <p class="font-semibold text-gray-900">1. When do you need a warm coat?</p>
               <p class="text-sm text-gray-500 mt-1">
                 Below this temperature you get a long coat or a puffer and boots.
               </p>
             </div>
-            <span class="text-2xl font-black text-pink-500">{coldThreshold}°C</span>
+            <span class="text-2xl font-semibold text-pink-500">{coldThreshold}°C</span>
           </div>
           <input
             type="range"
@@ -200,16 +200,16 @@
         </div>
 
         <!-- 2. Light jacket limit -->
-        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+        <div class="bg-white rounded-lg p-6 border border-pink-100">
           <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">2. Up to which temperature do you still want a light jacket?</p>
+              <p class="font-semibold text-gray-900">2. Up to which temperature do you still want a light jacket?</p>
               <p class="text-sm text-gray-500 mt-1">
                 Between your coat temperature and this one you get a light jacket or cardigan instead of a coat.
                 Warmer than this, no jacket.
               </p>
             </div>
-            <span class="text-2xl font-black text-pink-500">{lightLimit}°C</span>
+            <span class="text-2xl font-semibold text-pink-500">{lightLimit}°C</span>
           </div>
           <input
             type="range"
@@ -232,15 +232,15 @@
         </div>
 
         <!-- 3. Warm temperature -->
-        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
+        <div class="bg-white rounded-lg p-6 border border-pink-100">
           <div class="flex items-start gap-3 mb-1">
             <div class="flex-1">
-              <p class="font-black text-gray-900">3. When is it warm for you?</p>
+              <p class="font-semibold text-gray-900">3. When is it warm for you?</p>
               <p class="text-sm text-gray-500 mt-1">
                 Above this temperature you get no sweaters, hoodies or winter pieces.
               </p>
             </div>
-            <span class="text-2xl font-black text-pink-500">{heatThreshold}°C</span>
+            <span class="text-2xl font-semibold text-pink-500">{heatThreshold}°C</span>
           </div>
           <input
             type="range"
@@ -258,8 +258,8 @@
         </div>
 
         <!-- What the app has learned -->
-        <div class="bg-white rounded-[24px] p-6 shadow-sm border border-pink-100">
-          <p class="font-black text-gray-900">What the app has learned about you</p>
+        <div class="bg-white rounded-lg p-6 border border-pink-100">
+          <p class="font-semibold text-gray-900">What the app has learned about you</p>
           <p class="text-sm text-gray-500 mt-1">
             From the outfits you marked as worn or did not like. Older feedback slowly counts less, so this follows your taste when it changes.
           </p>
@@ -273,7 +273,7 @@
         </div>
 
         {#if message}
-          <div class="p-4 rounded-2xl text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-pink-50 text-pink-500'}">
+          <div class="p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-pink-50 text-pink-500'}">
             {message}
           </div>
         {/if}
@@ -281,7 +281,7 @@
         <button
           on:click={saveSettings}
           disabled={saving}
-          class="w-full py-5 rounded-2xl font-black text-lg text-white transition-all active:scale-95 disabled:opacity-50"
+          class="w-full py-5 rounded-lg font-semibold text-lg text-white transition-all active:scale-95 disabled:opacity-50"
           style="background: var(--accent);"
         >
           {saving ? 'SAVING...' : 'SAVE SETTINGS'}

@@ -24,24 +24,24 @@
 
     <div class="text-center mb-10">
       <div class="text-5xl mb-4">👗</div>
-      <h1 class="text-3xl font-black text-gray-900 tracking-tight">OUTFIX</h1>
+      <h1 class="text-3xl font-semibold text-gray-900 tracking-tight">OUTFIX</h1>
       <p class="text-gray-400 mt-1 text-sm">Your smart outfit planner</p>
     </div>
 
-    <div class="bg-white rounded-[28px] p-8 shadow-sm border border-pink-100">
+    <div class="bg-white rounded-lg p-8 border border-pink-100">
 
       <input
         type="email"
         placeholder="Email"
         bind:value={email}
-        class="w-full bg-gray-50 rounded-2xl px-4 py-3.5 mb-3 font-medium text-gray-800 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none"
+        class="w-full bg-gray-50 rounded-lg px-4 py-3.5 mb-3 font-medium text-gray-800 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none"
       />
 
       <input
         type="password"
         placeholder="Password"
         bind:value={password}
-        class="w-full bg-gray-50 rounded-2xl px-4 py-3.5 mb-4 font-medium text-gray-800 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none"
+        class="w-full bg-gray-50 rounded-lg px-4 py-3.5 mb-4 font-medium text-gray-800 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none"
       />
 
       {#if errorMsg}
@@ -51,7 +51,7 @@
       <button
         onclick={handleLogin}
         disabled={loading}
-        class="w-full py-4 rounded-2xl font-black text-white text-base transition-all active:scale-95 disabled:opacity-50"
+        class="w-full py-4 rounded-lg font-semibold text-white text-base transition-all active:scale-95 disabled:opacity-50"
         style="background: var(--accent);"
       >
         {loading ? 'Logging in...' : 'Login'}

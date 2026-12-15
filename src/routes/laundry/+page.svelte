@@ -37,7 +37,7 @@
 <div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
     <header class="mb-6">
-      <h1 class="text-4xl font-black text-[#1A1C1E] tracking-tight">Laundry</h1>
+      <h1 class="text-4xl font-semibold text-[#1A1C1E] tracking-tight">Laundry</h1>
       <p class="text-gray-400 mt-1 text-sm">
         {#if loading}Loading...{:else if dirty.length === 0}Nothing to wash 🎉{:else}{dirty.length === 1 ? '1 piece to wash' : `${dirty.length} pieces to wash`}. Dirty pieces are not suggested.{/if}
       </p>
@@ -49,14 +49,14 @@
       <button
         on:click={() => markWashed(dirty.map((p) => p.id))}
         disabled={saving}
-        class="w-full mb-6 py-4 rounded-[20px] bg-pink-500 text-white font-black shadow-md active:scale-95 transition-all disabled:opacity-50"
+        class="w-full mb-6 py-4 rounded-lg bg-pink-500 text-white font-semibold active:scale-95 transition-all disabled:opacity-50"
       >
         🧺 Everything is washed
       </button>
 
       <div class="grid grid-cols-2 gap-4">
         {#each dirty as p (p.id)}
-          <div class="bg-white rounded-[24px] overflow-hidden shadow-sm border border-gray-50">
+          <div class="bg-white rounded-lg overflow-hidden border border-gray-50">
             <div class="aspect-square bg-[#F1F4F9] flex items-center justify-center">
               {#if p.photo_url}
                 <img src={p.photo_url} alt={p.name} class="w-full h-full object-contain" />

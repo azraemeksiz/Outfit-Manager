@@ -297,21 +297,21 @@
 </script>
 
 <div class="min-h-screen bg-white pb-24 p-6 font-sans">
-  <div class="bg-white w-full max-w-xl mx-auto rounded-[32px] shadow-sm border border-gray-100 p-8 md:p-12">
+  <div class="bg-white w-full max-w-xl mx-auto rounded-lg border border-gray-100 p-8 md:p-12">
     <header class="mb-10">
       <a href="/wardrobe" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Wardrobe</a>
-      <h1 class="text-4xl font-black text-gray-900 mt-4 tracking-tight">Add New Item</h1>
+      <h1 class="text-4xl font-semibold text-gray-900 mt-4 tracking-tight">Add New Item</h1>
       <p class="text-gray-400 mt-2 text-lg">Bring a new piece into your digital closet.</p>
     </header>
 
     <form on:submit|preventDefault={handleAddItem} class="space-y-6">
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Photo</label>
+        <label class="text-xs font-semibold text-gray-400 ml-1">Photo</label>
         <label class="block cursor-pointer">
           <input type="file" accept="image/*" on:change={handleFileSelect} class="hidden" />
           {#if photoPreview}
-            <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-gray-50">
+            <div class="relative w-full aspect-square rounded-lg overflow-hidden bg-gray-50">
               <img src={photoPreview} alt="Preview" class="w-full h-full object-cover" />
               {#if uploadStatus === 'uploading'}
                 <span class="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold px-3 py-1 rounded-full">Removing background…</span>
@@ -325,7 +325,7 @@
               </div>
             </div>
           {:else}
-            <div class="w-full aspect-square rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center hover:border-pink-300 hover:bg-pink-50 transition-all">
+            <div class="w-full aspect-square rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center hover:border-pink-300 hover:bg-pink-50 transition-all">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
@@ -337,21 +337,21 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Item Name</label>
+        <label class="text-xs font-semibold text-gray-400 ml-1">Item Name</label>
         <input bind:value={name} type="text" placeholder="e.g. Vintage Denim Jacket" required
-          class="w-full bg-gray-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-pink-300 outline-none placeholder:text-gray-300" />
+          class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none placeholder:text-gray-300" />
       </div>
 
       <div class="space-y-2">
         <div class="flex items-center justify-between ml-1">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400">Category</label>
+          <label class="text-xs font-semibold text-gray-400">Category</label>
           {#if typeStatus === 'thinking'}
             <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
           {:else if categoryAuto}
             <span class="text-xs font-bold text-green-500">Suggested ✓ {Math.round((overall?.best.p ?? 0) * 100)}%</span>
           {/if}
         </div>
-        <select bind:value={category} on:change={onCategoryChange} class="w-full bg-gray-50 border-none rounded-2xl p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
+        <select bind:value={category} on:change={onCategoryChange} class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
           <option value="top">Top</option>
           <option value="bottom">Bottom</option>
           <option value="dress">Dress</option>
@@ -363,7 +363,7 @@
       {#if typeOptions.length}
         <div class="space-y-2">
           <div class="flex items-center justify-between ml-1">
-            <label class="text-xs font-black uppercase tracking-widest text-gray-400">Type <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
+            <label class="text-xs font-semibold text-gray-400">Type <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
             {#if typeStatus === 'thinking'}
               <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
             {:else if typeDecision?.mode === 'auto' && !typeTouched}
@@ -382,7 +382,7 @@
               <button
                 type="button"
                 on:click={() => chooseType(t.id)}
-                class="py-3 rounded-2xl font-bold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : likely && !typeTouched ? 'bg-pink-50 text-pink-500 ring-1 ring-pink-300' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
+                class="py-3 rounded-lg font-bold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : likely && !typeTouched ? 'bg-pink-50 text-pink-500 ring-1 ring-pink-300' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
               >
                 {t.label}
               </button>
@@ -393,13 +393,13 @@
 
       {#if showFit}
         <div class="space-y-2">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
+          <label class="text-xs font-semibold text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
           <div class="grid grid-cols-3 gap-2">
             {#each [['slim', 'Slim'], ['regular', 'Regular'], ['loose', 'Loose']] as [value, label]}
               <button
                 type="button"
                 on:click={() => (fit = fit === value ? null : value)}
-                class="py-3 rounded-2xl font-bold text-sm transition-all {fit === value ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
+                class="py-3 rounded-lg font-bold text-sm transition-all {fit === value ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
               >
                 {label}
               </button>
@@ -410,14 +410,14 @@
       {/if}
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
+        <label class="text-xs font-semibold text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
           {#if seasonsSuggested}<span class="normal-case tracking-normal font-bold text-green-500">· suggested ✓ change if needed</span>{/if}</label>
         <div class="grid grid-cols-2 gap-2">
           {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
             <button
               type="button"
               on:click={() => toggleSeason(s)}
-              class="py-3 rounded-2xl font-bold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
+              class="py-3 rounded-lg font-bold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
             >
               {s === 'all-season' ? 'All Season' : s === 'spring-fall' ? 'Spring/Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
             </button>
@@ -427,7 +427,7 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between ml-1 mb-1">
-          <label class="text-xs font-black uppercase tracking-widest text-gray-400">Color</label>
+          <label class="text-xs font-semibold text-gray-400">Color</label>
           {#if colorDetected}
             <span class="text-xs font-bold text-green-500">Auto-detected ✓</span>
           {:else if uploadStatus === 'uploading'}
@@ -441,24 +441,24 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-xs font-black uppercase tracking-widest text-gray-400 ml-1">Pattern</label>
+        <label class="text-xs font-semibold text-gray-400 ml-1">Pattern</label>
         <button
           type="button"
           on:click={() => (is_patterned = !is_patterned)}
-          class="w-full bg-gray-50 rounded-2xl p-4 font-bold text-sm transition-all {is_patterned ? 'text-pink-500 ring-2 ring-pink-400' : 'text-gray-400'}"
+          class="w-full bg-gray-50 rounded-lg p-4 font-bold text-sm transition-all {is_patterned ? 'text-pink-500 ring-2 ring-pink-400' : 'text-gray-400'}"
         >
           {is_patterned ? '✓ Patterned' : 'Solid'}
         </button>
       </div>
 
       {#if message}
-        <div class="p-4 rounded-2xl text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
+        <div class="p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
           {message}
         </div>
       {/if}
 
       <button type="submit" disabled={loading}
-        class="w-full text-white py-5 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
+        class="w-full text-white py-5 rounded-lg font-semibold text-lg hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
         style="background: var(--accent);">
         {#if uploading}
           UPLOADING PHOTO...

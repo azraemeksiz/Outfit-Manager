@@ -66,16 +66,16 @@
 
     <header class="flex justify-between items-center mb-6">
       <div>
-        <h1 class="text-4xl font-black text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
+        <h1 class="text-4xl font-semibold text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
         <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-bold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
       </div>
-      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-2xl font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
+      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-lg font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
         + Add
       </a>
     </header>
 
     {#if !loading && items.some((i) => !i.type && i.category !== 'accessory')}
-      <a href="/wardrobe/retag" class="block mb-5 text-sm font-bold text-pink-600 bg-pink-50 rounded-2xl px-4 py-3">
+      <a href="/wardrobe/retag" class="block mb-5 text-sm font-bold text-pink-600 bg-pink-50 rounded-lg px-4 py-3">
         ✨ {items.filter((i) => !i.type && i.category !== 'accessory').length} pieces have no type yet. Review them with suggestions →
       </a>
     {/if}
@@ -98,7 +98,7 @@
       </div>
 
     {:else if items.length === 0}
-      <div class="flex flex-col items-center justify-center py-32 bg-white rounded-[32px] border border-dashed border-gray-200 shadow-sm">
+      <div class="flex flex-col items-center justify-center py-32 bg-white rounded-lg border border-dashed border-gray-200">
         <div class="bg-pink-50 p-6 rounded-full mb-6">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -110,7 +110,7 @@
       </div>
 
     {:else if filteredItems.length === 0}
-      <div class="flex flex-col items-center justify-center py-32 bg-white rounded-[32px] border border-dashed border-gray-200 shadow-sm">
+      <div class="flex flex-col items-center justify-center py-32 bg-white rounded-lg border border-dashed border-gray-200">
         <h2 class="text-2xl font-bold text-gray-900">No {activeFilter.toLowerCase()} items</h2>
         <p class="text-gray-500 mt-2">Add some {activeFilter.toLowerCase()} items to your wardrobe.</p>
       </div>
@@ -118,30 +118,30 @@
     {:else}
       <div class="grid grid-cols-2 gap-4">
         {#each filteredItems as item}
-          <div class="group bg-white rounded-[28px] overflow-hidden shadow-sm border border-gray-50 hover:shadow-xl transition-all duration-300">
+          <div class="group bg-white rounded-lg overflow-hidden border border-gray-50 transition-all duration-300">
 
             <div class="aspect-[3/4] bg-white flex items-center justify-center transition-transform duration-500 relative overflow-hidden">
               {#if item.photo_url}
                 <img src={item.photo_url} alt={item.name} class="w-full h-full {item.category === 'dress' ? 'object-contain' : 'object-cover'}" />
               {:else}
-                <span class="text-gray-400 font-bold uppercase tracking-widest text-xs">{item.category}</span>
+                <span class="text-gray-400 font-bold text-xs">{item.category}</span>
               {/if}
 
-              <div class="absolute bottom-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-gray-600 uppercase">
+              <div class="absolute bottom-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-gray-600">
                 {item.seasons?.[0] || 'All Season'}
               </div>
 
-              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all hover:scale-105 {statusColors[shownStatus(item)]}">
+              <button on:click={() => cycleStatus(item)} class="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold transition-all {statusColors[shownStatus(item)]}">
                 {shownStatus(item)}
               </button>
 
-              <a href="/wardrobe/edit/{item.id}" class="absolute top-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-pink-400 hover:bg-pink-50 w-8 h-8 rounded-full flex items-center justify-center shadow-sm">
+              <a href="/wardrobe/edit/{item.id}" class="absolute top-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-pink-400 hover:bg-pink-50 w-8 h-8 rounded-md flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 012.828 2.828L11.828 15.828a2 2 0 01-1.414.586H9v-2a2 2 0 01.586-1.414z" />
                 </svg>
               </a>
 
-              <button on:click={() => deleteItem(item.id)} disabled={deletingId === item.id} class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-red-500 hover:bg-red-50 w-8 h-8 rounded-full flex items-center justify-center shadow-sm">
+              <button on:click={() => deleteItem(item.id)} disabled={deletingId === item.id} class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-md text-red-500 hover:bg-red-50 w-8 h-8 rounded-full flex items-center justify-center">
                 {#if deletingId === item.id}
                   <div class="animate-spin w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full"></div>
                 {:else}
@@ -158,7 +158,7 @@
                 <p class="text-sm text-gray-500 capitalize">{item.category}</p>
                 <div class="flex items-center -space-x-1">
                   {#each paletteForItem(item.selected_color, item.colors) as c}
-                    <div class="w-4 h-4 rounded-full border border-white shadow-sm" style="background-color: {c}"></div>
+                    <div class="w-4 h-4 rounded-full border border-white" style="background-color: {c}"></div>
                   {/each}
                 </div>
               </div>

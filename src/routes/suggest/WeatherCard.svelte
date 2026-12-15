@@ -14,9 +14,9 @@
   const dispatch = createEventDispatcher<{ retry: void }>();
 </script>
 
-<div class="bg-white rounded-[24px] p-6 mb-6 shadow-sm border border-gray-50 flex items-center justify-between">
+<div class="bg-white rounded-lg p-6 mb-6 border border-gray-50 flex items-center justify-between">
   <div>
-    <p class="text-xs font-black uppercase tracking-widest text-gray-400 mb-1">Current Weather</p>
+    <p class="text-xs font-semibold text-gray-400 mb-1">Current Weather</p>
     {#if manualTemperature === null && weatherLoading}
       <p class="text-gray-400 font-medium">Fetching weather...</p>
     {:else if manualTemperature === null && weatherError}
@@ -24,7 +24,7 @@
       <p class="text-gray-400 text-xs mt-1">Suggestions will be based on color and preferences only.</p>
       <button on:click={() => dispatch('retry')} class="mt-2 text-pink-500 font-bold text-sm hover:underline">Try again</button>
     {:else if temperature !== null}
-      <p class="text-3xl font-black text-gray-900">{temperature}°C <span class="text-base font-medium text-gray-400">{manualTemperature !== null ? 'manual' : 'feels like'}</span></p>
+      <p class="text-3xl font-semibold text-gray-900">{temperature}°C <span class="text-base font-medium text-gray-400">{manualTemperature !== null ? 'manual' : 'feels like'}</span></p>
       <p class="text-sm text-gray-400 mt-1">
         {#if temperature < coldThreshold}Cold ❄️
         {:else if temperature > heatThreshold}Warm ☀️
@@ -44,9 +44,9 @@
   </div>
 </div>
 
-<div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-gray-50">
+<div class="bg-white rounded-lg p-5 mb-6 border border-gray-50">
   <div class="flex items-center justify-between mb-2">
-    <p class="text-xs font-black uppercase tracking-widest text-gray-400">Try another temperature</p>
+    <p class="text-xs font-semibold text-gray-400">Try another temperature</p>
     {#if manualTemperature !== null}
       <button on:click={() => (manualTemperature = null)} class="text-pink-500 font-bold text-xs hover:underline">
         Use real weather

@@ -163,23 +163,23 @@
 
     <header class="mb-6">
       <a href="/outfits" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back</a>
-      <h1 class="text-4xl font-black text-gray-900 mt-3 tracking-tight">Create Outfit</h1>
+      <h1 class="text-4xl font-semibold text-gray-900 mt-3 tracking-tight">Create Outfit</h1>
       <p class="text-gray-400 mt-1 text-sm">Drag items into the slots or tap to select.</p>
     </header>
 
     <!-- Outfit name -->
-    <div class="bg-white rounded-[20px] p-5 mb-5 shadow-sm border border-gray-50">
+    <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
       <input
         bind:value={outfitName}
         type="text"
         placeholder="Outfit name — e.g. Monday Casual"
-        class="w-full bg-gray-50 rounded-2xl px-5 py-4 font-bold text-gray-900 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none text-lg"
+        class="w-full bg-gray-50 rounded-lg px-5 py-4 font-bold text-gray-900 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none text-lg"
       />
     </div>
 
     <!-- Outfit canvas / slots -->
-    <div class="bg-white rounded-[24px] p-5 mb-5 shadow-sm border border-gray-50">
-      <p class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Outfit Canvas</p>
+    <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
+      <p class="text-xs font-semibold text-gray-400 mb-4">Outfit Canvas</p>
       <div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
         {#each Object.keys(slots) as cat}
           {@const item = slots[cat]}
@@ -191,7 +191,7 @@
             on:dragover={(e) => handleSlotDragOver(e, cat)}
             on:dragleave={handleSlotDragLeave}
             on:drop={(e) => handleSlotDrop(e, cat)}
-            class="relative aspect-square rounded-2xl border-2 transition-all flex flex-col items-center justify-center overflow-hidden
+            class="relative aspect-square rounded-lg border-2 transition-all flex flex-col items-center justify-center overflow-hidden
               {item ? 'border-transparent' : isOver && compatible ? 'border-pink-300 bg-pink-50' : 'border-dashed border-gray-200 hover:border-gray-300'}"
           >
             {#if item}
@@ -202,7 +202,7 @@
                 <div class="absolute inset-0" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
               {/if}
               <div class="absolute inset-0 bg-black/10"></div>
-              <p class="absolute bottom-1 left-0 right-0 text-center text-[9px] font-black text-white uppercase tracking-wide drop-shadow z-10 truncate px-1">
+              <p class="absolute bottom-1 left-0 right-0 text-center text-[9px] font-semibold text-white drop-shadow z-10 truncate px-1">
                 {item.name}
               </p>
               <button
@@ -214,7 +214,7 @@
             {:else}
               <!-- Empty slot -->
               <span class="text-2xl mb-1 opacity-40">{SLOT_ICONS[cat]}</span>
-              <span class="text-[9px] font-black uppercase tracking-wide text-gray-400">{SLOT_LABELS[cat]}</span>
+              <span class="text-[9px] font-semibold text-gray-400">{SLOT_LABELS[cat]}</span>
               {#if isOver && compatible}
                 <span class="text-[8px] text-pink-400 font-bold mt-0.5">Drop here</span>
               {/if}
@@ -233,8 +233,8 @@
     </div>
 
     <!-- Wardrobe items -->
-    <div class="bg-white rounded-[24px] p-5 shadow-sm border border-gray-50">
-      <p class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Your Wardrobe</p>
+    <div class="bg-white rounded-lg p-5 border border-gray-50">
+      <p class="text-xs font-semibold text-gray-400 mb-4">Your Wardrobe</p>
 
       <!-- Category filter -->
       <div class="flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-none">
@@ -270,7 +270,7 @@
               role="button"
               tabindex="0"
               on:keydown={(e) => e.key === 'Enter' && !disabled && clickItem(item)}
-              class="relative aspect-square rounded-2xl overflow-hidden cursor-pointer transition-all select-none
+              class="relative aspect-square rounded-lg overflow-hidden cursor-pointer transition-all select-none
                 {selected ? 'ring-2 ring-pink-400 scale-95' : ''}
                 {disabled ? 'opacity-25 cursor-not-allowed' : 'hover:scale-95 active:scale-90'}"
             >
@@ -313,7 +313,7 @@
     </div>
 
     {#if message}
-      <div class="mt-4 p-4 rounded-2xl text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
+      <div class="mt-4 p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
         {message}
       </div>
     {/if}
@@ -321,7 +321,7 @@
     <button
       on:click={saveOutfit}
       disabled={saving || selectedCount === 0}
-      class="w-full mt-5 text-white py-5 rounded-2xl font-black text-lg hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-40"
+      class="w-full mt-5 text-white py-5 rounded-lg font-semibold text-lg hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-40"
       style="background: var(--accent);"
     >
       {saving ? 'SAVING...' : `SAVE OUTFIT${selectedCount > 0 ? ` (${selectedCount} items)` : ''}`}

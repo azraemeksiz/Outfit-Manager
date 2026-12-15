@@ -7,7 +7,8 @@ import Page from './+page.svelte';
 const fake = vi.hoisted(() => ({
   items: [] as Record<string, unknown>[],
   outfits: [] as Record<string, unknown>[],
-  updates: [] as { table: string; row: Record<string, unknown> }[]
+  updates: [] as { table: string; row: Record<string, unknown>; ids?: number[] }[],
+  inserts: [] as { table: string; rows: unknown }[]
 }));
 
 vi.mock('$lib/supabase', () => {
@@ -19,6 +20,20 @@ vi.mock('$lib/supabase', () => {
       order: () => q,
       update: (row: Record<string, unknown>) => {
         fake.updates.push({ table, row });
+        result = { data: null, error: null };
+        return q;
+      },
+      in: (_col: string, ids: number[]) => {
+        const last = fake.updates[fake.updates.length - 1];
+        if (last) last.ids = ids;
+        return q;
+      },
+      insert: (rows: unknown) => {
+        fake.inserts.push({ table, rows });
+        result = { data: null, error: null };
+        return q;
+      },
+      maybeSingle: () => {
         result = { data: null, error: null };
         return q;
       },
@@ -82,5 +97,33 @@ describe('Outfits page: editing a saved outfit', () => {
     await click('Save changes');
     await vi.waitFor(() => expect(fake.updates.length).toBe(1));
     expect((fake.updates[0].row.item_list as { id: number }[]).map((i) => i.id).sort()).toEqual([1, 2, 5]);
+  });
+});
+
+describe('Outfits page: wore it today (2026-12-15)', () => {
+  it('the button is on every outfit; it records the day and sends the chosen pieces to the wash', async () => {
+    fake.items = [
+      piece(1, 'white tee', 'top', 'tshirt', '#f5f5f5'),
+      piece(2, 'navy jeans', 'bottom', 'jeans', '#1b2a4a'),
+      piece(5, 'white sneakers', 'shoes', 'sneakers', '#f5f5f5')
+    ];
+    fake.outfits = [{ id: 10, name: 'Monday', item_list: [1, 2, 5].map((id) => ({ id, name: fake.items.find((i) => i.id === id)!.name, category: 'top' })) }];
+    fake.updates = [];
+    fake.inserts = [];
+    app = mount(Page, { target: document.body });
+    await vi.waitFor(() => expect(text()).toContain('Monday'));
+    await click('Wore it today');
+    expect(text()).toContain('Which pieces go to the wash?');
+    // the sneakers stay clean
+    const sneakers = [...document.querySelectorAll('label')].find((l) => l.textContent?.includes('white sneakers'))!.querySelector('input')!;
+    sneakers.click();
+    await tick();
+    await click('Save');
+    await vi.waitFor(() => expect(text()).toContain('Worn today, 2 pieces in the wash.'));
+    // the saved outfit is used (no new outfit), the day goes into the calendar
+    expect(fake.inserts.filter((i) => i.table === 'outfits')).toHaveLength(0);
+    expect(fake.inserts.find((i) => i.table === 'calendar_entries')?.rows).toEqual([expect.objectContaining({ outfit_id: 10, is_worn: true })]);
+    const wash = fake.updates.find((u) => u.table === 'items' && u.row.status === 'Dirty');
+    expect(wash?.ids?.sort()).toEqual([1, 2]);
   });
 });

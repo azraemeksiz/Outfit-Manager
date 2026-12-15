@@ -210,11 +210,11 @@
 
     <header class="mb-6 flex items-end justify-between">
       <div>
-        <h1 class="text-4xl font-black text-gray-900 tracking-tight">Calendar</h1>
+        <h1 class="text-4xl font-semibold text-gray-900 tracking-tight">Calendar</h1>
         <p class="text-gray-400 mt-1 text-sm">Plan your outfits ahead of time.</p>
       </div>
       {#if !loading && sortedEntries.length > 0}
-        <span class="text-xs font-black px-3 py-1.5 rounded-full mb-1"
+        <span class="text-xs font-semibold px-3 py-1.5 rounded-full mb-1"
           style="background: rgba(249,168,212,0.2); color: #e879a8">
           {sortedEntries.length} planned
         </span>
@@ -227,22 +227,22 @@
       </div>
     {:else}
 
-      <div class="bg-white rounded-[28px] p-5 shadow-sm border border-gray-100">
+      <div class="bg-white rounded-lg p-5 border border-gray-100">
         <div class="flex items-center justify-between mb-5">
           <button on:click={prevMonth}
-            class="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
+            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
             ‹
           </button>
-          <h2 class="text-base font-black text-gray-900 tracking-wide">{monthLabel}</h2>
+          <h2 class="text-base font-semibold text-gray-900 tracking-wide">{monthLabel}</h2>
           <button on:click={nextMonth}
-            class="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
+            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
             ›
           </button>
         </div>
 
         <div class="grid grid-cols-7 mb-2">
           {#each WEEKDAYS as day}
-            <div class="text-center text-[9px] font-black uppercase tracking-widest text-gray-300 py-1">{day}</div>
+            <div class="text-center text-[9px] font-semibold text-gray-300 py-1">{day}</div>
           {/each}
         </div>
 
@@ -267,7 +267,7 @@
                     <div class="absolute inset-0" style="background-color: {firstItem?.selected_color || '#f9a8d4'}"></div>
                   {/if}
                   <div class="absolute inset-0" style="background: rgba(249,168,212,0.4)"></div>
-                  <span class="absolute top-1 left-0 right-0 text-center text-[10px] font-black text-white drop-shadow-sm z-10">
+                  <span class="absolute top-1 left-0 right-0 text-center text-[10px] font-semibold text-white drop- z-10">
                     {dayNum(dateStr)}
                   </span>
                   <div class="absolute bottom-0 left-0 right-0 flex z-10">
@@ -283,7 +283,7 @@
                   </div>
                   {#if entry.is_worn}
                     <div class="absolute top-1 right-1 z-20">
-                      <span class="text-[8px] font-black bg-white/90 text-emerald-600 px-1 rounded-full leading-4">✓</span>
+                      <span class="text-[8px] font-semibold bg-white/90 text-emerald-600 px-1 rounded-full leading-4">✓</span>
                     </div>
                   {/if}
                 {:else}
@@ -302,22 +302,22 @@
 
       {#if sortedEntries.length > 0}
         <div class="mt-5 space-y-2.5">
-          <p class="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1 mb-3">Planned This Month</p>
+          <p class="text-[10px] font-semibold text-gray-400 px-1 mb-3">Planned This Month</p>
           {#each sortedEntries as [dateStr, entry]}
             {@const items = entry.outfits?.item_list || []}
             <button
               on:click={() => openDay(dateStr)}
-              class="w-full bg-white rounded-[20px] shadow-sm border border-gray-100 flex items-center gap-0 overflow-hidden hover:shadow-md transition-all text-left active:scale-[0.99]"
+              class="w-full bg-white rounded-lg border border-gray-100 flex items-center gap-0 overflow-hidden transition-all text-left active:scale-[0.99]"
             >
               <div class="flex flex-col items-center justify-center w-16 py-4 flex-shrink-0 self-stretch"
                 style="background: var(--surface)">
-                <p class="text-xl font-black text-gray-800 leading-none">{dayNum(dateStr)}</p>
-                <p class="text-[9px] text-pink-400 font-black uppercase tracking-wider mt-0.5">{formatDateShort(dateStr)}</p>
+                <p class="text-xl font-semibold text-gray-800 leading-none">{dayNum(dateStr)}</p>
+                <p class="text-[9px] text-pink-400 font-semibold mt-0.5">{formatDateShort(dateStr)}</p>
               </div>
 
               <div class="flex items-center px-3 gap-1.5 flex-shrink-0">
                 {#each items.slice(0, 3) as item, idx}
-                  <div class="rounded-xl overflow-hidden bg-gray-100 flex-shrink-0 border-2 border-white shadow-sm"
+                  <div class="rounded-xl overflow-hidden bg-gray-100 flex-shrink-0 border-2 border-white"
                     style="width:36px; height:36px; margin-left: {idx > 0 ? '-10px' : '0'}; z-index: {3 - idx}; position: relative">
                     {#if item.photo_url}
                       <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
@@ -327,20 +327,20 @@
                   </div>
                 {/each}
                 {#if items.length > 3}
-                  <span class="text-[10px] font-black text-gray-400 ml-1">+{items.length - 3}</span>
+                  <span class="text-[10px] font-semibold text-gray-400 ml-1">+{items.length - 3}</span>
                 {/if}
               </div>
 
               <div class="flex-1 min-w-0 py-4 pr-3">
-                <p class="font-black text-gray-900 text-sm truncate">{entry.outfits?.name || 'Outfit'}</p>
+                <p class="font-semibold text-gray-900 text-sm truncate">{entry.outfits?.name || 'Outfit'}</p>
                 <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                   <p class="text-[11px] text-gray-400">{items.length} items</p>
                   {#if entry.is_worn}
-                    <span class="text-[10px] font-black text-emerald-500 bg-emerald-50 px-1.5 py-0.5 rounded-full">Worn</span>
+                    <span class="text-[10px] font-semibold text-emerald-500 bg-emerald-50 px-1.5 py-0.5 rounded-full">Worn</span>
                   {:else}
                     {@const dirty = getDirtyItems(items)}
                     {#if dirty.length > 0}
-                      <span class="text-[10px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">⚠️ {dirty.length} dirty</span>
+                      <span class="text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">⚠️ {dirty.length} dirty</span>
                     {/if}
                   {/if}
                 </div>
@@ -355,7 +355,7 @@
           {/each}
         </div>
       {:else}
-        <div class="mt-5 bg-white rounded-[20px] p-10 text-center shadow-sm border border-gray-100">
+        <div class="mt-5 bg-white rounded-lg p-10 text-center border border-gray-100">
           <p class="text-2xl mb-3">🗓️</p>
           <p class="text-gray-600 font-bold">Nothing planned yet</p>
           <p class="text-gray-400 text-sm mt-1">Tap a day to assign an outfit.</p>
@@ -377,12 +377,12 @@
     <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-28 max-h-[85vh] overflow-y-auto">
       <div class="flex items-start justify-between mb-6">
         <div>
-          <p class="text-xs font-black uppercase tracking-widest text-gray-400">Assign Outfit</p>
-          <h3 class="text-xl font-black text-gray-900 mt-1">{formatDate(selectedDate)}</h3>
+          <p class="text-xs font-semibold text-gray-400">Assign Outfit</p>
+          <h3 class="text-xl font-semibold text-gray-900 mt-1">{formatDate(selectedDate)}</h3>
         </div>
         <div class="flex items-center gap-3">
           {#if entries[selectedDate]?.is_worn}
-            <span class="text-xs font-black text-green-500 bg-green-50 px-3 py-1 rounded-full">Worn ✓</span>
+            <span class="text-xs font-semibold text-green-500 bg-green-50 px-3 py-1 rounded-full">Worn ✓</span>
           {/if}
           {#if entries[selectedDate]}
             <button
@@ -416,7 +416,7 @@
             <button
               on:click={() => assignOutfit(outfit)}
               disabled={saving || entries[selectedDate]?.is_worn}
-              class="w-full flex items-center gap-4 p-4 rounded-[20px] border-2 transition-all text-left disabled:opacity-50
+              class="w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left disabled:opacity-50
                 {isAssigned ? 'border-pink-400 bg-pink-50' : 'border-gray-100 hover:border-gray-200 bg-white'}"
             >
               <div class="flex gap-1.5 flex-shrink-0">
@@ -459,7 +459,7 @@
         {#if entries[selectedDate] && !entries[selectedDate].is_worn}
           <button
             on:click={openLaundryModal}
-            class="w-full mt-4 bg-gray-900 text-white py-4 rounded-2xl font-black text-sm hover:bg-gray-700 active:scale-95 transition-all"
+            class="w-full mt-4 bg-gray-900 text-white py-4 rounded-lg font-semibold text-sm hover:bg-gray-700 active:scale-95 transition-all"
           >
             👕 Mark as Worn
           </button>
@@ -478,8 +478,8 @@
   >
     <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-28 max-h-[85vh] overflow-y-auto">
       <div class="mb-6">
-        <p class="text-xs font-black uppercase tracking-widest text-gray-400">Mark as Worn</p>
-        <h3 class="text-xl font-black text-gray-900 mt-1">Which items need washing?</h3>
+        <p class="text-xs font-semibold text-gray-400">Mark as Worn</p>
+        <h3 class="text-xl font-semibold text-gray-900 mt-1">Which items need washing?</h3>
         <p class="text-sm text-gray-400 mt-1">Unselect anything that's still clean.</p>
       </div>
 
@@ -488,7 +488,7 @@
           {@const isDirty = dirtyItemIds.has(item.id)}
           <button
             on:click={() => toggleDirty(item.id)}
-            class="w-full flex items-center gap-4 p-4 rounded-[20px] border-2 transition-all text-left
+            class="w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left
               {isDirty ? 'border-gray-900 bg-gray-50' : 'border-gray-100 bg-white opacity-50'}"
           >
             <div class="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
@@ -517,7 +517,7 @@
       <button
         on:click={confirmWorn}
         disabled={markingWorn}
-        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-2xl font-black text-base shadow-lg shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
+        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-semibold text-base shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
       >
         {markingWorn ? 'Saving...' : 'Done'}
       </button>

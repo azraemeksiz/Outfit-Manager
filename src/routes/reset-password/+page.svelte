@@ -54,7 +54,7 @@
 </script>
 
 <div class="flex flex-col items-center justify-center min-h-screen bg-gray-100">
-  <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-sm">
+  <div class="bg-white p-8 rounded-xl w-full max-w-sm">
     <h1 class="text-2xl font-bold mb-2 text-center">New Password</h1>
 
     {#if !ready}

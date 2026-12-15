@@ -82,6 +82,16 @@ let app: ReturnType<typeof mount> | null = null;
 
 const buttonWith = (text: string) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
+const lookSelect = () => document.querySelector('select[aria-label="Look"]') as HTMLSelectElement;
+const chooseLook = async (label: string) => {
+  const select = lookSelect();
+  expect(select, 'look list').toBeTruthy();
+  const option = [...select.options].find((o) => o.textContent?.trim() === label);
+  expect(option, `look "${label}"`).toBeTruthy();
+  select.value = option!.value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
+};
 const press = async (text: string) => {
   const b = buttonWith(text);
   expect(b, `button "${text}"`).toBeTruthy();
@@ -167,28 +177,27 @@ describe('Suggest page: weather', () => {
   });
 });
 
-describe('Suggest page: one list of looks (plan v4)', () => {
+describe('Suggest page: one list of looks (plan v4; a compact list since 2026-12-15)', () => {
   const LOOK_LABELS = ['Everyday', 'Smart', 'Going out', 'Formal', 'Sport', 'Indoor', 'Streetwear', 'Minimal', 'Maximalist'];
 
-  it('offers the nine looks as buttons, without Any, Party or Work/School', async () => {
+  it('offers the nine looks in one list, without Any, Party or Work/School', async () => {
     await open();
-    for (const label of LOOK_LABELS) expect(buttonWith(label), label).toBeTruthy();
-    for (const gone of ['Any', 'Party', 'Work/School']) expect(buttonWith(gone), gone).toBeUndefined();
+    const options = [...lookSelect().options].map((o) => o.textContent?.trim());
+    expect(options).toEqual(LOOK_LABELS);
   });
 
-  it('opens with Everyday selected, and one tap selects another look', async () => {
+  it('opens with Everyday selected, and another look can be chosen', async () => {
     await open();
-    expect(buttonWith('Everyday').className).toContain('bg-pink-500');
-    await press('Streetwear');
-    expect(buttonWith('Streetwear').className).toContain('bg-pink-500');
-    expect(buttonWith('Everyday').className).not.toContain('bg-pink-500');
+    expect(lookSelect().selectedOptions[0].textContent?.trim()).toBe('Everyday');
+    await chooseLook('Streetwear');
+    expect(lookSelect().selectedOptions[0].textContent?.trim()).toBe('Streetwear');
   });
 });
 
 describe('Suggest page: generating', () => {
   it('lists outfits with a score and a score breakdown', async () => {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await showDetails();
     for (const part of ['/100', 'Weather', 'Color', 'Pattern', 'Freshness', 'grey tee', 'black jeans']) {
       expect(pageText(), part).toContain(part);
@@ -199,13 +208,13 @@ describe('Suggest page: generating', () => {
     fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
     // Everyday has a fit preference -> weather 10; the chip is named after the look
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await showDetails();
     await waitForText(/Everyday \d+\/20/);
     expect(pageText()).toMatch(/Weather \d+\/10/);
 
     // Indoor has neither a fit nor a weather criterion -> no weather chip, colour 40
-    await press('Indoor');
+    await chooseLook('Indoor');
     await waitForText(/Indoor \d+\/20/);
     expect(pageText()).not.toMatch(/Weather \d+\//);
     expect(pageText()).toMatch(/Color \d+\/40/);
@@ -213,8 +222,8 @@ describe('Suggest page: generating', () => {
 
   it('a look only shows what suits it: a T-shirt with jeans is no Smart outfit, and the page says so', async () => {
     await open();
-    await press('Smart');
-    await press('GENERATE OUTFIT');
+    await chooseLook('Smart');
+    await press('Suggest outfits');
     await waitForText('No suitable outfits found.');
     expect(pageText()).toContain('suits Smart');
   });
@@ -222,19 +231,19 @@ describe('Suggest page: generating', () => {
   it('shows the fit chip only for a look with a fit preference', async () => {
     fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
-    await press('Indoor');
-    await press('GENERATE OUTFIT');
+    await chooseLook('Indoor');
+    await press('Suggest outfits');
     await showDetails();
     expect(pageText()).not.toContain('Fit ');
-    await press('Everyday');
-    await press('GENERATE OUTFIT');
+    await chooseLook('Everyday');
+    await press('Suggest outfits');
     await waitForText(/Fit \d+\/15/);
   });
 
   it('explains an empty result when the pieces do not suit the look (by type)', async () => {
     await open();
-    await press('Formal');
-    await press('GENERATE OUTFIT');
+    await chooseLook('Formal');
+    await press('Suggest outfits');
     await waitForText('No suitable outfits found.');
     expect(pageText()).toContain('do not suit Formal');
   });
@@ -259,7 +268,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: 13 };
     await open();
     await setTemperature(3);
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('black puffer');
     expect(pageText()).not.toContain('grey cardigan');
     await setTemperature(12);
@@ -273,7 +282,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: null };
     await open();
     await setTemperature(15);
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('grey cardigan');
     await setTemperature(17);
     await vi.waitFor(() => expect(pageText()).not.toContain('grey cardigan'));
@@ -284,7 +293,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     fake.profile = { cold_threshold_pref: 11, heat_threshold_pref: 25, light_outerwear_max_pref: 13 };
     await open();
     await setTemperature(12);
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('grey cardigan');
     await setTemperature(3);
     await waitForText('black puffer');
@@ -294,10 +303,10 @@ describe('Suggest page: the list follows the temperature, the look and the setti
   it('replaces the list when another look is chosen', async () => {
     fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await showDetails();
     await waitForText(/Everyday \d+\/20/);
-    await press('Indoor');
+    await chooseLook('Indoor');
     await waitForText(/Indoor \d+\/20/);
     expect(pageText()).not.toMatch(/Everyday \d+\/20/);
     // really a new list, not the old cards with a new name: Indoor counts colour out of 40
@@ -307,7 +316,7 @@ describe('Suggest page: the list follows the temperature, the look and the setti
   it('shows nothing before the first Generate', async () => {
     await open();
     await setTemperature(3);
-    await press('Indoor');
+    await chooseLook('Indoor');
     expect(pageText()).not.toContain('Outfit 1');
   });
 });
@@ -321,7 +330,7 @@ describe('Suggest page: which pieces count as clean', () => {
       piece(4, { name: 'washing jeans', category: 'bottom', type: 'jeans', selected_color: '#4a6fa5', fit: 'regular', status: 'Laundry' })
     ];
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('grey tee');
     expect(pageText()).not.toContain('dirty tee');
     expect(pageText()).not.toContain('washing jeans');
@@ -333,7 +342,7 @@ describe('Suggest page: I wore this today', () => {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   async function generate() {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
   }
 
@@ -370,7 +379,7 @@ describe('Suggest page: I wore this today', () => {
 describe('Suggest page: I don\'t like this outfit', () => {
   async function generate() {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
   }
 
@@ -397,7 +406,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
   it('a disliked outfit does not come back after loading the page again', async () => {
     fake.feedback = [{ id: 3, signal: 'dislike', look: 'everyday', outfit_key: '1-2', items: [] }];
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('No suitable outfits found.');
   });
 
@@ -414,7 +423,7 @@ describe('Suggest page: I don\'t like this outfit', () => {
 describe('Suggest page: add to calendar', () => {
   async function generateAndOpenModal() {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
     await press('Add to Calendar');
     await waitForText('Pick a date');
@@ -477,7 +486,7 @@ describe('Suggest page: rain and getting colder (2026-12-14)', () => {
     vi.stubGlobal('fetch', forecast(Array(48).fill(20), Array(48).fill(80)));
     await open();
     expect(pageText()).toContain('Take an umbrella');
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('green raincoat');
     expect(pageText()).not.toContain('denim jacket');
   });
@@ -515,7 +524,7 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
   });
   async function generate() {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
   }
 
@@ -588,7 +597,7 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
 describe('Suggest page: why this outfit, in plain words (2026-12-14)', () => {
   it('the card gives reasons in sentences; the points only after "Score details"', async () => {
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
     expect(pageText()).toContain('Only neutral colours, easy to wear.');
     expect(pageText()).toContain("You haven't worn your grey tee yet.");
@@ -618,7 +627,7 @@ describe('Suggest page: memory of the first cards (check agent 2026-12-14)', () 
   it('keeps one memory per look and saves the pieces of the first three cards under today', async () => {
     localStorage.clear();
     await open();
-    await press('GENERATE OUTFIT');
+    await press('Suggest outfits');
     await waitForText('Outfit 1');
     const saved = JSON.parse(localStorage.getItem('shownTop:everyday') ?? '{}');
     expect(saved[iso(new Date())]).toEqual(expect.arrayContaining([1, 2]));

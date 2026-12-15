@@ -464,10 +464,9 @@
 
 <div class="min-h-screen bg-white p-6 pb-24 font-sans">
   <div class="max-w-3xl mx-auto">
-    <header class="mb-10">
-      <a href="/" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Dashboard</a>
-      <h1 class="text-4xl font-black text-gray-900 mt-4 tracking-tight">Generate Outfit</h1>
-      <p class="text-gray-400 mt-2">Let the algorithm pick the best outfit for you.</p>
+    <header class="mb-6">
+      <h1 class="text-4xl text-gray-900">Suggestions</h1>
+      <p class="text-gray-500 mt-1 text-sm">Outfits from your clean pieces, for the feels-like temperature.</p>
     </header>
 
     <WeatherCard
@@ -482,11 +481,11 @@
     />
 
     {#if showAdvice && advice}
-      <div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-amber-100">
+      <div class="bg-white rounded-lg p-5 mb-6 border border-amber-100">
         <p class="text-sm font-semibold text-gray-700">🌡️ {ADVICE_TEXT[`${advice.setting}:${advice.feel}`](advice)}</p>
         <div class="flex gap-2 mt-3">
-          <button on:click={applyAdvice} class="px-4 py-2 rounded-full bg-pink-500 text-white text-xs font-bold">Yes, change it</button>
-          <button on:click={dismissAdvice} class="px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-xs font-bold">Not now</button>
+          <button on:click={applyAdvice} class="px-4 py-2 rounded-md bg-pink-500 text-white text-xs font-bold">Yes, change it</button>
+          <button on:click={dismissAdvice} class="px-4 py-2 rounded-md bg-gray-100 text-gray-600 text-xs font-bold">Not now</button>
         </div>
       </div>
     {:else if adviceNote}
@@ -494,7 +493,7 @@
     {/if}
 
     {#if temperature !== null && look !== 'indoor'}
-      <div class="bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-gray-50 space-y-2">
+      <div class="bg-white rounded-lg p-5 mb-6 border border-gray-50 space-y-2">
         {#if rain && outlook?.rain && rainOverride === null}
           <p class="text-sm font-semibold text-gray-700">☔ Rain is likely from {hourText(outlook.rain.fromHour)}. Take an umbrella.</p>
         {:else if rain}
@@ -523,7 +522,7 @@
     {/if}
 
     {#if untyped.length > 0}
-      <a href="/wardrobe/retag" class="block bg-white rounded-[24px] p-5 mb-6 shadow-sm border border-amber-100 hover:border-amber-300">
+      <a href="/wardrobe/retag" class="block bg-white rounded-lg p-5 mb-6 border border-amber-100 hover:border-amber-300">
         <p class="text-sm font-semibold text-gray-700">
           🏷️ {untyped.length === 1 ? '1 piece is' : `${untyped.length} pieces are`} never suggested because the type is missing
           ({untyped.slice(0, 3).map((i) => i.name).join(', ')}{untyped.length > 3 ? ', ...' : ''}).
@@ -533,11 +532,11 @@
     {/if}
 
     {#if wornHistory.length > 0}
-      <div class="bg-white rounded-[24px] p-5 mb-5 shadow-sm border border-gray-50">
-        <p class="text-xs font-black uppercase tracking-widest text-gray-400 mb-3">Your Style Profile</p>
+      <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
+        <p class="text-xs font-semibold text-gray-400 mb-3">Your Style Profile</p>
         <div class="flex items-center justify-between gap-4">
           <div>
-            <p class="text-sm font-black text-gray-900">
+            <p class="text-sm font-semibold text-gray-900">
               {#if userProfile.patternAffinity > 0.6}Bold & Patterned
               {:else if userProfile.patternAffinity < 0.3}Clean & Minimal
               {:else}Mixed Style{/if}
@@ -547,7 +546,7 @@
           {#if userProfile.colorAffinities.length > 0}
             <div class="flex gap-1.5 flex-shrink-0">
               {#each userProfile.colorAffinities as color}
-                <div class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-gray-100" style="background-color: {color}"></div>
+                <div class="w-6 h-6 rounded-full border-2 border-white ring-1 ring-gray-100" style="background-color: {color}"></div>
               {/each}
             </div>
           {/if}
@@ -558,20 +557,20 @@
     <LookPicker bind:look />
 
     <button on:click={generate} disabled={loading}
-      class="w-full bg-pink-500 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-pink-100 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 mb-8">
-      {loading ? 'GENERATING...' : '✨ GENERATE OUTFIT'}
+      class="w-full bg-pink-600 text-white py-4 rounded-md font-semibold text-base active:opacity-90 transition-all disabled:opacity-50 mb-8">
+      {loading ? 'Finding outfits...' : 'Suggest outfits'}
     </button>
 
     {#if generated}
       {#if suggestions.length === 0}
-        <div class="bg-white rounded-[24px] p-8 text-center shadow-sm border border-gray-50">
+        <div class="bg-white rounded-lg p-8 text-center border border-gray-50">
           <p class="text-2xl mb-2">😕</p>
           <p class="font-bold text-gray-700">No suitable outfits found.</p>
           <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or choosing another look.'}</p>
         </div>
       {:else}
         {#if wornError}
-          <p class="text-sm font-bold text-red-500 bg-red-50 rounded-2xl px-4 py-3 mb-4">{wornError}</p>
+          <p class="text-sm font-bold text-red-500 bg-red-50 rounded-lg px-4 py-3 mb-4">{wornError}</p>
         {/if}
         <div class="space-y-4">
           {#each suggestions as suggestion, i}

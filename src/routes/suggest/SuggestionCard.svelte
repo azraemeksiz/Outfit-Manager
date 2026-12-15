@@ -65,14 +65,14 @@
 </script>
 
 {#if disliked}
-<div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex items-center justify-between gap-3">
+<div class="bg-white rounded-lg p-6 border border-gray-50 flex items-center justify-between gap-3">
   <p class="text-sm font-semibold text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit for the next 30 days."}</p>
   <button on:click={() => dispatch('undo')} class="text-sm font-bold text-pink-500 hover:underline">Undo</button>
 </div>
 {:else}
-<div class="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50">
+<div class="bg-white rounded-lg p-6 border border-gray-50">
   <div class="flex items-center justify-between mb-3">
-    <span class="text-xs font-black uppercase tracking-widest text-gray-400">Outfit {index + 1}</span>
+    <span class="text-xs font-semibold text-gray-400">Outfit {index + 1}</span>
     <div class="flex items-center gap-2">
       <span class="text-xs font-bold px-2.5 py-1 rounded-full {scoreBadgeColor(suggestion.score)}">
         {scoreLabel(suggestion.score)}
@@ -175,7 +175,7 @@
   <div class="grid grid-cols-4 gap-3 mb-4">
     {#each suggestion.items as item}
       <div class="text-center">
-        <div class="aspect-square rounded-2xl overflow-hidden bg-[#F1F4F9] mb-2 flex items-center justify-center">
+        <div class="aspect-square rounded-lg overflow-hidden bg-[#F1F4F9] mb-2 flex items-center justify-center">
           {#if item.photo_url}
             <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
           {:else}
@@ -189,24 +189,24 @@
   </div>
 
   {#if worn}
-    <p class="w-full py-3 mb-2 rounded-2xl bg-green-50 text-green-600 font-semibold text-sm text-center">✓ Worn today</p>
+    <p class="w-full py-3 mb-2 rounded-lg bg-green-50 text-green-600 font-semibold text-sm text-center">✓ Worn today</p>
   {:else}
     <button
       on:click={() => dispatch('worn')}
-      class="w-full py-3 mb-2 rounded-2xl bg-pink-500 text-white font-semibold text-sm hover:bg-pink-600 active:scale-95 transition-all"
+      class="w-full py-3 mb-2 rounded-lg bg-pink-500 text-white font-semibold text-sm hover:bg-pink-600 active:scale-95 transition-all"
     >
       👕 I wore this today
     </button>
   {/if}
 
   {#if saved}
-    <a href="/calendar" class="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-green-50 text-green-600 font-semibold text-sm text-center hover:bg-green-100 transition-all">
+    <a href="/calendar" class="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-green-50 text-green-600 font-semibold text-sm text-center hover:bg-green-100 transition-all">
       ✓ Saved to Calendar <span class="text-green-400">→</span>
     </a>
   {:else}
     <button
       on:click={() => dispatch('add')}
-      class="w-full py-3 rounded-2xl bg-[#F1F4F9] text-gray-600 font-medium text-sm hover:bg-[#e8ecf4] active:scale-95 transition-all"
+      class="w-full py-3 rounded-lg bg-[#F1F4F9] text-gray-600 font-medium text-sm hover:bg-[#e8ecf4] active:scale-95 transition-all"
     >
       📅 Add to Calendar
     </button>
@@ -223,7 +223,7 @@
 
   {#if !worn}
     {#if asking === 'reasons'}
-      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+      <div class="mt-3 rounded-lg bg-gray-50 p-3">
         <p class="text-xs font-bold text-gray-500 mb-2">What don't you like? The app learns only that.</p>
         <div class="flex flex-wrap gap-2">
           {#each REASONS as r}
@@ -236,7 +236,7 @@
         </div>
       </div>
     {:else if asking === 'weather'}
-      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+      <div class="mt-3 rounded-lg bg-gray-50 p-3">
         <p class="text-xs font-bold text-gray-500 mb-2">In this outfit today you would be...</p>
         <div class="flex flex-wrap gap-2">
           <button on:click={() => say('weather', 'cold')} class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:border-pink-300">🥶 Too cold</button>
@@ -246,7 +246,7 @@
         </div>
       </div>
     {:else if asking === 'pieces'}
-      <div class="mt-3 rounded-2xl bg-gray-50 p-3">
+      <div class="mt-3 rounded-lg bg-gray-50 p-3">
         <p class="text-xs font-bold text-gray-500 mb-2">Which piece doesn't go with this outfit? It is swapped for another.</p>
         <div class="flex flex-wrap gap-2">
           {#each suggestion.items as item}

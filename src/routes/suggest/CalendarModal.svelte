@@ -20,8 +20,8 @@
   <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-10">
     <div class="flex items-start justify-between mb-5">
       <div>
-        <p class="text-xs font-black uppercase tracking-widest text-gray-400">Add to Calendar</p>
-        <h3 class="text-xl font-black text-gray-900 mt-1">Pick a date</h3>
+        <p class="text-xs font-semibold text-gray-400">Add to Calendar</p>
+        <h3 class="text-xl font-semibold text-gray-900 mt-1">Pick a date</h3>
       </div>
       <button
         on:click={() => dispatch('close')}
@@ -31,7 +31,7 @@
 
     <div class="flex gap-2 mb-5">
       {#each suggestion.items.slice(0, 4) as item}
-        <div class="w-14 h-14 rounded-2xl overflow-hidden bg-[#F1F4F9] flex-shrink-0">
+        <div class="w-14 h-14 rounded-lg overflow-hidden bg-[#F1F4F9] flex-shrink-0">
           {#if item.photo_url}
             <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
           {:else}
@@ -40,17 +40,17 @@
         </div>
       {/each}
       <div class="flex-1 flex flex-col justify-center pl-1">
-        <p class="text-sm font-black text-gray-900">{suggestion.score}/100</p>
+        <p class="text-sm font-semibold text-gray-900">{suggestion.score}/100</p>
         <p class="text-xs text-gray-400">{suggestion.items.length} items</p>
       </div>
     </div>
 
     <label class="block mb-5">
-      <span class="text-xs font-black uppercase tracking-widest text-gray-400 mb-2 block">Date</span>
+      <span class="text-xs font-semibold text-gray-400 mb-2 block">Date</span>
       <input
         type="date"
         bind:value={date}
-        class="w-full bg-[#F1F4F9] rounded-2xl px-4 py-3 font-bold text-gray-800 border-none outline-none focus:ring-2 focus:ring-pink-300 transition"
+        class="w-full bg-[#F1F4F9] rounded-lg px-4 py-3 font-bold text-gray-800 border-none outline-none focus:ring-2 focus:ring-pink-300 transition"
       />
     </label>
 
@@ -61,7 +61,7 @@
     <button
       on:click={() => dispatch('save')}
       disabled={saving || !date}
-      class="w-full bg-pink-500 text-white py-4 rounded-2xl font-black text-base shadow-lg shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
+      class="w-full bg-pink-500 text-white py-4 rounded-lg font-semibold text-base shadow-pink-100 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-50"
     >
       {saving ? 'Saving...' : '📅 Save to Calendar'}
     </button>
