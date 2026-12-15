@@ -86,7 +86,7 @@
     </section>
 
     <a href="/suggest" class="block rounded-lg px-5 py-4 text-white mb-5 active:opacity-90" style="background: var(--accent);">
-      <p class="font-serif text-xl">What should I wear today?</p>
+      <p class="text-lg font-medium">What should I wear today?</p>
       <p class="text-sm opacity-80 mt-0.5">Outfits for the feels-like temperature, from your clean pieces</p>
     </a>
 

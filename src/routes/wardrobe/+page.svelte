@@ -69,13 +69,13 @@
         <h1 class="text-4xl font-semibold text-[#1A1C1E] tracking-tight">My Wardrobe</h1>
         <p class="text-gray-400 mt-1 text-sm">Your collection{#if dirtyCount > 0} · <a href="/laundry" class="text-pink-500 font-bold hover:underline">🧺 {dirtyCount} to wash</a>{/if}</p>
       </div>
-      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-lg font-bold text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
+      <a href="/wardrobe/add" class="text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-all active:scale-95 flex-shrink-0" style="background: var(--accent);">
         + Add
       </a>
     </header>
 
     {#if !loading && items.some((i) => !i.type && i.category !== 'accessory')}
-      <a href="/wardrobe/retag" class="block mb-5 text-sm font-bold text-pink-600 bg-pink-50 rounded-lg px-4 py-3">
+      <a href="/wardrobe/retag" class="block mb-5 text-sm font-medium text-pink-600 bg-pink-50 rounded-lg px-4 py-3">
         ✨ {items.filter((i) => !i.type && i.category !== 'accessory').length} pieces have no type yet. Review them with suggestions →
       </a>
     {/if}

@@ -93,7 +93,7 @@
         <button
           on:click={analyse}
           disabled={running || !shown.length}
-          class="px-4 py-2 rounded-xl font-bold text-sm text-white disabled:opacity-50"
+          class="px-4 py-2 rounded-xl font-medium text-sm text-white disabled:opacity-50"
           style="background: var(--accent);"
         >
           {running ? 'Analysing…' : 'Analyse photos'}

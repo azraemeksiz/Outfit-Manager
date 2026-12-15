@@ -137,7 +137,7 @@
         <p class="text-gray-400 mt-1 text-sm">Your saved combinations</p>
       </div>
       <a href="/outfits/create"
-        class="text-white px-4 py-2.5 rounded-lg font-bold text-sm transition-all active:scale-95 flex-shrink-0 whitespace-nowrap" style="background: var(--accent);">
+        class="text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-all active:scale-95 flex-shrink-0 whitespace-nowrap" style="background: var(--accent);">
         + Create
       </a>
     </header>
@@ -155,7 +155,7 @@
         <p class="text-gray-400 mt-2 text-sm text-center max-w-xs">
           Create your first outfit by combining pieces from your wardrobe.
         </p>
-        <a href="/outfits/create" class="mt-8 text-white px-8 py-3 rounded-lg font-bold text-sm transition-all" style="background: var(--accent);">
+        <a href="/outfits/create" class="mt-8 text-white px-8 py-3 rounded-lg font-medium text-sm transition-all" style="background: var(--accent);">
           Create Outfit
         </a>
       </div>
@@ -271,7 +271,7 @@
 
                 {#if editError}<p class="mt-3 text-sm font-bold text-red-500">{editError}</p>{/if}
                 <div class="mt-4 flex gap-2">
-                  <button on:click={saveEdit} disabled={savingEdit} class="flex-1 py-3 rounded-lg bg-pink-500 text-white font-bold text-sm disabled:opacity-50">
+                  <button on:click={saveEdit} disabled={savingEdit} class="flex-1 py-3 rounded-lg bg-pink-500 text-white font-medium text-sm disabled:opacity-50">
                     {savingEdit ? 'Saving...' : 'Save changes'}
                   </button>
                   <button on:click={() => (editingId = null)} class="px-5 py-3 rounded-lg bg-gray-100 text-gray-600 font-bold text-sm">Cancel</button>

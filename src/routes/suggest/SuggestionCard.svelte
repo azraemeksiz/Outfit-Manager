@@ -200,7 +200,7 @@
   {/if}
 
   {#if saved}
-    <a href="/calendar" class="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-green-50 text-green-600 font-semibold text-sm text-center hover:bg-green-100 transition-all">
+    <a href="/calendar" class="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-green-50 text-green-600 font-medium text-sm text-center hover:bg-green-100 transition-all">
       ✓ Saved to Calendar <span class="text-green-400">→</span>
     </a>
   {:else}

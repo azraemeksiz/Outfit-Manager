@@ -19,6 +19,7 @@
   --color-pink-900: #2a301f;
   /* blue: 50 #f1f5fa, 100 #dfe8f3, 200 #bfd1e7, 300 #93b2d6, 400 #6189bd, 500 #3f67a0, 600 #335486, 700 #29436b, 800 #213654, 900 #1a2a41 */
   --font-serif: Georgia, 'Times New Roman', serif;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 :root {
@@ -32,6 +33,16 @@
 
 ::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
+
+/* One font for everything that is not a page title: text, buttons, links, fields and lists (2026-12-15). */
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
+}
 
 body {
   padding-bottom: env(safe-area-inset-bottom);

@@ -51,7 +51,7 @@
       <button
         onclick={handleLogin}
         disabled={loading}
-        class="w-full py-4 rounded-lg font-semibold text-white text-base transition-all active:scale-95 disabled:opacity-50"
+        class="w-full py-4 rounded-lg font-medium text-white text-base transition-all active:scale-95 disabled:opacity-50"
         style="background: var(--accent);"
       >
         {loading ? 'Logging in...' : 'Login'}

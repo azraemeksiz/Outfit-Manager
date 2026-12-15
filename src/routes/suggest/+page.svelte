@@ -484,8 +484,8 @@
       <div class="bg-white rounded-lg p-5 mb-6 border border-amber-100">
         <p class="text-sm font-semibold text-gray-700">🌡️ {ADVICE_TEXT[`${advice.setting}:${advice.feel}`](advice)}</p>
         <div class="flex gap-2 mt-3">
-          <button on:click={applyAdvice} class="px-4 py-2 rounded-md bg-pink-500 text-white text-xs font-bold">Yes, change it</button>
-          <button on:click={dismissAdvice} class="px-4 py-2 rounded-md bg-gray-100 text-gray-600 text-xs font-bold">Not now</button>
+          <button on:click={applyAdvice} class="px-4 py-2 rounded-md bg-pink-500 text-white text-xs font-medium">Yes, change it</button>
+          <button on:click={dismissAdvice} class="px-4 py-2 rounded-md bg-gray-100 text-gray-600 text-xs font-medium">Not now</button>
         </div>
       </div>
     {:else if adviceNote}
@@ -557,7 +557,7 @@
     <LookPicker bind:look />
 
     <button on:click={generate} disabled={loading}
-      class="w-full bg-pink-600 text-white py-4 rounded-md font-semibold text-base active:opacity-90 transition-all disabled:opacity-50 mb-8">
+      class="w-full bg-pink-600 text-white py-4 rounded-md font-medium text-base active:opacity-90 transition-all disabled:opacity-50 mb-8">
       {loading ? 'Finding outfits...' : 'Suggest outfits'}
     </button>
 

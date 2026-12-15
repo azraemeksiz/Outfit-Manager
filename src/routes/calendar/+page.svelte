@@ -231,12 +231,12 @@
       <div class="bg-white rounded-lg p-5 border border-gray-100">
         <div class="flex items-center justify-between mb-5">
           <button on:click={prevMonth}
-            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
+            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-medium text-gray-500">
             ‹
           </button>
           <h2 class="text-base font-semibold text-gray-900 tracking-wide">{monthLabel}</h2>
           <button on:click={nextMonth}
-            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-bold text-gray-500">
+            class="w-9 h-9 rounded-md bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-all text-lg font-medium text-gray-500">
             ›
           </button>
         </div>
@@ -373,7 +373,7 @@
           {#if entries[selectedDate]}
             <button
               on:click={removeEntry}
-              class="text-red-400 hover:text-red-600 text-sm font-bold transition-colors"
+              class="text-red-400 hover:text-red-600 text-sm font-medium transition-colors"
             >
               Remove
             </button>
@@ -445,7 +445,7 @@
         {#if entries[selectedDate] && !entries[selectedDate].is_worn}
           <button
             on:click={openLaundryModal}
-            class="w-full mt-4 bg-gray-900 text-white py-4 rounded-lg font-semibold text-sm hover:bg-gray-700 active:scale-95 transition-all"
+            class="w-full mt-4 bg-gray-900 text-white py-4 rounded-lg font-medium text-sm hover:bg-gray-700 active:scale-95 transition-all"
           >
             👕 Mark as Worn
           </button>
@@ -503,7 +503,7 @@
       <button
         on:click={confirmWorn}
         disabled={markingWorn}
-        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-semibold text-base active:scale-95 transition-all disabled:opacity-50"
+        class="w-full mt-6 bg-pink-500 text-white py-4 rounded-lg font-medium text-base active:scale-95 transition-all disabled:opacity-50"
       >
         {markingWorn ? 'Saving...' : 'Done'}
       </button>

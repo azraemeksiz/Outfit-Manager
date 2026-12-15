@@ -281,7 +281,7 @@
         <button
           on:click={saveSettings}
           disabled={saving}
-          class="w-full py-5 rounded-lg font-semibold text-lg text-white transition-all active:scale-95 disabled:opacity-50"
+          class="w-full py-5 rounded-lg font-medium text-lg text-white transition-all active:scale-95 disabled:opacity-50"
           style="background: var(--accent);"
         >
           {saving ? 'SAVING...' : 'SAVE SETTINGS'}

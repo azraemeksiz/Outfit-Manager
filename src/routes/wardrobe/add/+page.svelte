@@ -289,69 +289,70 @@
     if (error) {
       message = `Error: ${error.message}`;
     } else {
-      message = 'Success! Adding to your wardrobe...';
+      message = 'Added to your closet.';
       setTimeout(() => goto('/wardrobe'), 1500);
     }
     loading = false;
   }
 </script>
 
-<div class="min-h-screen bg-white pb-24 p-6 font-sans">
-  <div class="bg-white w-full max-w-xl mx-auto rounded-lg border border-gray-100 p-8 md:p-12">
-    <header class="mb-10">
-      <a href="/wardrobe" class="text-pink-500 font-bold text-sm hover:opacity-80 transition">← Back to Wardrobe</a>
-      <h1 class="text-4xl font-semibold text-gray-900 mt-4 tracking-tight">Add New Item</h1>
-      <p class="text-gray-400 mt-2 text-lg">Bring a new piece into your digital closet.</p>
+<div class="min-h-screen bg-white pb-32 px-5 pt-6">
+  <div class="max-w-lg mx-auto">
+    <header class="mb-6">
+      <a href="/wardrobe" class="text-sm text-gray-500 hover:text-black">← Closet</a>
+      <h1 class="text-4xl text-gray-900 mt-3">Add a piece</h1>
     </header>
 
-    <form on:submit|preventDefault={handleAddItem} class="space-y-6">
+    <form on:submit|preventDefault={handleAddItem} class="space-y-7">
 
-      <div class="space-y-2">
-        <label class="text-xs font-semibold text-gray-400 ml-1">Photo</label>
+      <!-- Photo -->
+      <div>
         <label class="block cursor-pointer">
           <input type="file" accept="image/*" on:change={handleFileSelect} class="hidden" />
           {#if photoPreview}
-            <div class="relative w-full aspect-square rounded-lg overflow-hidden bg-gray-50">
-              <img src={photoPreview} alt="Preview" class="w-full h-full object-cover" />
-              {#if uploadStatus === 'uploading'}
-                <span class="absolute top-2 right-2 bg-black/60 text-white text-xs font-bold px-3 py-1 rounded-full">Removing background…</span>
-              {:else if uploadStatus === 'done'}
-                <span class="absolute top-2 right-2 bg-green-500/90 text-white text-xs font-bold px-3 py-1 rounded-full">Ready ✓</span>
-              {:else if uploadStatus === 'error'}
-                <span class="absolute top-2 right-2 bg-red-500/90 text-white text-xs font-bold px-3 py-1 rounded-full">Upload failed</span>
-              {/if}
-              <div class="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                <span class="text-white font-bold text-sm">Change Photo</span>
-              </div>
+            <div class="relative w-full aspect-[4/3] rounded-lg border border-gray-200 bg-white overflow-hidden">
+              <img src={cutoutUrl ?? photoPreview} alt="Preview" class="w-full h-full object-contain p-3" />
+            </div>
+            <div class="flex items-center justify-between mt-2 text-sm">
+              <span class="{uploadStatus === 'error' ? 'text-red-600' : 'text-gray-500'}">
+                {#if uploadStatus === 'uploading'}Removing the background…
+                {:else if uploadStatus === 'done'}Background removed
+                {:else if uploadStatus === 'error'}The upload failed. Try another photo.
+                {/if}
+              </span>
+              <span class="text-pink-700 font-medium">Change photo</span>
             </div>
           {:else}
-            <div class="w-full aspect-square rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center hover:border-pink-300 hover:bg-pink-50 transition-all">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            <div class="w-full aspect-[4/3] rounded-lg border border-dashed border-gray-300 flex flex-col items-center justify-center hover:border-gray-500 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span class="text-sm font-bold text-gray-400">Click to upload photo</span>
-              <span class="text-xs text-gray-300 mt-1">Optional</span>
+              <span class="text-sm text-gray-700">Add a photo</span>
+              <span class="text-xs text-gray-400 mt-1">Laid flat or on a hanger, on a plain background</span>
             </div>
           {/if}
         </label>
       </div>
 
-      <div class="space-y-2">
-        <label class="text-xs font-semibold text-gray-400 ml-1">Item Name</label>
-        <input bind:value={name} type="text" placeholder="e.g. Vintage Denim Jacket" required
-          class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none placeholder:text-gray-300" />
+      <!-- Name -->
+      <div>
+        <label for="item-name" class="field-label">Name</label>
+        <input id="item-name" bind:value={name} type="text" placeholder="e.g. Navy knit" required
+          class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600 placeholder:text-gray-400" />
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between ml-1">
-          <label class="text-xs font-semibold text-gray-400">Category</label>
+      <!-- Category -->
+      <div>
+        <div class="flex items-baseline justify-between">
+          <label for="item-category" class="field-label">Category</label>
           {#if typeStatus === 'thinking'}
-            <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
+            <span class="hint">Looking at the photo…</span>
           {:else if categoryAuto}
-            <span class="text-xs font-bold text-green-500">Suggested ✓ {Math.round((overall?.best.p ?? 0) * 100)}%</span>
+            <span class="hint">Suggested from the photo</span>
           {/if}
         </div>
-        <select bind:value={category} on:change={onCategoryChange} class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
+        <select id="item-category" bind:value={category} on:change={onCategoryChange}
+          class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600 cursor-pointer">
           <option value="top">Top</option>
           <option value="bottom">Bottom</option>
           <option value="dress">Dress</option>
@@ -360,30 +361,24 @@
         </select>
       </div>
 
+      <!-- Type -->
       {#if typeOptions.length}
-        <div class="space-y-2">
-          <div class="flex items-center justify-between ml-1">
-            <label class="text-xs font-semibold text-gray-400">Type <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="field-label">Type</span>
             {#if typeStatus === 'thinking'}
-              <span class="text-xs font-bold text-gray-400">Looking at the photo…</span>
+              <span class="hint">Looking at the photo…</span>
             {:else if typeDecision?.mode === 'auto' && !typeTouched}
-              <span class="text-xs font-bold text-green-500">Suggested ✓ {Math.round(typeDecision.best.p * 100)}%</span>
-            {:else if typeStatus === 'unavailable'}
-              <span class="text-xs font-bold text-gray-400">No suggestion (see console)</span>
+              <span class="hint">Suggested from the photo</span>
             {:else if typeDecision?.mode === 'ask' && !typeTouched}
-              <span class="text-xs font-bold text-pink-400">
-                Not sure: {typeDecision.candidates.map((c) => `${c.label} ${Math.round(c.p * 100)}%`).join(' / ')}
-              </span>
+              <span class="hint">Not sure: {typeDecision.candidates.map((c) => c.label).join(' or ')}?</span>
             {/if}
           </div>
           <div class="grid grid-cols-2 gap-2">
             {#each typeOptions as t}
               {@const likely = typeDecision?.mode === 'ask' && typeDecision.candidates.some((c) => c.id === t.id)}
-              <button
-                type="button"
-                on:click={() => chooseType(t.id)}
-                class="py-3 rounded-lg font-bold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : likely && !typeTouched ? 'bg-pink-50 text-pink-500 ring-1 ring-pink-300' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-              >
+              <button type="button" on:click={() => chooseType(t.id)}
+                class="option {type === t.id ? 'option-on' : likely && !typeTouched ? 'border-pink-600 text-pink-700' : ''}">
                 {t.label}
               </button>
             {/each}
@@ -391,83 +386,105 @@
         </div>
       {/if}
 
+      <!-- Fit -->
       {#if showFit}
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-bold text-pink-400">· pick one</span></label>
+        <div>
+          <span class="field-label">Fit</span>
           <div class="grid grid-cols-3 gap-2">
             {#each [['slim', 'Slim'], ['regular', 'Regular'], ['loose', 'Loose']] as [value, label]}
-              <button
-                type="button"
-                on:click={() => (fit = fit === value ? null : value)}
-                class="py-3 rounded-lg font-bold text-sm transition-all {fit === value ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-              >
+              <button type="button" on:click={() => (fit = fit === value ? null : value)} class="option {fit === value ? 'option-on' : ''}">
                 {label}
               </button>
             {/each}
           </div>
-          <p class="text-xs text-gray-400 ml-1">How it sits on the body: slim = close-fitting, loose = baggy or oversized.</p>
+          <p class="hint mt-1.5">Slim is close-fitting, loose is baggy or oversized.</p>
         </div>
       {/if}
 
-      <div class="space-y-2">
-        <label class="text-xs font-semibold text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-bold text-pink-400">· pick at least one</span>
-          {#if seasonsSuggested}<span class="normal-case tracking-normal font-bold text-green-500">· suggested ✓ change if needed</span>{/if}</label>
+      <!-- Season -->
+      <div>
+        <div class="flex items-baseline justify-between">
+          <span class="field-label">Season</span>
+          <span class="hint">{seasonsSuggested ? 'Suggested, change if needed' : 'At least one'}</span>
+        </div>
         <div class="grid grid-cols-2 gap-2">
           {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
-            <button
-              type="button"
-              on:click={() => toggleSeason(s)}
-              class="py-3 rounded-lg font-bold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-            >
-              {s === 'all-season' ? 'All Season' : s === 'spring-fall' ? 'Spring/Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
+            <button type="button" on:click={() => toggleSeason(s)} class="option {seasons.includes(s) ? 'option-on' : ''}">
+              {s === 'all-season' ? 'All seasons' : s === 'spring-fall' ? 'Spring / Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
             </button>
           {/each}
         </div>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between ml-1 mb-1">
-          <label class="text-xs font-semibold text-gray-400">Color</label>
+      <!-- Colour -->
+      <div>
+        <div class="flex items-baseline justify-between">
+          <span class="field-label">Colour</span>
           {#if colorDetected}
-            <span class="text-xs font-bold text-green-500">Auto-detected ✓</span>
+            <span class="hint">Found in the photo</span>
           {:else if uploadStatus === 'uploading'}
-            <span class="text-xs font-bold text-gray-400">Detecting…</span>
+            <span class="hint">Finding the colours…</span>
           {/if}
         </div>
         <ColorPalette bind:colors={palette} image={cutoutUrl ?? photoPreview} />
-        <p class="text-xs text-gray-400 ml-1">
-          Tip: photograph the piece laid flat or hanging on a plain background that is not the same color.
-        </p>
       </div>
 
-      <div class="space-y-2">
-        <label class="text-xs font-semibold text-gray-400 ml-1">Pattern</label>
-        <button
-          type="button"
-          on:click={() => (is_patterned = !is_patterned)}
-          class="w-full bg-gray-50 rounded-lg p-4 font-bold text-sm transition-all {is_patterned ? 'text-pink-500 ring-2 ring-pink-400' : 'text-gray-400'}"
-        >
-          {is_patterned ? '✓ Patterned' : 'Solid'}
-        </button>
+      <!-- Pattern -->
+      <div>
+        <span class="field-label">Pattern</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" on:click={() => (is_patterned = false)} class="option {!is_patterned ? 'option-on' : ''}">Plain</button>
+          <button type="button" on:click={() => (is_patterned = true)} class="option {is_patterned ? 'option-on' : ''}">Patterned</button>
+        </div>
       </div>
 
       {#if message}
-        <div class="p-4 rounded-lg text-center text-sm font-bold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
-          {message}
-        </div>
+        <p class="text-sm {message.includes('Error') ? 'text-red-600' : 'text-pink-700'}">{message}</p>
       {/if}
 
       <button type="submit" disabled={loading}
-        class="w-full text-white py-5 rounded-lg font-semibold text-lg active:scale-95 transition-all disabled:opacity-50"
+        class="w-full text-white py-3.5 rounded-md font-medium text-base active:opacity-90 transition-opacity disabled:opacity-50"
         style="background: var(--accent);">
         {#if uploading}
-          UPLOADING PHOTO...
+          Uploading the photo…
         {:else if loading}
-          SAVING ITEM...
+          Saving…
         {:else}
-          CONFIRM ADDITION
+          Add to closet
         {/if}
       </button>
     </form>
   </div>
 </div>
+
+<style>
+  .field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.5rem;
+  }
+  .hint {
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+  .option {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: #374151;
+    background: #fff;
+    transition: border-color 0.15s;
+  }
+  .option:hover {
+    border-color: #6b7280;
+  }
+  .option-on,
+  .option-on:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+</style>
