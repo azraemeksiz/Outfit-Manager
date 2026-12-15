@@ -2,9 +2,8 @@
 @plugin '@tailwindcss/forms';
 
 /*
- * Look of the app (2026-12-15): white background, black text, thin lines, one accent colour (khaki green),
- * headings in a serif like a magazine. The old pink scale is mapped to the accent, so every `pink-*` class
- * follows it. To try blue instead, swap the scale below for the commented one.
+ * Look of the app (2026-12-15): white background, black text, thin lines, one accent colour (khaki green). The old pink scale is mapped to the accent, so every `pink-*` class
+ * follows it. One font everywhere, titles included. To try blue instead, swap the scale below for the commented one.
  */
 @theme {
   --color-pink-50: #f5f6f0;
@@ -50,11 +49,11 @@ body {
   color: #111111;
 }
 
-/* Page titles in a serif, normal weight (unlayered, so it wins over the font-black utility). */
+/* Page titles in the same font as everything else (2026-12-15: one font in the whole app), a little heavier. */
 h1 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 /* Every button in one weight (unlayered, so it wins over font-bold and similar classes). */

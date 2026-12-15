@@ -4,7 +4,7 @@
  */
 export interface HourlyWeather {
   apparent_temperature: number[];
-  precipitation_probability?: number[];
+  precipitation_probability?: (number | null)[];
   weather_code?: number[];
 }
 
@@ -61,4 +61,54 @@ export function greeting(hour: number): string {
   if (hour >= 12 && hour < 18) return 'Good afternoon';
   if (hour >= 18 && hour < 22) return 'Good evening';
   return 'Good night';
+}
+
+export interface HourWeather {
+  hour: number;
+  temperature: number;
+  rainChance: number;
+  sky: Sky;
+}
+
+/** The coming hours from now on (like a phone's weather app): `count` hours, past midnight into tomorrow. */
+export function nextHours(w: HourlyWeather, nowHour: number, count = 12): HourWeather[] {
+  const out: HourWeather[] = [];
+  for (let i = nowHour; i < nowHour + count; i++) {
+    const t = w.apparent_temperature[i];
+    if (t === undefined || t === null) break;
+    out.push({ hour: i % 24, temperature: Math.round(t), rainChance: Math.round(w.precipitation_probability?.[i] ?? 0), sky: skyOf(w.weather_code?.[i]) });
+  }
+  return out;
+}
+
+/** The lowest and highest feels-like temperature of today (hours 0-23). */
+export function todayRange(w: HourlyWeather): { low: number; high: number } | null {
+  const day = w.apparent_temperature.slice(0, 24).filter((t) => t !== null && t !== undefined);
+  return day.length ? { low: Math.round(Math.min(...day)), high: Math.round(Math.max(...day)) } : null;
+}
+
+export const SKY_TEXT: Record<Sky, string> = {
+  clear: 'Clear',
+  cloudy: 'Cloudy',
+  fog: 'Fog',
+  rain: 'Rain',
+  snow: 'Snow',
+  storm: 'Thunderstorm'
+};
+
+/**
+ * The name of the place for a position, shown above the weather. BigDataCloud's free reverse geocoding for
+ * browsers; the position is sent only to it and to Open-Meteo. No name (offline, refused): null.
+ */
+export async function placeName(lat: number, lon: number): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+    );
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d.city || d.locality || d.principalSubdivision || null;
+  } catch {
+    return null;
+  }
 }

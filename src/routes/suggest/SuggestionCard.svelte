@@ -73,7 +73,7 @@
 {:else}
 <div class="rounded-lg border border-gray-200 p-4">
   <div class="flex items-baseline justify-between mb-3">
-    <span class="font-serif text-lg text-gray-900">Outfit {index + 1}</span>
+    <span class="text-lg font-semibold text-gray-900">Outfit {index + 1}</span>
     <span class="text-xs text-gray-500">{scoreLabel(suggestion.score)}</span>
   </div>
 

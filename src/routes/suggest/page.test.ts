@@ -150,6 +150,8 @@ describe('Suggest page: weather', () => {
 
   it('a manual temperature replaces the real weather until it is reset', async () => {
     await open();
+    // the slider opens with "Try another temperature" (2026-12-15)
+    if (!document.querySelector('input[type="range"]')) await press('Try another temperature');
     const range = document.querySelector('input[type="range"]') as HTMLInputElement;
     range.value = '5';
     range.dispatchEvent(new Event('input', { bubbles: true }));
@@ -248,6 +250,8 @@ describe('Suggest page: generating', () => {
 
 describe('Suggest page: the list follows the temperature, the look and the settings', () => {
   const setTemperature = async (value: number) => {
+    // the slider opens with "Try another temperature" (2026-12-15)
+    if (!document.querySelector('input[type="range"]')) await press('Try another temperature');
     const range = document.querySelector('input[type="range"]') as HTMLInputElement;
     range.value = String(value);
     range.dispatchEvent(new Event('input', { bubbles: true }));

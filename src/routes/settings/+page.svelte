@@ -122,7 +122,7 @@
       <p class="text-sm text-gray-500 py-10">Loading…</p>
     {:else}
       <section>
-        <h2 class="font-serif text-2xl text-gray-900">Temperature</h2>
+        <h2 class="text-2xl font-semibold text-gray-900">Temperature</h2>
         <p class="text-sm text-gray-500 mt-1 mb-6">
           Everyone feels the cold differently. The suggestions pick the coat, jacket and shoes from these values
           (feels-like temperature).
@@ -190,7 +190,7 @@
       </section>
 
       <section class="mt-10">
-        <h2 class="font-serif text-2xl text-gray-900">What the app has learned</h2>
+        <h2 class="text-2xl font-semibold text-gray-900">What the app has learned</h2>
         <p class="text-sm text-gray-500 mt-1">
           From the outfits you wore or did not like. Older feedback counts less over time.
         </p>

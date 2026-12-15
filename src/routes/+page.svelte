@@ -2,15 +2,17 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { isDirty } from '$lib/laundry';
-  import { dayParts, greeting } from '$lib/dayWeather';
-  import type { DayPart } from '$lib/dayWeather';
+  import { greeting, nextHours, placeName, skyOf, todayRange } from '$lib/dayWeather';
+  import type { HourWeather } from '$lib/dayWeather';
+  import WeatherPanel from '$lib/WeatherPanel.svelte';
   import Icon from '$lib/Icon.svelte';
 
   /** Home (2026-12-15): the date, the weather now and later today, the way to today's outfits. */
   let totalItems = 0;
   let dirtyItems = 0;
-  let now: DayPart | null = null;
-  let parts: DayPart[] = [];
+  let hours: HourWeather[] = [];
+  let range: { low: number; high: number } | null = null;
+  let place: string | null = null;
   let weatherMessage = 'Loading the weather...';
 
   const now0 = new Date();
@@ -22,7 +24,8 @@
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,weather_code&timezone=auto&forecast_days=2`
       );
       const data = await res.json();
-      ({ now, parts } = dayParts(data.hourly, new Date().getHours()));
+      hours = nextHours(data.hourly, new Date().getHours());
+      range = todayRange(data.hourly);
       weatherMessage = '';
     } catch {
       weatherMessage = 'The weather could not be loaded.';
@@ -32,7 +35,10 @@
   onMount(async () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => loadWeather(pos.coords.latitude, pos.coords.longitude),
+        (pos) => {
+          loadWeather(pos.coords.latitude, pos.coords.longitude);
+          placeName(pos.coords.latitude, pos.coords.longitude).then((n) => (place = n));
+        },
         () => (weatherMessage = 'Allow location access to see the weather.'),
         { timeout: 10000, maximumAge: 600000 }
       );
@@ -62,31 +68,13 @@
       </a>
     </header>
 
-    <section class="border border-gray-200 rounded-lg p-5 mb-5">
-      {#if now}
-        <div class="flex items-center gap-4">
-          <Icon name={now.sky} size={40} />
-          <div>
-            <p class="text-4xl font-light">{now.temperature}°</p>
-            <p class="text-xs text-gray-500">feels like, now</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-gray-100">
-          {#each parts as p}
-            <div>
-              <p class="text-xs text-gray-500">{p.label}</p>
-              <div class="flex items-center gap-1.5 mt-1">
-                <Icon name={p.sky} size={18} />
-                <span class="text-lg">{p.temperature}°</span>
-              </div>
-              {#if p.rainChance >= 50}<p class="text-xs text-pink-600 mt-0.5">Rain {p.rainChance}%</p>{/if}
-            </div>
-          {/each}
-        </div>
+    <div class="mb-5">
+      {#if hours.length}
+        <WeatherPanel {place} temperature={hours[0].temperature} sky={hours[0].sky} {range} {hours} />
       {:else}
-        <p class="text-sm text-gray-500">{weatherMessage}</p>
+        <p class="rounded-lg border border-gray-200 p-5 text-sm text-gray-500">{weatherMessage}</p>
       {/if}
-    </section>
+    </div>
 
     <a href="/suggest" class="block rounded-lg px-5 py-4 text-white mb-5 active:opacity-90" style="background: var(--accent);">
       <p class="text-lg font-medium">What should I wear today?</p>

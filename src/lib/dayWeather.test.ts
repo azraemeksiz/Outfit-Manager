@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayParts, greeting, skyOf } from './dayWeather';
+import { dayParts, greeting, nextHours, skyOf, todayRange } from './dayWeather';
 
 const hours = (f: (h: number) => number) => Array.from({ length: 48 }, (_, h) => f(h));
 const w = { apparent_temperature: hours((h) => h), precipitation_probability: hours((h) => (h === 15 ? 70 : 0)), weather_code: hours((h) => (h === 15 ? 61 : 0)) };
@@ -29,5 +29,20 @@ describe('greeting by the local hour', () => {
     expect([5, 11, 12, 17, 18, 21, 22, 0, 4].map(greeting)).toEqual([
       'Good morning', 'Good morning', 'Good afternoon', 'Good afternoon', 'Good evening', 'Good evening', 'Good night', 'Good night', 'Good night'
     ]);
+  });
+});
+
+describe('hourly row and the day range', () => {
+  it('twelve hours from now, past midnight', () => {
+    const h = nextHours(w, 20);
+    expect(h).toHaveLength(12);
+    expect(h[0]).toMatchObject({ hour: 20, temperature: 20 });
+    expect(h[4]).toMatchObject({ hour: 0, temperature: 24 });
+  });
+  it('stops where the forecast ends', () => {
+    expect(nextHours(w, 44)).toHaveLength(4);
+  });
+  it('low and high of today only', () => {
+    expect(todayRange(w)).toEqual({ low: 0, high: 23 });
   });
 });

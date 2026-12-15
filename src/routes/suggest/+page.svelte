@@ -13,6 +13,7 @@
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
+  import { nextHours, placeName, todayRange } from '$lib/dayWeather';
   import { addShown, daysSinceShown } from '$lib/shownMemory';
   import { limitAdvice } from '$lib/comfortAdvice';
   import type { LimitAdvice } from '$lib/comfortAdvice';
@@ -42,6 +43,10 @@
   /** The hourly forecast, kept so the outlook follows the settings. */
   let forecast: HourlyForecast | null = null;
   let forecastHour = 0;
+  /** The place name above the weather (null: unknown). */
+  let place: string | null = null;
+  $: weatherHours = forecast ? nextHours(forecast, forecastHour) : [];
+  $: weatherRange = forecast ? todayRange(forecast) : null;
   /** Rain and getting colder in the coming hours (only from the real forecast). */
   let outlook: Outlook | null = null;
   $: outlook = forecast
@@ -150,7 +155,7 @@
   async function fetchWeather(lat: number, lon: number) {
     try {
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability&timezone=auto&forecast_days=2`
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,weather_code&timezone=auto&forecast_days=2`
       );
       const data = await res.json();
       const hour = new Date().getHours();
@@ -177,6 +182,7 @@
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        placeName(pos.coords.latitude, pos.coords.longitude).then((n) => (place = n));
         await fetchWeather(pos.coords.latitude, pos.coords.longitude);
       },
       () => {
@@ -477,6 +483,9 @@
       {locationAsked}
       {coldThreshold}
       {heatThreshold}
+      {place}
+      hours={weatherHours}
+      range={weatherRange}
       on:retry={requestLocation}
     />
 
