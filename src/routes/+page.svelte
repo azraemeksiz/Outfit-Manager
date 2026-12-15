@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { isDirty } from '$lib/laundry';
-  import { dayParts } from '$lib/dayWeather';
+  import { dayParts, greeting } from '$lib/dayWeather';
   import type { DayPart } from '$lib/dayWeather';
   import Icon from '$lib/Icon.svelte';
 
@@ -54,9 +54,11 @@
     <header class="flex justify-between items-start mb-6">
       <div>
         <p class="text-sm text-gray-500">{today}</p>
-        <h1 class="text-4xl mt-1">Today</h1>
+        <h1 class="text-4xl mt-1">{greeting(new Date().getHours())}</h1>
       </div>
-      <a href="/settings" class="p-2 -mr-2 text-gray-500 hover:text-black" aria-label="Settings"><Icon name="settings" /></a>
+      <a href="/settings" class="flex items-center gap-1.5 px-2.5 py-1.5 -mr-1 rounded-md border border-gray-200 text-sm text-gray-700 hover:border-gray-400">
+        <Icon name="settings" size={18} /> Settings
+      </a>
     </header>
 
     <section class="border border-gray-200 rounded-lg p-5 mb-5">

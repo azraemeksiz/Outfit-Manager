@@ -2,6 +2,7 @@
   import { supabase } from '$lib/supabase';
   import { goto } from '$app/navigation';
   import ColorPalette from '$lib/components/ColorPalette.svelte';
+  import { autoName } from '$lib/autoName';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
   import { fitError, tagError, typeError } from '$lib/tags';
@@ -14,6 +15,8 @@
   const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
   let name = '';
+  // filled in from the colour and type until the user types a name of their own
+  let nameTouched = false;
   let category = 'top';
   // The colours found in the photo (1-4). All of them count in the colour theory.
   let palette: string[] = ['#3b82f6'];
@@ -41,6 +44,7 @@
   $: categoryAuto = overall?.mode === 'auto' && !categoryTouched;
   $: if (categoryAuto && overall && category !== overall.best.category) category = overall.best.category;
   $: typeOptions = typesFor(category);
+  $: if (!nameTouched) name = photoPreview || type ? autoName(palette?.[0], typeOptions.find((t) => t.id === type)?.label, category) : '';
   // A type of another category (the category changed by itself) is dropped.
   $: if (type && !typeOptions.some((t) => t.id === type)) type = null;
   $: typeDecision = photoEmbedding ? decideType(scoreTypes(photoEmbedding, category)) : null;
@@ -336,8 +340,8 @@
 
       <!-- Name -->
       <div>
-        <label for="item-name" class="field-label">Name</label>
-        <input id="item-name" bind:value={name} type="text" placeholder="e.g. Navy knit" required
+        <div class="flex items-baseline justify-between"><label for="item-name" class="field-label">Name</label>{#if !nameTouched && name}<span class="hint">From the colour and type, change it if you like</span>{/if}</div>
+        <input id="item-name" bind:value={name} on:input={() => (nameTouched = true)} type="text" placeholder="e.g. Navy knit" required
           class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600 placeholder:text-gray-400" />
       </div>
 

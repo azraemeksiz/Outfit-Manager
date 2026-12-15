@@ -355,7 +355,7 @@
 
 {#if showModal && selectedDate}
   <div class="fixed inset-0 bg-black/30 z-[200] flex items-end justify-center" on:click|self={() => (showModal = false)} role="dialog" aria-modal="true" tabindex="-1">
-    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-28 max-h-[85vh] overflow-y-auto">
+    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-6 max-h-[85vh] overflow-y-auto" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
       <div class="flex items-start justify-between mb-5">
         <div>
           <h2 class="font-serif text-2xl text-gray-900">{formatDate(selectedDate)}</h2>
@@ -417,7 +417,7 @@
 
 {#if showLaundryModal && selectedDate}
   <div class="fixed inset-0 bg-black/30 z-[300] flex items-end justify-center" on:click|self={() => (showLaundryModal = false)} role="dialog" aria-modal="true" tabindex="-1">
-    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-28 max-h-[85vh] overflow-y-auto">
+    <div class="bg-white rounded-t-xl w-full max-w-lg px-5 pt-5 pb-6 max-h-[85vh] overflow-y-auto" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));">
       <h2 class="font-serif text-2xl text-gray-900">Which pieces go to the wash?</h2>
       <p class="text-sm text-gray-500 mt-0.5 mb-4">Untick what is still clean.</p>
 

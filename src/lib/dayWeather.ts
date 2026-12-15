@@ -54,3 +54,11 @@ export function dayParts(w: HourlyWeather, nowHour: number): { now: DayPart | nu
   parts.sort((a, b) => (a.label.startsWith('Tomorrow') ? 24 : 0) + a.hour - ((b.label.startsWith('Tomorrow') ? 24 : 0) + b.hour));
   return { now: at(w, nowHour, 'Now', nowHour), parts };
 }
+
+/** The greeting on the home page, from the hour on the device's own clock (its local time zone). */
+export function greeting(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 18) return 'Good afternoon';
+  if (hour >= 18 && hour < 22) return 'Good evening';
+  return 'Good night';
+}
