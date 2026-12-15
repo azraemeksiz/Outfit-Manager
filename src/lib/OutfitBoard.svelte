@@ -58,7 +58,7 @@
           loading="lazy"
           on:error={(e) => {
             // the trimmed picture could not be made: show the original
-            const img = e.currentTarget;
+            const img = e.currentTarget as HTMLImageElement;
             if (piece.photo_url && img.src !== piece.photo_url) img.src = piece.photo_url;
           }}
         />
