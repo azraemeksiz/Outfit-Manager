@@ -3,8 +3,24 @@
   import favicon from '$lib/assets/favicon.svg';
   import { page } from '$app/stores';
   import Icon from '$lib/Icon.svelte';
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { supabase } from '$lib/supabase';
+  import { needsLogin, PUBLIC_ROUTES } from '$lib/authGuard';
 
   let { children } = $props();
+
+  // Signed-out visitors go to the login page (2026-12-16). Until the session is known, app pages are not shown.
+  let signedIn = $state<boolean | null>(null);
+  onMount(() => {
+    supabase.auth.getSession().then(({ data }) => (signedIn = !!data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => (signedIn = !!session));
+    return () => data.subscription.unsubscribe();
+  });
+  const isPublic = $derived(PUBLIC_ROUTES.includes($page.url.pathname.replace(/(.)\/+$/, '$1')));
+  $effect(() => {
+    if (signedIn !== null && needsLogin($page.url.pathname, signedIn)) goto('/login');
+  });
 
   // Five tabs (2026-12-15); Settings is on the home page, Laundry on the home page and in the closet.
   const navItems = [
@@ -32,9 +48,11 @@
   <meta name="theme-color" content="#ffffff" />
 </svelte:head>
 
-{@render children()}
+{#if isPublic || signedIn}
+  {@render children()}
+{/if}
 
-{#if showNav}
+{#if showNav && signedIn}
 <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-50 font-sans" style="padding-bottom: env(safe-area-inset-bottom)">
   <div class="flex justify-around items-center py-2 max-w-lg mx-auto">
     {#each navItems as item}

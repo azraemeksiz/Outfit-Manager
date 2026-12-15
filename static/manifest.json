@@ -1,11 +1,11 @@
 {
   "name": "Outfit Manager",
   "short_name": "Outfits",
-  "description": "Smart outfit planner with AI-powered suggestions",
+  "description": "Outfit suggestions from your own wardrobe, for the weather and the look of the day",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8F9FB",
-  "theme_color": "#2D60FF",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "orientation": "portrait",
   "icons": [
     {

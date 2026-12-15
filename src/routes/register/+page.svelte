@@ -1,5 +1,6 @@
 <script lang="ts">
   import { supabase } from '$lib/supabase'
+  import { goto } from '$app/navigation'
 
   let email = ''
   let password = ''
@@ -17,9 +18,13 @@
       loading = false
       return
     }
-    const { error } = await supabase.auth.signUp({ email, password })
+    const { data, error } = await supabase.auth.signUp({ email, password })
     if (error) {
       errorMsg = error.message
+    } else if (data.session) {
+      // email confirmation is off in Supabase: the new user is already signed in
+      goto('/')
+      return
     } else {
       successMsg = 'Account created! Please check your email to confirm.'
     }
