@@ -71,3 +71,13 @@ export function readCrop(url: string): CropMargins {
   const [x, y, w, h] = hit.slice(1).map(Number);
   return clampMargins({ left: x, top: y, right: 1 - x - w, bottom: 1 - y - h });
 }
+
+/**
+ * For the outfit board (2026-12-15): the same picture with its empty border cut off (Cloudinary e_trim, after the
+ * user's own crop), so a piece fills its place on the board instead of floating in transparent space.
+ */
+export function trimmedUrl(url: string): string {
+  if (!url.includes('/upload/') || url.includes('/e_trim/')) return url;
+  const crop = /\/upload\/(c_crop,[^/]+\/)?/.exec(url);
+  return crop ? url.replace(crop[0], `${crop[0]}e_trim/`) : url;
+}

@@ -71,3 +71,16 @@ describe('clampMargins', () => {
     expect(clampMargins(m)).toEqual(m);
   });
 });
+
+describe('trimmedUrl (outfit board)', () => {
+  it('cuts the empty border, after the own crop; other addresses stay', async () => {
+    const { trimmedUrl } = await import('./photoCrop');
+    expect(trimmedUrl('https://res.cloudinary.com/a/image/upload/v1/x.png')).toBe('https://res.cloudinary.com/a/image/upload/e_trim/v1/x.png');
+    expect(trimmedUrl('https://res.cloudinary.com/a/image/upload/c_crop,g_north_west,x_0.1,y_0.0,w_0.8,h_1.0/v1/x.png')).toBe(
+      'https://res.cloudinary.com/a/image/upload/c_crop,g_north_west,x_0.1,y_0.0,w_0.8,h_1.0/e_trim/v1/x.png'
+    );
+    expect(trimmedUrl('https://example.com/x.png')).toBe('https://example.com/x.png');
+    const once = trimmedUrl('https://res.cloudinary.com/a/image/upload/v1/x.png');
+    expect(trimmedUrl(once)).toBe(once);
+  });
+});

@@ -11,7 +11,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 const p = (id: number, category: string) => ({ id, name: category, category, photo_url: `https://x/${category}.png` });
-const areaOf = (alt: string) => (document.querySelector(`img[alt="${alt}"]`)?.parentElement as HTMLElement | null)?.style.gridArea;
+const areaOf = (alt: string) => (document.querySelector(`img[alt="${alt}"]`)?.parentElement as HTMLElement | null)?.dataset.area;
 
 describe('outfit board', () => {
   it('places every piece in its area', () => {
@@ -24,5 +24,12 @@ describe('outfit board', () => {
     expect(areaOf('dress')).toBe('dress');
     expect(document.querySelector('.board')?.classList.contains('has-dress')).toBe(true);
     expect(document.querySelector('[title="boots"]')).toBeTruthy();
+  });
+  it('the pictures are trimmed, and the jacket gets a large place', () => {
+    const coat = { id: 3, name: 'coat', category: 'outerwear', photo_url: 'https://res.cloudinary.com/a/image/upload/v1/coat.png' };
+    app = mount(OutfitBoard, { target: document.body, props: { items: [p(1, 'top'), coat] } });
+    expect(document.querySelector('img[alt="coat"]')?.getAttribute('src')).toContain('/upload/e_trim/');
+    const box = document.querySelector('[data-area="outer"]') as HTMLElement;
+    expect(parseFloat(box.style.width)).toBeGreaterThanOrEqual(45);
   });
 });

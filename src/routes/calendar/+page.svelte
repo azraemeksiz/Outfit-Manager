@@ -1,4 +1,5 @@
 <script lang="ts">
+  import OutfitBoard from '$lib/OutfitBoard.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
 
@@ -253,33 +254,18 @@
             {:else}
               {@const entry = entries[dateStr]}
               {@const isToday = dateStr === getTodayStr()}
-              {@const firstItem = entry?.outfits?.item_list?.[0]}
               <button
                 on:click={() => openDay(dateStr)}
                 class="aspect-[3/4] rounded-xl relative overflow-hidden transition-all active:scale-95
-                  {isToday ? 'ring-2 ring-pink-400 ring-offset-1' : ''}
-                  {entry ? '' : 'bg-gray-50 hover:bg-gray-100'}"
+                  {isToday ? 'ring-2 ring-pink-600 ring-offset-1' : ''}
+                  {entry ? 'bg-white border border-gray-200' : 'bg-gray-50 hover:bg-gray-100'}"
               >
                 {#if entry}
-                  {#if firstItem?.photo_url}
-                    <img src={firstItem.photo_url} alt="" class="absolute inset-0 w-full h-full object-cover" />
-                  {:else}
-                    <div class="absolute inset-0" style="background-color: {firstItem?.selected_color || '#e5e7eb'}"></div>
-                  {/if}
-                  <div class="absolute inset-0" style="background: rgba(0,0,0,0.04)"></div>
-                  <span class="absolute top-1 left-0 right-0 text-center text-[10px] font-semibold text-white drop-shadow-sm z-10">
+                  <span class="absolute top-1 left-1.5 text-[10px] font-semibold {isToday ? 'text-pink-600' : 'text-gray-500'} z-10">
                     {dayNum(dateStr)}
                   </span>
-                  <div class="absolute bottom-0 left-0 right-0 flex z-10">
-                    {#each (entry.outfits?.item_list || []).slice(0, 4) as item}
-                      <div class="flex-1 h-6 overflow-hidden">
-                        {#if item.photo_url}
-                          <img src={item.photo_url} alt="" class="w-full h-full object-cover" />
-                        {:else}
-                          <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-                        {/if}
-                      </div>
-                    {/each}
+                  <div class="absolute inset-x-0.5 bottom-0.5 top-3.5">
+                    <OutfitBoard items={entry.outfits?.item_list || []} bare />
                   </div>
                   {#if entry.is_worn}
                     <div class="absolute top-1 right-1 z-20">
