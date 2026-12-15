@@ -25,7 +25,7 @@
   {:else if name === 'cloudy'}
     <path d="M7 18h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z" />
   {:else if name === 'fog'}
-    <path d="M4 9h16M6 13h12M4 17h16" />
+    <path d="M7 13h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.3A3 3 0 0 0 7 13z" /><path d="M4 17h16M7 20.5h10" />
   {:else if name === 'rain'}
     <path d="M7 15h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 15z" /><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2" />
   {:else if name === 'snow'}

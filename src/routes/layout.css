@@ -34,6 +34,11 @@
 * { scrollbar-width: none; }
 
 /* One font for everything, titles, text, buttons, fields and lists alike: the serif (2026-12-15, user choice). */
+/* Georgia reads small: the base size is a little larger, every text size (rem) grows with it. */
+html {
+  font-size: 17px;
+}
+
 html,
 body,
 button,

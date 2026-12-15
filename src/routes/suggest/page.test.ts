@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearCache } from '$lib/cache';
 import { mount, tick, unmount } from 'svelte';
 import Page from './+page.svelte';
 
@@ -112,6 +113,7 @@ async function open() {
 }
 
 beforeEach(() => {
+  clearCache(); // every test brings its own weather
   fake.inserts = [];
   fake.updates = [];
   fake.deletes = [];

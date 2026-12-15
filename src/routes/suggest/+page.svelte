@@ -14,6 +14,7 @@
   import { buildTaste, feedbackEntry } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
   import { nextHours, placeName, todayRange } from '$lib/dayWeather';
+  import { cached, readCache, PLACE_MAX_AGE, WEATHER_MAX_AGE } from '$lib/cache';
   import { addShown, daysSinceShown } from '$lib/shownMemory';
   import { limitAdvice } from '$lib/comfortAdvice';
   import type { LimitAdvice } from '$lib/comfortAdvice';
@@ -152,17 +153,25 @@
     return { ...hourly, apparent_temperature: temps, precipitation_probability: probs };
   }
 
+  function showForecast(hourly: HourlyForecast) {
+    const hour = new Date().getHours();
+    liveTemperature = Math.round(hourly.apparent_temperature[hour]);
+    forecast = import.meta.env.DEV ? withTestWeather(hourly, hour) : hourly;
+    forecastHour = hour;
+    weatherError = '';
+  }
+
   async function fetchWeather(lat: number, lon: number) {
     try {
-      const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,weather_code&timezone=auto&forecast_days=2`
-      );
-      const data = await res.json();
-      const hour = new Date().getHours();
-      liveTemperature = Math.round(data.hourly.apparent_temperature[hour]);
-      forecast = import.meta.env.DEV ? withTestWeather(data.hourly, hour) : data.hourly;
-      forecastHour = hour;
-      weatherError = '';
+      const data = {
+        hourly: await cached<HourlyForecast>('weather:hourly', WEATHER_MAX_AGE, async () => {
+          const res = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,weather_code&timezone=auto&forecast_days=2`
+          );
+          return (await res.json()).hourly;
+        })
+      };
+      showForecast(data.hourly);
     } catch {
       weatherError = 'Could not fetch weather data.';
     }
@@ -174,6 +183,15 @@
     weatherLoading = true;
     weatherError = '';
 
+    // weather loaded a few minutes ago (home page or an earlier visit): no need to ask for the location again
+    const recent = readCache<HourlyForecast>('weather:hourly', WEATHER_MAX_AGE);
+    if (recent) {
+      place = readCache<string>('place', PLACE_MAX_AGE);
+      showForecast(recent);
+      weatherLoading = false;
+      return;
+    }
+
     if (!navigator.geolocation) {
       weatherError = 'Geolocation not supported.';
       weatherLoading = false;
@@ -182,7 +200,7 @@
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        placeName(pos.coords.latitude, pos.coords.longitude).then((n) => (place = n));
+        cached('place', PLACE_MAX_AGE, () => placeName(pos.coords.latitude, pos.coords.longitude)).then((n) => (place = n));
         await fetchWeather(pos.coords.latitude, pos.coords.longitude);
       },
       () => {
