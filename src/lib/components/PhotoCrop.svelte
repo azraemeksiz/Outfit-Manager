@@ -4,75 +4,89 @@
   import type { CropMargins } from '$lib/photoCrop';
 
   /**
-   * Cuts away the edges of a photo with four sliders (top, bottom, left, right), e.g. the feet of
-   * a photo taken while wearing the piece. Works with touch and mouse alike. The photo itself is not changed:
+   * Cuts away the edges of a photo (feet, floor, a second item). A frame lies over the photo; each of its four
+   * sides is dragged with a finger or the mouse (2026-12-15, was four sliders). The photo itself is not changed:
    * the parent stores the crop in the address (see photoCrop.ts).
    */
   export let src: string;
 
   const dispatch = createEventDispatcher<{ apply: CropMargins; cancel: void }>();
 
-  // Always works on the whole original; an existing crop is the starting position of the sliders.
+  // Always works on the whole original; an existing crop is the starting frame.
   const original = originalUrl(src);
   let margins: CropMargins = readCrop(src);
+  let box: HTMLDivElement;
+  let dragging: keyof CropMargins | null = null;
 
-  const SIDES: { key: keyof CropMargins; label: string }[] = [
-    { key: 'top', label: 'Top' },
-    { key: 'bottom', label: 'Bottom' },
-    { key: 'left', label: 'Left' },
-    { key: 'right', label: 'Right' }
-  ];
+  function start(side: keyof CropMargins, e: PointerEvent) {
+    dragging = side;
+    e.preventDefault();
+  }
 
-  function set(key: keyof CropMargins, percent: number) {
-    margins = clampMargins({ ...margins, [key]: percent / 100 });
+  function move(e: PointerEvent) {
+    if (!dragging || !box) return;
+    const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    const value = { top: y, bottom: 1 - y, left: x, right: 1 - x }[dragging];
+    margins = clampMargins({ ...margins, [dragging]: value });
   }
 
   const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
+  const SIDES: (keyof CropMargins)[] = ['top', 'bottom', 'left', 'right'];
 </script>
 
-<div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
-  <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-[32px] p-6 max-h-[95vh] overflow-y-auto">
-    <h2 class="text-xl font-semibold text-gray-900 mb-1">Crop photo</h2>
-    <p class="text-sm text-gray-400 mb-4">Cut away what is not the piece (feet, floor, a second item). The dark area is removed.</p>
+<svelte:window on:pointermove={move} on:pointerup={() => (dragging = null)} on:pointercancel={() => (dragging = null)} />
 
-    <div class="relative mx-auto rounded-2xl overflow-hidden border border-gray-100 bg-white" style="max-width: 320px;">
-      <img src={original} alt="The piece to crop" class="block w-full h-auto select-none" crossorigin="anonymous" draggable="false" />
-      <!-- The four dark bars show what is cut away. -->
-      <div class="absolute left-0 right-0 top-0 bg-black/55" style="height: {pct(margins.top)}"></div>
-      <div class="absolute left-0 right-0 bottom-0 bg-black/55" style="height: {pct(margins.bottom)}"></div>
-      <div class="absolute left-0 bg-black/55" style="top: {pct(margins.top)}; bottom: {pct(margins.bottom)}; width: {pct(margins.left)}"></div>
-      <div class="absolute right-0 bg-black/55" style="top: {pct(margins.top)}; bottom: {pct(margins.bottom)}; width: {pct(margins.right)}"></div>
-    </div>
+<div class="fixed inset-0 z-[300] bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
+  <div class="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl px-5 pt-5 max-h-[95vh] overflow-y-auto" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));">
+    <h2 class="font-serif text-2xl text-gray-900">Crop photo</h2>
+    <p class="text-sm text-gray-500 mt-0.5 mb-4">Drag the sides of the frame. What is outside the frame is cut away.</p>
 
-    <div class="mt-4 space-y-3">
+    <div bind:this={box} class="crop-area relative mx-auto select-none touch-none" style="max-width: 300px;">
+      <img src={original} alt="The piece to crop" class="block w-full h-auto pointer-events-none" draggable="false" />
+      <!-- shade outside the frame -->
+      <div class="absolute left-0 right-0 top-0 bg-white/75" style="height: {pct(margins.top)}"></div>
+      <div class="absolute left-0 right-0 bottom-0 bg-white/75" style="height: {pct(margins.bottom)}"></div>
+      <div class="absolute left-0 bg-white/75" style="top: {pct(margins.top)}; bottom: {pct(margins.bottom)}; width: {pct(margins.left)}"></div>
+      <div class="absolute right-0 bg-white/75" style="top: {pct(margins.top)}; bottom: {pct(margins.bottom)}; width: {pct(margins.right)}"></div>
+      <!-- the frame and its four handles -->
+      <div class="absolute border-2 pointer-events-none" style="border-color: var(--accent); top: {pct(margins.top)}; bottom: {pct(margins.bottom)}; left: {pct(margins.left)}; right: {pct(margins.right)};"></div>
       {#each SIDES as side}
-        <label class="flex items-center gap-3 text-sm font-semibold text-gray-500">
-          <span class="w-14">{side.label}</span>
-          <input
-            type="range"
-            min="0"
-            max="90"
-            step="1"
-            value={Math.round(margins[side.key] * 100)}
-            on:input={(e) => set(side.key, Number(e.currentTarget.value))}
-            class="flex-1 accent-pink-500"
-          />
-          <span class="w-10 text-right text-gray-400">{Math.round(margins[side.key] * 100)}%</span>
-        </label>
+        {@const vertical = side === 'top' || side === 'bottom'}
+        <button
+          type="button"
+          aria-label="Move the {side} side"
+          data-side={side}
+          on:pointerdown={(e) => start(side, e)}
+          class="handle absolute flex items-center justify-center {vertical ? 'cursor-ns-resize' : 'cursor-ew-resize'}"
+          style={vertical
+            ? `left: calc(${pct(margins.left)} + (100% - ${pct(margins.left)} - ${pct(margins.right)}) / 2 - 22px); ${side}: calc(${pct(margins[side])} - 22px); width: 44px; height: 44px;`
+            : `top: calc(${pct(margins.top)} + (100% - ${pct(margins.top)} - ${pct(margins.bottom)}) / 2 - 22px); ${side}: calc(${pct(margins[side])} - 22px); width: 44px; height: 44px;`}
+        >
+          <span class="block rounded-full" style="background: var(--accent); {vertical ? 'width: 28px; height: 6px;' : 'width: 6px; height: 28px;'}"></span>
+        </button>
       {/each}
     </div>
 
-    <div class="mt-5 grid grid-cols-3 gap-2">
-      <button type="button" on:click={() => dispatch('cancel')} class="py-3 rounded-2xl font-semibold text-sm bg-gray-50 text-gray-400">Cancel</button>
-      <button type="button" on:click={() => (margins = clampMargins({ top: 0, bottom: 0, left: 0, right: 0 }))} class="py-3 rounded-2xl font-semibold text-sm bg-gray-50 text-gray-500">Reset</button>
-      <button
-        type="button"
-        on:click={() => dispatch('apply', margins)}
-        class="py-3 rounded-2xl font-semibold text-sm text-white"
-        style="background: linear-gradient(135deg, #f472b6, #ec4899);"
-      >
+    <div class="mt-5 flex gap-2">
+      <button type="button" on:click={() => dispatch('cancel')} class="px-4 py-3 rounded-md border border-gray-300 text-sm text-gray-700">Cancel</button>
+      <button type="button" on:click={() => (margins = clampMargins({ top: 0, bottom: 0, left: 0, right: 0 }))} class="px-4 py-3 rounded-md text-sm text-gray-500 hover:text-black">Reset</button>
+      <button type="button" on:click={() => dispatch('apply', margins)} class="flex-1 py-3 rounded-md text-sm text-white" style="background: var(--accent);">
         {isCropped(margins) ? 'Apply' : 'No crop'}
       </button>
     </div>
   </div>
 </div>
+
+<style>
+  /* a light check pattern, so the cut-out piece is visible on it */
+  .crop-area {
+    background-color: #fff;
+    background-image: linear-gradient(45deg, #f1f1f1 25%, transparent 25%), linear-gradient(-45deg, #f1f1f1 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f1f1f1 75%), linear-gradient(-45deg, transparent 75%, #f1f1f1 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+</style>

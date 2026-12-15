@@ -105,56 +105,50 @@
     if (error) {
       message = `Error: ${error.message}`;
     } else {
-      message = 'Saved! Returning to wardrobe...';
+      message = 'Saved.';
       setTimeout(() => goto('/wardrobe'), 1500);
     }
     saving = false;
   }
 </script>
 
-<div class="min-h-screen bg-white p-6 pb-24 font-sans">
-  <div class="bg-white w-full max-w-xl mx-auto rounded-lg border border-gray-100 p-8 md:p-12">
-    <header class="mb-10">
-      <a href="/wardrobe" class="text-pink-500 font-semibold text-sm hover:opacity-80 transition">← Back to Wardrobe</a>
-      <h1 class="text-4xl font-semibold text-gray-900 mt-4 tracking-tight">Edit Item</h1>
-      <p class="text-gray-400 mt-2 text-lg">Update your item details.</p>
+<div class="min-h-screen bg-white pb-32 px-5 pt-6">
+  <div class="max-w-lg mx-auto">
+    <header class="mb-6">
+      <a href="/wardrobe" class="text-sm text-gray-500 hover:text-black">← Closet</a>
+      <h1 class="text-4xl text-gray-900 mt-3">Edit piece</h1>
     </header>
 
     {#if loading}
-      <div class="flex justify-center py-16">
-        <div class="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-blue-600"></div>
-      </div>
+      <p class="text-sm text-gray-500 py-10">Loading…</p>
     {:else}
-      <form on:submit|preventDefault={handleUpdate} class="space-y-6">
+      <form on:submit|preventDefault={handleUpdate} class="space-y-7">
 
         {#if photoUrl}
-          <div class="space-y-2">
-            <span class="text-xs font-semibold text-gray-400 ml-1">Photo</span>
-            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white border border-gray-100">
-              <img src={photoUrl} alt={name} class="w-full h-full object-contain" />
+          <div>
+            <div class="w-full aspect-[4/3] rounded-lg border border-gray-200 bg-white overflow-hidden flex items-center justify-center">
+              <img src={photoUrl} alt={name} class="max-w-full max-h-full object-contain p-3" />
             </div>
-            <button
-              type="button"
-              on:click={() => (cropping = true)}
-              class="w-full py-3 rounded-lg font-semibold text-sm bg-gray-50 text-gray-500 hover:bg-gray-100 transition-all"
-            >
-              ✂️ Crop photo
-            </button>
-            {#if photoUrl !== initialPhotoUrl}
-              <p class="text-xs text-gray-400 ml-1">Crop changed: press "Save changes" to keep it. The colours below were not changed; fix them if the crop removed something coloured (feet, shoes).</p>
-            {/if}
+            <div class="flex items-center justify-between mt-2 gap-3">
+              <span class="text-xs text-gray-400">
+                {#if photoUrl !== initialPhotoUrl}Crop changed. Save to keep it; check the colours below.{/if}
+              </span>
+              <button type="button" on:click={() => (cropping = true)} class="shrink-0 px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:border-gray-500">
+                Crop photo
+              </button>
+            </div>
           </div>
         {/if}
 
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Item Name</label>
-          <input bind:value={name} type="text" required
-            class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none" />
+        <div>
+          <label for="item-name" class="field-label">Name</label>
+          <input id="item-name" bind:value={name} type="text" required
+            class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600" />
         </div>
 
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Category</label>
-          <select bind:value={category} class="w-full bg-gray-50 border-none rounded-lg p-4 focus:ring-2 focus:ring-pink-300 outline-none cursor-pointer">
+        <div>
+          <label for="item-category" class="field-label">Category</label>
+          <select id="item-category" bind:value={category} class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600 cursor-pointer">
             <option value="top">Top</option>
             <option value="bottom">Bottom</option>
             <option value="dress">Dress</option>
@@ -168,80 +162,62 @@
         </div>
 
         {#if typeOptions.length}
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-gray-400 ml-1">Type <span class="normal-case tracking-normal font-semibold text-pink-400">· pick one</span></label>
+          <div>
+            <span class="field-label">Type</span>
             <div class="grid grid-cols-2 gap-2">
               {#each typeOptions as t}
-                <button
-                  type="button"
-                  on:click={() => (type = type === t.id ? null : t.id)}
-                  class="py-3 rounded-lg font-semibold text-sm transition-all {type === t.id ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-                >
-                  {t.label}
-                </button>
+                <button type="button" on:click={() => (type = type === t.id ? null : t.id)} class="option {type === t.id ? 'option-on' : ''}">{t.label}</button>
               {/each}
             </div>
           </div>
         {/if}
 
         {#if showFit}
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-gray-400 ml-1">Fit <span class="normal-case tracking-normal font-semibold text-pink-400">· pick one</span></label>
+          <div>
+            <span class="field-label">Fit</span>
             <div class="grid grid-cols-3 gap-2">
               {#each [['slim', 'Slim'], ['regular', 'Regular'], ['loose', 'Loose']] as [value, label]}
-                <button
-                  type="button"
-                  on:click={() => (fit = fit === value ? null : value)}
-                  class="py-3 rounded-lg font-semibold text-sm transition-all {fit === value ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-                >
-                  {label}
-                </button>
+                <button type="button" on:click={() => (fit = fit === value ? null : value)} class="option {fit === value ? 'option-on' : ''}">{label}</button>
               {/each}
             </div>
-            <p class="text-xs text-gray-400 ml-1">How it sits on the body: slim = close-fitting, loose = baggy or oversized.</p>
+            <p class="hint mt-1.5">Slim is close-fitting, loose is baggy or oversized.</p>
           </div>
         {/if}
 
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Season <span class="normal-case tracking-normal font-semibold text-pink-400">· pick at least one</span></label>
+        <div>
+          <div class="flex items-baseline justify-between">
+            <span class="field-label">Season</span>
+            <span class="hint">At least one</span>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             {#each ['all-season', 'winter', 'summer', 'spring-fall'] as s}
-              <button
-                type="button"
-                on:click={() => toggleSeason(s)}
-                class="py-3 rounded-lg font-semibold text-sm transition-all {seasons.includes(s) ? 'bg-pink-500 text-white' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}"
-              >
-                {s === 'all-season' ? 'All Season' : s === 'spring-fall' ? 'Spring/Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
+              <button type="button" on:click={() => toggleSeason(s)} class="option {seasons.includes(s) ? 'option-on' : ''}">
+                {s === 'all-season' ? 'All seasons' : s === 'spring-fall' ? 'Spring / Fall' : s.charAt(0).toUpperCase() + s.slice(1)}
               </button>
             {/each}
           </div>
         </div>
 
-        <div class="space-y-2 mb-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Pattern</label>
-          <button
-            type="button"
-            on:click={() => (is_patterned = !is_patterned)}
-            class="w-full bg-gray-50 rounded-lg p-4 font-semibold text-sm transition-all {is_patterned ? 'text-pink-500 ring-2 ring-pink-400' : 'text-gray-400'}"
-          >
-            {is_patterned ? '✓ Patterned' : 'Solid'}
-          </button>
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-xs font-semibold text-gray-400 ml-1">Color</label>
+        <div>
+          <span class="field-label">Colour</span>
           <ColorPalette bind:colors={palette} image={photoUrl} />
         </div>
 
-        {#if message}
-          <div class="p-4 rounded-lg text-center text-sm font-semibold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
-            {message}
+        <div>
+          <span class="field-label">Pattern</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" on:click={() => (is_patterned = false)} class="option {!is_patterned ? 'option-on' : ''}">Plain</button>
+            <button type="button" on:click={() => (is_patterned = true)} class="option {is_patterned ? 'option-on' : ''}">Patterned</button>
           </div>
+        </div>
+
+        {#if message}
+          <p class="text-sm {message.includes('Error') ? 'text-red-600' : 'text-pink-700'}">{message}</p>
         {/if}
 
         <button type="submit" disabled={saving}
-          class="w-full bg-[#2D60FF] text-white py-5 rounded-lg font-medium text-lg shadow-blue-100 active:scale-95 transition-all disabled:opacity-50">
-          {saving ? 'SAVING...' : 'SAVE CHANGES'}
+          class="w-full text-white py-3.5 rounded-md font-medium text-base active:opacity-90 disabled:opacity-50" style="background: var(--accent);">
+          {saving ? 'Saving…' : 'Save changes'}
         </button>
       </form>
     {/if}
@@ -251,3 +227,35 @@
 {#if cropping && photoUrl}
   <PhotoCrop src={photoUrl} on:apply={(e) => applyCrop(e.detail)} on:cancel={() => (cropping = false)} />
 {/if}
+
+<style>
+  .field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.5rem;
+  }
+  .hint {
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+  .option {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: #374151;
+    background: #fff;
+    transition: border-color 0.15s;
+  }
+  .option:hover {
+    border-color: #6b7280;
+  }
+  .option-on,
+  .option-on:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+</style>
