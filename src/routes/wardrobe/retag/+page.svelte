@@ -67,7 +67,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-32 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
     <a href="/wardrobe" class="text-pink-500 font-semibold text-sm">← Back to Wardrobe</a>
     <h1 class="text-3xl font-semibold text-gray-900 mt-3 tracking-tight">Review your pieces</h1>

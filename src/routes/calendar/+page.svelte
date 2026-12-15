@@ -206,7 +206,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-white pb-24 font-sans">
+<div class="min-h-screen bg-white pb-32 font-sans">
   <div class="max-w-2xl mx-auto px-4 pt-6">
 
     <header class="mb-6 flex items-end justify-between">

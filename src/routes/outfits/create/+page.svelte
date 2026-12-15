@@ -2,139 +2,64 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { goto } from '$app/navigation';
+  import OutfitBoard from '$lib/OutfitBoard.svelte';
+  import { trimmedUrl } from '$lib/photoCrop';
 
-  const SLOT_LABELS: Record<string, string> = {
-    top: 'Top',
-    bottom: 'Bottom',
-    dress: 'Dress',
-    outerwear: 'Outerwear',
-    shoes: 'Shoes',
-    accessory: 'Accessory'
-  };
-
-  const SLOT_ICONS: Record<string, string> = {
-    top: '👕',
-    bottom: '👖',
-    dress: '👗',
-    outerwear: '🧥',
-    shoes: '👟',
-    accessory: '👜'
-  };
+  /**
+   * Build an outfit by hand (2026-12-16): tap pieces, they appear on the same white board as on the Outfits page,
+   * then save. One piece per category; a dress replaces top and bottom.
+   */
+  const FILTERS = ['All', 'Top', 'Bottom', 'Dress', 'Outerwear', 'Shoes'];
+  const ORDER = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
 
   let outfitName = '';
   let items: any[] = [];
   let loading = true;
   let saving = false;
   let message = '';
-  let activeFilter = 'all';
+  let activeFilter = 'All';
+  let slots: Record<string, any> = {};
 
-  let slots: Record<string, any | null> = {
-    top: null,
-    bottom: null,
-    dress: null,
-    outerwear: null,
-    shoes: null,
-    accessory: null
-  };
-
-  let dragItem: any = null;
-  let dragOverSlot: string | null = null;
-
-  // Accessories are no longer added or suggested; old ones stay visible under "all".
-  const filters = ['all', 'top', 'bottom', 'dress', 'outerwear', 'shoes'];
-
-  $: filteredItems = activeFilter === 'all'
-    ? items
-    : items.filter(i => i.category === activeFilter);
-
-  $: selectedCount = Object.values(slots).filter(Boolean).length;
+  $: filteredItems = activeFilter === 'All' ? items : items.filter((i) => i.category === activeFilter.toLowerCase());
+  $: chosen = ORDER.map((c) => slots[c]).filter(Boolean);
 
   onMount(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase
-        .from('items')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      const { data } = await supabase.from('items').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
       // A piece without a status is clean, as the wardrobe page shows it.
       if (data) items = data.filter((i) => !i.status || i.status === 'Clean');
     }
     loading = false;
   });
 
-  function handleDragStart(e: DragEvent, item: any) {
-    dragItem = item;
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
-  }
-
-  function handleDragEnd() {
-    dragItem = null;
-    dragOverSlot = null;
-  }
-
-  function handleSlotDragOver(e: DragEvent, slot: string) {
-    if (!dragItem) return;
-    if (dragItem.category !== slot) return;
-    e.preventDefault();
-    dragOverSlot = slot;
-  }
-
-  function handleSlotDragLeave() {
-    dragOverSlot = null;
-  }
-
-  function handleSlotDrop(e: DragEvent, slot: string) {
-    e.preventDefault();
-    dragOverSlot = null;
-    if (!dragItem || dragItem.category !== slot) return;
-    placeInSlot(dragItem, slot);
-    dragItem = null;
-  }
-
-  function placeInSlot(item: any, slot: string) {
-    if (slot === 'dress') {
-      slots = { ...slots, dress: item, top: null, bottom: null };
-    } else if (slot === 'top' || slot === 'bottom') {
-      slots = { ...slots, [slot]: item, dress: null };
-    } else {
-      slots = { ...slots, [slot]: item };
-    }
-  }
-
-  function clickItem(item: any) {
+  function toggle(item: any) {
     const cat = item.category;
     if (slots[cat]?.id === item.id) {
-      slots = { ...slots, [cat]: null };
+      const { [cat]: _removed, ...rest } = slots;
+      slots = rest;
+    } else if (cat === 'dress') {
+      const { top: _t, bottom: _b, ...rest } = slots;
+      slots = { ...rest, dress: item };
+    } else if (cat === 'top' || cat === 'bottom') {
+      const { dress: _d, ...rest } = slots;
+      slots = { ...rest, [cat]: item };
     } else {
-      placeInSlot(item, cat);
+      slots = { ...slots, [cat]: item };
     }
+    message = '';
   }
 
-  function removeSlot(cat: string) {
-    slots = { ...slots, [cat]: null };
-  }
-
-  function isSelected(item: any): boolean {
-    return slots[item.category]?.id === item.id;
-  }
-
-  function isDisabled(item: any): boolean {
-    if (item.category === 'dress') return !!(slots.top || slots.bottom);
-    if (item.category === 'top' || item.category === 'bottom') return !!slots.dress;
-    return false;
-  }
+  const isChosen = (item: any) => slots[item.category]?.id === item.id;
 
   async function saveOutfit() {
-    if (!outfitName.trim()) { message = 'Error: Please enter a name for this outfit.'; return; }
-    if (selectedCount === 0) { message = 'Error: Select at least one item.'; return; }
-
+    if (!outfitName.trim()) { message = 'Please give the outfit a name.'; return; }
+    if (!chosen.length) { message = 'Choose at least one piece.'; return; }
     saving = true;
     message = '';
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { saving = false; return; }
-
-    const itemList = Object.values(slots).filter(Boolean).map((item: any) => ({
+    const item_list = chosen.map((item: any) => ({
       id: item.id,
       name: item.name,
       category: item.category,
@@ -142,190 +67,90 @@
       selected_color: item.selected_color,
       is_patterned: item.is_patterned
     }));
-
-    const { error } = await supabase.from('outfits').insert([{
-      user_id: user.id,
-      name: outfitName,
-      item_list: itemList
-    }]);
-
+    const { error } = await supabase.from('outfits').insert([{ user_id: user.id, name: outfitName.trim(), item_list }]);
     if (error) {
-      message = `Error: ${error.message}`;
+      message = error.message;
       saving = false;
     } else {
-      setTimeout(() => goto('/outfits'), 800);
+      goto('/outfits');
     }
   }
 </script>
 
-<div class="min-h-screen bg-white pb-28 font-sans">
-  <div class="max-w-4xl mx-auto p-6">
-
-    <header class="mb-6">
-      <a href="/outfits" class="text-pink-500 font-semibold text-sm hover:opacity-80 transition">← Back</a>
-      <h1 class="text-4xl font-semibold text-gray-900 mt-3 tracking-tight">Create Outfit</h1>
-      <p class="text-gray-400 mt-1 text-sm">Drag items into the slots or tap to select.</p>
+<div class="min-h-screen bg-white pb-32">
+  <div class="max-w-lg mx-auto p-6">
+    <header class="mb-5">
+      <a href="/outfits" class="text-sm text-pink-700 hover:underline">← Outfits</a>
+      <h1 class="text-3xl text-gray-900 mt-2">New outfit</h1>
     </header>
 
-    <!-- Outfit name -->
-    <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
-      <input
-        bind:value={outfitName}
-        type="text"
-        placeholder="Outfit name — e.g. Monday Casual"
-        class="w-full bg-gray-50 rounded-lg px-5 py-4 font-semibold text-gray-900 placeholder:text-gray-300 outline-none focus:ring-2 focus:ring-pink-300 border-none text-lg"
-      />
-    </div>
-
-    <!-- Outfit canvas / slots -->
-    <div class="bg-white rounded-lg p-5 mb-5 border border-gray-50">
-      <p class="text-xs font-semibold text-gray-400 mb-4">Outfit Canvas</p>
-      <div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
-        {#each Object.keys(slots) as cat}
-          {@const item = slots[cat]}
-          {@const isOver = dragOverSlot === cat}
-          {@const compatible = dragItem?.category === cat}
-          <div
-            role="region"
-            aria-label="{SLOT_LABELS[cat]} slot"
-            on:dragover={(e) => handleSlotDragOver(e, cat)}
-            on:dragleave={handleSlotDragLeave}
-            on:drop={(e) => handleSlotDrop(e, cat)}
-            class="relative aspect-square rounded-lg border-2 transition-all flex flex-col items-center justify-center overflow-hidden
-              {item ? 'border-transparent' : isOver && compatible ? 'border-pink-300 bg-pink-50' : 'border-dashed border-gray-200 hover:border-gray-300'}"
-          >
-            {#if item}
-              <!-- Filled slot -->
-              {#if item.photo_url}
-                <img src={item.photo_url} alt={item.name} class="absolute inset-0 w-full h-full object-cover" />
-              {:else}
-                <div class="absolute inset-0" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-              {/if}
-              <div class="absolute inset-0 bg-black/10"></div>
-              <p class="absolute bottom-1 left-0 right-0 text-center text-[9px] font-semibold text-white drop-shadow z-10 truncate px-1">
-                {item.name}
-              </p>
-              <button
-                on:click={() => removeSlot(cat)}
-                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 flex items-center justify-center text-gray-600 hover:text-red-500 transition-colors z-10 text-xs font-semibold"
-              >
-                ✕
-              </button>
-            {:else}
-              <!-- Empty slot -->
-              <span class="text-2xl mb-1 opacity-40">{SLOT_ICONS[cat]}</span>
-              <span class="text-[9px] font-semibold text-gray-400">{SLOT_LABELS[cat]}</span>
-              {#if isOver && compatible}
-                <span class="text-[8px] text-pink-400 font-semibold mt-0.5">Drop here</span>
-              {/if}
-            {/if}
-          </div>
-        {/each}
-      </div>
-
-      {#if selectedCount > 0}
-        <div class="mt-4 flex items-center gap-2">
-          <div class="flex-1 h-px bg-gray-100"></div>
-          <span class="text-xs font-semibold text-gray-400">{selectedCount} item{selectedCount > 1 ? 's' : ''} selected</span>
-          <div class="flex-1 h-px bg-gray-100"></div>
-        </div>
+    <div class="relative" data-testid="create-board">
+      <OutfitBoard items={chosen} />
+      {#if !chosen.length}
+        <p class="absolute inset-0 flex items-center justify-center px-10 text-center text-sm text-gray-400">
+          Tap pieces below to build the outfit
+        </p>
       {/if}
     </div>
 
-    <!-- Wardrobe items -->
-    <div class="bg-white rounded-lg p-5 border border-gray-50">
-      <p class="text-xs font-semibold text-gray-400 mb-4">Your Wardrobe</p>
+    {#if chosen.length}
+      <ul class="mt-3 flex flex-wrap gap-2">
+        {#each chosen as item (item.id)}
+          <li class="flex items-center gap-1.5 rounded-md border border-gray-300 pl-3 pr-1 py-1 text-sm text-gray-700">
+            {item.name}
+            <button on:click={() => toggle(item)} aria-label="Remove {item.name}" class="px-1.5 text-gray-400 hover:text-gray-700">×</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
 
-      <!-- Category filter -->
-      <div class="flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-none">
-        {#each filters as f}
-          <button
-            on:click={() => activeFilter = f}
-            class="flex-shrink-0 px-4 py-1.5 rounded-xl font-semibold text-xs transition-all capitalize
-              {activeFilter === f ? 'bg-[#1A1C1E] text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}"
-          >
-            {f === 'all' ? 'All' : f}
+    <label for="outfit-name" class="block mt-5 mb-2 text-sm font-medium text-gray-700">Name</label>
+    <input id="outfit-name" bind:value={outfitName} type="text" placeholder="e.g. Monday office"
+      class="w-full rounded-md border-gray-300 px-3 py-2.5 focus:border-pink-600 focus:ring-pink-600 placeholder:text-gray-400" />
+
+    {#if message}
+      <p class="mt-3 text-sm text-red-600">{message}</p>
+    {/if}
+
+    <button on:click={saveOutfit} disabled={saving || !chosen.length}
+      class="w-full mt-4 py-3 rounded-md text-white disabled:opacity-40" style="background: var(--accent);">
+      {saving ? 'Saving…' : 'Save outfit'}
+    </button>
+
+    <h2 class="mt-8 mb-3 text-lg text-gray-900">Your closet</h2>
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-3">
+      {#each FILTERS as filter}
+        <button on:click={() => (activeFilter = filter)}
+          class="flex-shrink-0 px-3.5 py-1.5 rounded-md border text-sm transition-colors {activeFilter === filter ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}">
+          {filter}
+        </button>
+      {/each}
+    </div>
+
+    {#if loading}
+      <p class="py-10 text-center text-sm text-gray-400">Loading…</p>
+    {:else if !filteredItems.length}
+      <p class="py-10 text-center text-sm text-gray-400">No clean pieces here.</p>
+    {:else}
+      <div class="grid grid-cols-3 gap-3">
+        {#each filteredItems as item (item.id)}
+          <button on:click={() => toggle(item)} data-piece={item.name} aria-pressed={isChosen(item)}
+            class="text-left rounded-lg border transition-colors {isChosen(item) ? 'border-pink-600 ring-1 ring-pink-600' : 'border-gray-200 hover:border-gray-400'}">
+            <div class="aspect-square p-3 flex items-center justify-center">
+              {#if item.photo_url}
+                <img src={trimmedUrl(item.photo_url)} alt={item.name} class="max-w-full max-h-full object-contain" loading="lazy"
+                  on:error={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.src !== item.photo_url) img.src = item.photo_url;
+                  }} />
+              {:else}
+                <div class="w-3/4 h-3/4 rounded-md" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
+              {/if}
+            </div>
+            <p class="px-2 pb-2 text-xs text-gray-700 truncate">{item.name}</p>
           </button>
         {/each}
       </div>
-
-      {#if loading}
-        <div class="flex justify-center py-12">
-          <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
-        </div>
-      {:else if filteredItems.length === 0}
-        <div class="text-center py-12">
-          <p class="text-gray-400 font-medium">No clean items in this category.</p>
-        </div>
-      {:else}
-        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-          {#each filteredItems as item}
-            {@const selected = isSelected(item)}
-            {@const disabled = isDisabled(item)}
-            <div
-              draggable={!disabled}
-              on:dragstart={(e) => !disabled && handleDragStart(e, item)}
-              on:dragend={handleDragEnd}
-              on:click={() => !disabled && clickItem(item)}
-              role="button"
-              tabindex="0"
-              on:keydown={(e) => e.key === 'Enter' && !disabled && clickItem(item)}
-              class="relative aspect-square rounded-lg overflow-hidden cursor-pointer transition-all select-none
-                {selected ? 'ring-2 ring-pink-400 scale-95' : ''}
-                {disabled ? 'opacity-25 cursor-not-allowed' : 'hover:scale-95 active:scale-90'}"
-            >
-              {#if item.photo_url}
-                <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
-              {:else}
-                <div class="w-full h-full bg-[#F1F4F9] flex items-center justify-center">
-                  <div class="w-8 h-8 rounded-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-                </div>
-              {/if}
-
-              <!-- Name overlay -->
-              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent pt-4 pb-1.5 px-1.5">
-                <p class="text-[9px] font-semibold text-white truncate">{item.name}</p>
-              </div>
-
-              <!-- Selected checkmark -->
-              {#if selected}
-                <div class="absolute top-1.5 right-1.5 w-5 h-5 bg-pink-500 rounded-full flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                  </svg>
-                </div>
-              {/if}
-
-              <!-- Drag hint -->
-              {#if !disabled && !selected}
-                <div class="absolute top-1.5 left-1.5 opacity-0 hover:opacity-100 transition-opacity">
-                  <div class="bg-white/80 rounded-full w-5 h-5 flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                    </svg>
-                  </div>
-                </div>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      {/if}
-    </div>
-
-    {#if message}
-      <div class="mt-4 p-4 rounded-lg text-center text-sm font-semibold {message.includes('Error') ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}">
-        {message}
-      </div>
     {/if}
-
-    <button
-      on:click={saveOutfit}
-      disabled={saving || selectedCount === 0}
-      class="w-full mt-5 text-white py-5 rounded-lg font-medium text-lg active:scale-95 transition-all disabled:opacity-40"
-      style="background: var(--accent);"
-    >
-      {saving ? 'SAVING...' : `SAVE OUTFIT${selectedCount > 0 ? ` (${selectedCount} items)` : ''}`}
-    </button>
-
   </div>
 </div>

@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="min-h-screen bg-white pb-24 px-4 pt-6 font-sans">
+<div class="min-h-screen bg-white pb-32 px-4 pt-6 font-sans">
   <div class="max-w-lg mx-auto">
 
     <header class="flex justify-between items-center mb-6">

@@ -71,7 +71,7 @@
   });
 </script>
 
-<div class="min-h-screen bg-white pb-24 px-5 pt-8 font-sans text-[#111]">
+<div class="min-h-screen bg-white pb-32 px-5 pt-8 font-sans text-[#111]">
   <div class="max-w-lg mx-auto">
     <header class="flex justify-between items-start mb-6">
       <div>
