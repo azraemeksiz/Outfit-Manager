@@ -5,13 +5,13 @@
 
   /**
    * Bottom sheet for saving a suggested outfit to a day of the calendar (2026-12-16): the next seven days are one tap
-   * each, a later day is under "Another date". Saving itself is done by the page.
+   * each; "Another date" opens the calendar to choose any day there. Saving itself is done by the page.
    */
   export let suggestion: Suggestion;
   export let saving = false;
   export let error = '';
 
-  const dispatch = createEventDispatcher<{ close: void; save: string }>();
+  const dispatch = createEventDispatcher<{ close: void; save: string; later: void }>();
 
   const iso = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -24,8 +24,6 @@
   });
 
   let chosen = '';
-  let otherOpen = false;
-  let otherDate = '';
 
   function pick(date: string) {
     if (saving) return;
@@ -64,31 +62,13 @@
         </button>
       {/each}
       <button
-        on:click={() => (otherOpen = !otherOpen)}
-        class="py-2.5 rounded-md border text-sm transition-colors {otherOpen ? 'border-gray-500 text-gray-900' : 'border-gray-300 text-gray-500 hover:border-gray-500'}"
+        on:click={() => !saving && dispatch('later')}
+        disabled={saving}
+        class="py-2.5 rounded-md border border-gray-300 text-sm text-gray-500 hover:border-gray-500 disabled:opacity-50"
       >
         Another date
       </button>
     </div>
-
-    {#if otherOpen}
-      <div class="mt-3 flex gap-2">
-        <input
-          type="date"
-          bind:value={otherDate}
-          min={days[0].date}
-          class="flex-1 rounded-md border-gray-300 px-3 py-2 text-sm focus:border-pink-600 focus:ring-pink-600"
-        />
-        <button
-          on:click={() => otherDate && pick(otherDate)}
-          disabled={saving || !otherDate}
-          class="px-5 rounded-md text-white text-sm disabled:opacity-40"
-          style="background: var(--accent);"
-        >
-          Save
-        </button>
-      </div>
-    {/if}
 
     {#if saving}
       <p class="mt-3 text-sm text-gray-500">Saving…</p>

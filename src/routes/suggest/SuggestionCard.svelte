@@ -150,7 +150,7 @@
   {#if !worn}
     {#if asking === 'reasons'}
       <div class="mt-3 border-t border-gray-100 pt-3">
-        <p class="text-sm text-gray-600 mb-2">What don't you like? The app learns only that.</p>
+        <p class="text-sm text-gray-600 mb-2">What don't you like? Your answer shapes the next suggestions.</p>
         <div class="flex flex-wrap gap-2">
           {#each REASONS as r}
             <button on:click={() => say(r.id)} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">{r.label}</button>

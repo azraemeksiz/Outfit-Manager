@@ -22,6 +22,10 @@
   let dirtyItemIds: Set<number> = new Set();
   let markingWorn = false;
 
+  /** An outfit sent from Suggest ("Another date"): the next tapped day gets it (2026-12-16). */
+  let assigning: any = null;
+  let plannedNote = '';
+
   $: monthLabel = new Date(currentYear, currentMonth, 1).toLocaleString('en-US', {
     month: 'long',
     year: 'numeric'
@@ -73,10 +77,23 @@
     await fetchEntries();
   }
 
-  function openDay(dateStr: string | null) {
+  async function openDay(dateStr: string | null) {
     if (!dateStr) return;
     selectedDate = dateStr;
+    if (assigning) {
+      const outfit = assigning;
+      await assignOutfit(outfit);
+      assigning = null;
+      plannedNote = `Planned for ${formatDate(dateStr)}.`;
+      history.replaceState(history.state, '', '/calendar');
+      return;
+    }
     showModal = true;
+  }
+
+  function stopAssigning() {
+    assigning = null;
+    history.replaceState(history.state, '', '/calendar');
   }
 
   async function assignOutfit(outfit: any) {
@@ -139,6 +156,8 @@
         fetchEntries()
       ]);
       if (outfitData) outfits = outfitData;
+      const sent = Number(new URLSearchParams(location.search).get('assign'));
+      if (sent) assigning = outfits.find((o) => o.id === sent) ?? null;
       if (itemData) itemStatusMap = Object.fromEntries(itemData.map((i: any) => [i.id, i.status]));
     }
     loading = false;
@@ -223,6 +242,19 @@
       {/if}
     </header>
 
+    {#if assigning}
+      <div class="mb-5 flex items-center gap-3 rounded-lg border border-pink-600 p-3">
+        <div class="w-16 shrink-0"><OutfitBoard items={assigning.item_list || []} /></div>
+        <div class="flex-1">
+          <p class="text-sm font-medium text-gray-900">Choose a day for this outfit</p>
+          <p class="text-xs text-gray-500 mt-0.5">Tap a day in the calendar. The outfit is also in Outfits.</p>
+        </div>
+        <button on:click={stopAssigning} class="text-sm text-gray-400 hover:text-gray-700">Cancel</button>
+      </div>
+    {:else if plannedNote}
+      <p class="mb-5 text-sm text-pink-700">{plannedNote}</p>
+    {/if}
+
     {#if loading}
       <div class="flex justify-center py-32">
         <div class="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#2D60FF]"></div>
@@ -257,6 +289,7 @@
               {@const isToday = dateStr === getTodayStr()}
               <button
                 on:click={() => openDay(dateStr)}
+                data-date={dateStr}
                 class="aspect-[3/4] rounded-xl relative overflow-hidden transition-all active:scale-95
                   {isToday ? 'ring-2 ring-pink-600 ring-offset-1' : ''}
                   {entry ? 'bg-white border border-gray-200' : 'bg-gray-50 hover:bg-gray-100'}"

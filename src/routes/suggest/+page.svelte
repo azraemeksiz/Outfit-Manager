@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '$lib/Icon.svelte';
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { supabase } from '$lib/supabase';
   import { buildUserStyleProfile, diagnoseEmpty, filterItems, generateOutfitCombinations, swapPiece } from '$lib/recommender';
   import type { RecommenderContext } from '$lib/recommender';
@@ -438,6 +439,28 @@
     showCalendarModal = true;
   }
 
+  /** "Another date": the outfit is saved, then the calendar opens to choose the day there. */
+  async function planOnCalendar() {
+    if (!activeCalendarSuggestion) return;
+    savingToCalendar = true;
+    calendarSaveError = '';
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { savingToCalendar = false; return; }
+    const { data, error } = await supabase
+      .from('outfits')
+      .insert([{ user_id: user.id, name: 'Suggested Outfit', item_list: outfitItemList(activeCalendarSuggestion.items) }])
+      .select()
+      .single();
+    if (error || !data) {
+      calendarSaveError = error?.message || 'Could not save outfit.';
+      savingToCalendar = false;
+      return;
+    }
+    savingToCalendar = false;
+    showCalendarModal = false;
+    goto(`/calendar?assign=${data.id}`);
+  }
+
   async function saveToCalendar() {
     if (!calendarDate || !activeCalendarSuggestion) return;
     savingToCalendar = true;
@@ -603,5 +626,6 @@
       calendarDate = e.detail;
       saveToCalendar();
     }}
+    on:later={planOnCalendar}
   />
 {/if}

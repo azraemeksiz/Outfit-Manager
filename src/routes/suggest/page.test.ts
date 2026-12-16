@@ -19,8 +19,10 @@ const fake = vi.hoisted(() => ({
   feedbackError: null as { message: string } | null,
   todayEntry: null as { id: number } | null,
   profile: { cold_threshold_pref: 15, heat_threshold_pref: 25, light_outerwear_max_pref: null as number | null },
-  outfitError: null as { message: string } | null
+  outfitError: null as { message: string } | null,
+  goto: vi.fn()
 }));
+vi.mock('$app/navigation', () => ({ goto: fake.goto }));
 
 vi.mock('$lib/supabase', () => {
   const query = (table: string) => {
@@ -471,17 +473,11 @@ describe('Suggest page: add to calendar', () => {
     expect(document.querySelector('a[href="/calendar"]')).toBeTruthy();
   });
 
-  it('a later date can be picked under "Another date"', async () => {
+  it('"Another date" saves the outfit and opens the calendar to choose the day there', async () => {
     await generateAndOpenModal();
     await press('Another date');
-    const date = document.querySelector('[role="dialog"] input[type="date"]') as HTMLInputElement;
-    expect(date).toBeTruthy();
-    date.value = '2027-01-20';
-    date.dispatchEvent(new Event('input'));
-    await tick();
-    await press('Save');
-    await waitForText('Saved to Calendar');
-    expect(fake.inserts[1].rows[0]).toMatchObject({ date: '2027-01-20' });
+    await vi.waitFor(() => expect(fake.goto).toHaveBeenCalledWith('/calendar?assign=99'));
+    expect(fake.inserts.map((i) => i.table)).toEqual(['outfits']);
   });
 
   it('shows the error and saves no calendar entry when the outfit cannot be saved', async () => {
