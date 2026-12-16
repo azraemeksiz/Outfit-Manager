@@ -8,14 +8,6 @@ export interface HourlyWeather {
   weather_code?: number[];
 }
 
-export interface DayPart {
-  label: string;
-  hour: number;
-  temperature: number;
-  rainChance: number;
-  sky: Sky;
-}
-
 export type Sky = 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm';
 
 /** WMO weather codes (Open-Meteo) grouped into what the page shows. */
@@ -26,24 +18,6 @@ export function skyOf(code: number | undefined): Sky {
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
   if (code >= 95) return 'storm';
   return 'rain';
-}
-
-const PARTS: [string, number][] = [
-  ['Morning', 9],
-  ['Afternoon', 15],
-  ['Evening', 20]
-];
-
-function at(w: HourlyWeather, index: number, label: string, hour: number): DayPart | null {
-  const t = w.apparent_temperature[index];
-  if (t === undefined || t === null) return null;
-  return {
-    label,
-    hour,
-    temperature: Math.round(t),
-    rainChance: Math.round(w.precipitation_probability?.[index] ?? 0),
-    sky: skyOf(w.weather_code?.[index])
-  };
 }
 
 /** The greeting on the home page, from the hour on the device's own clock (its local time zone). */

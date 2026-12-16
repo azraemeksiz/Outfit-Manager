@@ -1,5 +1,4 @@
 import type { PaletteProfile } from './colorStyle';
-import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
 import type { SilhouetteType } from './silhouette';
 
 /**
