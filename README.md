@@ -1,42 +1,74 @@
-# sv
+# Outfit Manager
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A web app that suggests outfits from your own wardrobe, for today's weather and the look you choose for the day.
+Built as a BSc diploma work (2026).
 
-## Creating a project
+**Live:** https://outfit-manager-chi.vercel.app. On a phone, use the browser's "Add to Home screen" to install it like an app.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## What it does
+
+- **Closet:** add a piece with a photo. The background is removed, the colours are found in the photo, and the garment
+  type (for example knit, jeans, trench) is suggested from the photo. You confirm or change it.
+- **Suggest:** up to ten outfits for the day. Pieces that do not suit the weather or the chosen look are filtered out
+  first. The remaining combinations are scored on colour harmony, pattern, fit, freshness and the look's garment types.
+  Every card explains its score.
+- **Looks:** Everyday, Smart, Going out, Formal, Sport, Indoor, Streetwear, Minimal and Maximalist. Each look combines
+  the occasion and the style of the day.
+- **Personal taste:** "I wore this" and "I don't like this" (with a reason) adjust later suggestions a little. Older
+  feedback counts less over time.
+- **Outfits and Plan:** save outfits, build one by hand, and plan them on a calendar.
+- **Laundry:** dirty pieces are not suggested until they are washed.
+
+## How it works
+
+- **Rule-based recommender** (`src/lib/recommender.ts`): hard filters for weather and look, then a 100-point score.
+  The colour rules follow colour theory on the colour wheel (`colorHarmony.ts`) and each look's colour character
+  (`lookColors.ts`). Looks are defined in `looks.ts`.
+- **Colour detection** (`colorExtraction.ts`): k-means clustering of the photo's pixels in CIELAB colour space.
+- **Garment type** (`typeGuess.ts`): Marqo-FashionCLIP runs in the browser through Transformers.js. The photo is compared
+  with a text description of every garment type (`typeVectors.json`, built by `scripts/buildTypeVectors.mjs`).
+- **Personalisation** (`personal.ts`): counts what the user wore or disliked, with a shrunk ratio and time decay.
+
+## Tech
+
+SvelteKit and TypeScript, Tailwind CSS, Supabase (authentication and Postgres with row level security), Cloudinary
+(image storage and background removal), Open-Meteo (weather), BigDataCloud (place name), Vitest and jsdom (tests).
+Deployed on Vercel.
+
+## Run it locally
 
 ```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv create --template minimal --types ts --add tailwindcss="plugins:forms" eslint prettier --install npm .
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+Create a `.env` file with:
 
-To create a production version of your app:
+```
+PUBLIC_SUPABASE_URL=
+PUBLIC_SUPABASE_ANON_KEY=
+VITE_CLOUDINARY_CLOUD_NAME=
+VITE_CLOUDINARY_UPLOAD_PRESET=
+```
+
+The upload preset must be unsigned. The database changes made after the first four tables (items, outfits,
+calendar_entries, profiles) are in `supabase/migrations`; `20261215_rls_policies.sql` lists the access policies of all
+tables.
+
+## Tests
 
 ```sh
-npm run build
+npm test         # unit, scenario and page tests (Vitest)
+npm run check    # type check
 ```
 
-You can preview the production build with `npm run preview`.
+`TESTLER_REHBERI.md` explains the test files by topic.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Documents
+
+- `DECISIONS.md`: design decisions (problem, alternatives, choice and why).
+- `LOOKS.md`: the looks, their rules and sources.
+- `KISISELLESTIRME_NASIL.md`: how personalisation works.
+- `GERI_BILDIRIM_NOTLARI.md`: user feedback and open items.
+- `analysis/`: scripts behind the measurements in the thesis.
+- `docs/archive/`: earlier plans, reviews and the first schedule.

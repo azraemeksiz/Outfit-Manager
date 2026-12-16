@@ -19,7 +19,7 @@ Sources:
 - Harrods, [Cocktail dress code guide](https://www.harrods.com/en-ma/c/stories/women/cocktail-dress-code-guide)
 - Wikipedia, [Western dress codes](https://en.wikipedia-on-ipfs.org/wiki/Western_dress_codes)
 
-The career-centre dress guides already listed in SOURCES.md support the Smart look.
+The career-centre dress guides already listed in docs/archive/SOURCES.md support the Smart look.
 
 Sources differ in places. Most are etiquette or retail guides rather than academic work, and they do not agree on where "cocktail" ends and "black tie optional" begins.
 

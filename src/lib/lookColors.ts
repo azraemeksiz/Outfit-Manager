@@ -5,7 +5,7 @@ import type { Item } from './types';
 
 /**
  * The colour character of each look. A colour family is liked, neutral or pushed back; nothing is banned.
- * Based on dress-code and styling guides (weak sources, see SOURCES.md): design decisions for the user test to check.
+ * Based on dress-code and styling guides (weak sources, see docs/archive/SOURCES.md): design decisions for the user test to check.
  * Later, what a user likes can move these starting values.
  */
 export const COLOR_FAMILIES = [

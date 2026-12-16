@@ -4,6 +4,33 @@ Başlangıç: 2026-12-14. Hepsi uygulamayı kullanırken ve arkadaşlara göster
 Kural: her madde tek tek ele alınır; kod değişikliği onaydan sonra, önce test yazılır.
 Durum: AÇIK = konuşulmadı, ONAY BEKLİYOR = öneri hazır, YAPILDI.
 
+## M. 2026-12-16 (deploy günü)
+
+**Yapıldı (hepsi yayında, https://outfit-manager-chi.vercel.app):**
+- Deploy: Vercel; Supabase URL ayarları; e-posta onayı şimdilik kapalı (kayıt olan doğrudan giriyor).
+- Giriş yapmamış kullanıcı login sayfasına gidiyor; Settings'te hesap e-postası ve Sign out.
+- Ana ekran ve sekme ikonu: yeşil askı (manifest'te eski mavi ve eski açıklama kaldırıldı).
+- Alt menü daha büyük ve daha yukarıda.
+- New outfit: parçalar beyaz panoya ekleniyor, × ile çıkarılıyor, emoji ve sürükle-bırak yok.
+- Add to Calendar: Today / Tomorrow / önümüzdeki 7 gün tek dokunuş; "Another date" kombini kaydedip takvimi açıyor, orada güne dokunarak planlanıyor.
+- Look'lar 3 sütunlu ızgarada (yana kaydırma yok).
+- Kırpma ekranı uzun fotoğrafı ekrana sığdırıyor (alt kenar telefonda görünüyor).
+- Ekleme sayfasında fotoğraf ipuçları (tek parça, düz zemin, mankensiz mağaza fotoğrafı, sonra kırpma).
+- Sayfalarda emoji yok (çizgi ikonlar); login başlığı Outfit Manager.
+- Beğenmeme sorusu: "Your answer shapes the next suggestions."
+- Kullanılmayan kod ve testleri temizlendi (eski occasion etiketi puanlaması, /wardrobe/new); eski belgeler docs/archive/.
+
+**Açık:**
+- M1 **Renk öğrenmesi çok genel.** Renk adları (kutular) yerine Lab renk uzaklığıyla benzerlik; formül (3) aynı kalır, L ve D benzerlik ağırlıklarıyla sayılır. Karar bekliyor (hocaya da sorulabilir).
+- M2 **"The colours" deyince hangi parçanın rengi?** "Which colour?" sorusu: tek parça seçilirse sadece onun renk ikilileri; "All together" bugünkü gibi. M1 ile birlikte.
+- M3 **Geri bildirimler geri alınamıyor** (Undo sadece kart açıkken). Settings'te son geri bildirimler listesi, satır satır silme ("Start over" istenmiyor).
+- M4 **Toplu yükleme:** çoklu fotoğraf seçimi + kontrol ekranı + "Add all". Onay bekliyor.
+- M5 **Otomatik addan rengi çıkarmak** ("Knit", "Knit 2"); renk algılama kalır. Onay bekliyor.
+- M6 **Mankenli mağaza fotoğrafı:** arka plan kaldırma kişiyi de tutuyor. Cloudinary `e_extract:prompt_<tür>` (75 dönüşüm, yükleme anında değil adres üzerinden). Hesapta tek fotoğrafla deneme onayı bekliyor.
+- M7 **Türkçe dil desteği** (anne için): 1-2 günlük iş; hocaya Türkçe konuşan katılımcı sorulacak. Ara çözüm: Chrome'un çevirisi.
+- M8 Cloudinary kotası: Free 25 kredi/ay, 1 kredi = 1000 dönüşüm, arka plan kaldırma 75 dönüşüm → ~330 fotoğraf/ay (depolama ve gösterim de aynı krediden). Kullanıcı çalışmasından önce panelden bakılacak.
+- M9 README gerçek proje açıklamasıyla yazıldı (2026-12-16).
+
 ## A. Algoritma hataları (kullanıcıda görüldü)
 
 1. **Kışın bot önermiyor.** YAPILDI (dal stage-v5-weather-zones, DECISIONS.md §9)
@@ -58,7 +85,7 @@ Durum: AÇIK = konuşulmadı, ONAY BEKLİYOR = öneri hazır, YAPILDI.
    - Kartın altında kombinin renkleri (en fazla 4) küçük kutular hâlinde, hangi renkler olduğu görünsün.
 
 7. **Daha güçlü kişiselleştirme (yapay zekâ modeli kullanmadan ama basit de olmasın).** ÖNCELİKLİ (kullanıcı: kesinlikle lazım)
-   - DİKKAT: `outfit_feedback` tablosu Supabase'de YOK (2026-12-14 kontrol: PGRST205). Worn/dislike butonları şu an kaydedemiyor; migration çalıştırılmalı.
+   - (2026-12-16) `outfit_feedback` tablosu Supabase'de var, RLS açık; worn/dislike kaydediliyor.
    - Yeni fikir (kullanıcı): "bu tişörtü bu kombinle beğenmedim, başka tişört öner" = kombinin tek parçasını değiştirme/beğenmeme.
    - Şu an: "worn" ve "dislike" geri bildiriminden renk çiftleri ve look içindeki türler öğreniliyor
      (büzülmeli oran, k = 3, en fazla ±10 puan; `src/lib/personal.ts`).
@@ -72,7 +99,7 @@ Durum: AÇIK = konuşulmadı, ONAY BEKLİYOR = öneri hazır, YAPILDI.
 
 9. **Aksesuar.** İPTAL (kullanıcı kararı: uygulamada olmayacak).
 
-10. **Arayüz yeniden tasarım.** ONAY BEKLİYOR
+10. **Arayüz yeniden tasarım.** YAPILDI (2026-12-15/16: sade tasarım, emojiler kaldırıldı, bkz. M)
     - Hedef: sade, Whering gibi değil, pembe/kadınsı ve "yapay zekâ yapımı" görünümden uzak.
     - Şu an: 118 yerde pembe, emojiler, çok yuvarlak köşeler, seçilmemiş yazı tipi.
     - Plan: 2-3 tarz örneği (A editoryal siyah-beyaz, B nötr + tek vurgu, C tek renk/fotoğraf öne çıkar), seçilir,

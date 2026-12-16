@@ -10,7 +10,7 @@ import type { StyleId } from './styles';
 import type { Item } from './types';
 
 /**
- * Plan v4 colour rules (sources: Schloss & Palmer 2011; O'Donovan et al. 2011, see SOURCES.md):
+ * Plan v4 colour rules (sources: Schloss & Palmer 2011; O'Donovan et al. 2011, see docs/archive/SOURCES.md):
  * 1. Opposite colours are only a problem when BOTH are bright (bright red + bright green). When one of them is
  *    dark, muted or light (burgundy + emerald, yellow + lilac) the pair is fine. Maximalist forgives it anyway.
  * 2. Light-dark contrast between the pieces adds to the colour score.

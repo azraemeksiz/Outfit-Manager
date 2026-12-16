@@ -23,7 +23,7 @@ Format belgesindeki zorunlu konu listesi ve her birini neyle dolduracağımız:
 | Belgedeki konu | Bizim tezdeki karşılığı | Kaynak malzeme |
 |---|---|---|
 | Introduction (short summary) | Problem: dolap dolu ama "ne giyeceğim"; hedef; tezin yapısı | En son yazılacak |
-| Specification of the problems to solve | Uygulama ne yapmalı: gardırop, fotoğraf, öneri, takvim, çamaşır | `SCHEDULE.md`, proje planı commit'i (Şubat) |
+| Specification of the problems to solve | Uygulama ne yapmalı: gardırop, fotoğraf, öneri, takvim, çamaşır | `docs/archive/SCHEDULE.md`, proje planı commit'i (Şubat) |
 | Analysis of the problem | Kombin önerisinin zorlukları: renk, hava, kişisel tarz, soğuk başlangıç | Bu konuşmadaki tartışmalar |
 | Literature review, possible solutions | Whering vb. uygulamalar; ML (Han 2017, Vasileva 2018) vs bilgi tabanlı öneri (Burke, Felfernig); renk teorisi (Itten, Matsuda); MCDM/AHP (Saaty) | Kaynaklar doğrulanacak |
 | Selection of the solution technique, explanations | Neden kural tabanlı/hibrit + MCDM; neden SvelteKit, Supabase, Cloudinary, Open-Meteo; alternatifler | Karar günlüğü |
