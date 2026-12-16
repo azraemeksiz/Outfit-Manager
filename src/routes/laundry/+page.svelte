@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { isDirty } from '$lib/laundry';
@@ -39,7 +40,7 @@
     <header class="mb-6">
       <h1 class="text-4xl font-semibold text-[#1A1C1E] tracking-tight">Laundry</h1>
       <p class="text-gray-400 mt-1 text-sm">
-        {#if loading}Loading...{:else if dirty.length === 0}Nothing to wash 🎉{:else}{dirty.length === 1 ? '1 piece to wash' : `${dirty.length} pieces to wash`}. Dirty pieces are not suggested.{/if}
+        {#if loading}Loading...{:else if dirty.length === 0}Nothing to wash.{:else}{dirty.length === 1 ? '1 piece to wash' : `${dirty.length} pieces to wash`}. Dirty pieces are not suggested.{/if}
       </p>
     </header>
 
@@ -51,7 +52,7 @@
         disabled={saving}
         class="w-full mb-6 py-4 rounded-lg bg-pink-500 text-white font-semibold active:scale-95 transition-all disabled:opacity-50"
       >
-        🧺 Everything is washed
+        Everything is washed
       </button>
 
       <div class="grid grid-cols-2 gap-4">
@@ -61,7 +62,7 @@
               {#if p.photo_url}
                 <img src={p.photo_url} alt={p.name} class="w-full h-full object-contain" />
               {:else}
-                <span class="text-3xl">👕</span>
+                <span class="text-gray-300"><Icon name="suggest" size={36} /></span>
               {/if}
             </div>
             <div class="p-3">

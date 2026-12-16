@@ -2,7 +2,7 @@
   /** Simple line icons in the colour of the text around them (drawn for this app; the gear is from Feather icons). */
   export let name:
     | 'home' | 'closet' | 'suggest' | 'outfits' | 'plan' | 'settings'
-    | 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm' | 'umbrella' | 'basket';
+    | 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm' | 'umbrella' | 'basket' | 'hanger';
   export let size = 22;
 </script>
 
@@ -34,6 +34,8 @@
     <path d="M7 15h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 15z" /><path d="m12 15-2 4h3l-1 3" />
   {:else if name === 'umbrella'}
     <path d="M3 12a9 9 0 0 1 18 0z" /><path d="M12 12v6a2 2 0 0 0 4 0" />
+  {:else if name === 'hanger'}
+    <path d="M12 9.5c0-1.2 1.8-1.4 1.8-3a1.8 1.8 0 0 0-3.5-.6" /><path d="M12 9.5 3 16h18z" />
   {:else if name === 'basket'}
     <path d="M4 10h16l-1.5 9h-13z" /><path d="M8 10l3-5M16 10l-3-5" />
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte';
   import { supabase } from '$lib/supabase'
   import { goto } from '$app/navigation'
 
@@ -36,7 +37,7 @@
   <div class="w-full max-w-sm px-6">
 
     <div class="text-center mb-10">
-      <div class="text-5xl mb-4">✨</div>
+      <div class="flex justify-center mb-4" style="color: var(--accent);"><Icon name="hanger" size={48} /></div>
       <h1 class="text-3xl font-semibold text-gray-900 tracking-tight">Create Account</h1>
       <p class="text-gray-400 mt-1 text-sm">Start planning your outfits</p>
     </div>

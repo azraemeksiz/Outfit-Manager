@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte';
   import OutfitBoard from '$lib/OutfitBoard.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
@@ -326,7 +327,7 @@
                   {:else}
                     {@const dirty = getDirtyItems(items)}
                     {#if dirty.length > 0}
-                      <span class="text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">⚠️ {dirty.length} dirty</span>
+                      <span class="text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">{dirty.length} dirty</span>
                     {/if}
                   {/if}
                 </div>
@@ -342,7 +343,7 @@
         </div>
       {:else}
         <div class="mt-5 bg-white rounded-lg p-10 text-center border border-gray-100">
-          <p class="text-2xl mb-3">🗓️</p>
+          <div class="flex justify-center mb-3 text-gray-300"><Icon name="plan" size={40} /></div>
           <p class="text-gray-600 font-semibold">Nothing planned yet</p>
           <p class="text-gray-400 text-sm mt-1">Tap a day to assign an outfit.</p>
         </div>

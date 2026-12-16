@@ -102,7 +102,7 @@
       {#if progress}<p class="mt-2 text-xs font-semibold text-gray-400">{progress}</p>{/if}
 
       {#if !shown.length}
-        <p class="mt-6 text-gray-400">Every piece has a type. 🎉</p>
+        <p class="mt-6 text-gray-400">Every piece has a type.</p>
       {/if}
 
       <div class="mt-4 space-y-3">

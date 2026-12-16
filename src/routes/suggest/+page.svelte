@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { buildUserStyleProfile, diagnoseEmpty, filterItems, generateOutfitCombinations, swapPiece } from '$lib/recommender';
@@ -556,7 +557,7 @@
     {#if generated}
       {#if suggestions.length === 0}
         <div class="bg-white rounded-lg p-8 text-center border border-gray-50">
-          <p class="text-2xl mb-2">😕</p>
+          <div class="flex justify-center mb-2 text-gray-300"><Icon name="suggest" size={40} /></div>
           <p class="font-semibold text-gray-700">No suitable outfits found.</p>
           <p class="text-gray-400 text-sm mt-1">{emptyMessage || 'Try adding more clean items or choosing another look.'}</p>
         </div>

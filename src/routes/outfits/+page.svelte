@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { rankReplacements } from '$lib/recommender';
@@ -150,7 +151,7 @@
 
     {:else if outfits.length === 0}
       <div class="flex flex-col items-center justify-center py-32 bg-white rounded-lg border border-dashed border-gray-200">
-        <div class="text-6xl mb-6">👗</div>
+        <div class="mb-6 text-gray-300"><Icon name="outfits" size={48} /></div>
         <h2 class="text-2xl font-semibold text-gray-900">No outfits yet</h2>
         <p class="text-gray-400 mt-2 text-sm text-center max-w-xs">
           Create your first outfit by combining pieces from your wardrobe.
