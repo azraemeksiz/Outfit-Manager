@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { autoName } from '$lib/autoName';
+  import PhotoTips from './PhotoTips.svelte';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
   import { fitError, tagError, typeError } from '$lib/tags';
@@ -336,6 +337,7 @@
             </div>
           {/if}
         </label>
+        {#if !photoPreview}<PhotoTips />{/if}
       </div>
 
       <!-- Name -->
