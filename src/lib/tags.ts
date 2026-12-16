@@ -1,5 +1,4 @@
 import { typesFor } from './garmentTypes';
-import { OCCASIONS } from './occasions';
 import { normalizeSeasons } from './recommender';
 
 /**
@@ -9,7 +8,6 @@ import { normalizeSeasons } from './recommender';
  */
 
 export const SEASON_TAGS = ['all-season', 'winter', 'summer', 'spring-fall'] as const;
-export const OCCASION_TAGS = OCCASIONS;
 
 export interface Taggable {
   seasons?: string[] | null;
@@ -32,8 +30,6 @@ export function missingTags(item: Taggable): 'seasons'[] {
   const seasons = item.seasons ?? [];
   return !seasons.length || !normalizeSeasons({ id: 0, name: '', category: '', seasons }).length ? ['seasons'] : [];
 }
-
-export const isTagged = (item: Taggable): boolean => missingTags(item).length === 0;
 
 /** Message for the add/edit forms; null when a season is chosen. */
 export function tagError(item: Taggable): string | null {

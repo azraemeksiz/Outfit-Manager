@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GARMENT_TYPES, findType, formalityOf, suggestedTags, typesFor } from './garmentTypes';
 import { isWarmTop } from './recommender';
-import { OCCASION_TAGS, SEASON_TAGS } from './tags';
+import { SEASON_TAGS } from './tags';
 import { CONFIDENT, decideType, flatPhotoUrl, scoreTypes, suggestForPiece } from './typeGuess';
 import vectors from './typeVectors.json';
 
@@ -76,7 +76,6 @@ describe('garment types', () => {
     for (const t of all) {
       const s = suggestedTags(t!.id);
       for (const season of s.seasons) expect(SEASON_TAGS as readonly string[]).toContain(season);
-      for (const o of s.occasions) expect(OCCASION_TAGS as readonly string[]).toContain(o);
     }
   });
 

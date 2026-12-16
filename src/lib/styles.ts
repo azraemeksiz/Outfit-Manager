@@ -117,12 +117,6 @@ export function paletteForStyle(id: StyleId | null | undefined): PaletteProfile 
   return getStyle(id)?.palette ?? null;
 }
 
-/** Silhouette score under a style; neutral when the silhouette is unknown (a fit tag is missing). */
-export function silhouetteScoreForStyle(id: StyleId, type: SilhouetteType | null): number {
-  if (!type) return SILHOUETTE_UNKNOWN_SCORE;
-  return getStyle(id)?.silhouetteScores[type] ?? SILHOUETTE_UNKNOWN_SCORE;
-}
-
 /**
  * Pattern score (0..1, never 0: a style bans nothing) of an outfit with the given pattern load.
  * A style that likes prints scores a plain outfit lower (`plain`), reaching 1 at a load of 1;

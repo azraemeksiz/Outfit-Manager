@@ -46,15 +46,6 @@ function at(w: HourlyWeather, index: number, label: string, hour: number): DayPa
   };
 }
 
-/** Now, and the next three parts of the day; a part that has passed is taken from tomorrow. */
-export function dayParts(w: HourlyWeather, nowHour: number): { now: DayPart | null; parts: DayPart[] } {
-  const parts = PARTS.map(([label, hour]) =>
-    hour > nowHour ? at(w, hour, label, hour) : at(w, 24 + hour, `Tomorrow ${label.toLowerCase()}`, hour)
-  ).filter((p): p is DayPart => p !== null);
-  parts.sort((a, b) => (a.label.startsWith('Tomorrow') ? 24 : 0) + a.hour - ((b.label.startsWith('Tomorrow') ? 24 : 0) + b.hour));
-  return { now: at(w, nowHour, 'Now', nowHour), parts };
-}
-
 /** The greeting on the home page, from the hour on the device's own clock (its local time zone). */
 export function greeting(hour: number): string {
   if (hour >= 5 && hour < 12) return 'Good morning';

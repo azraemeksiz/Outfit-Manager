@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FITS, fitError, isTagged, missingTags, needsFit, tagError, typeError } from './tags';
+import { FITS, fitError, missingTags, needsFit, tagError, typeError } from './tags';
 
 /**
  * Plan v4: the look decides by garment type, so the occasion tag is no longer asked for.
@@ -7,16 +7,15 @@ import { FITS, fitError, isTagged, missingTags, needsFit, tagError, typeError } 
  */
 describe('required tags: season (occasion no longer)', () => {
   it('an item with at least one season is tagged, with or without occasions', () => {
-    expect(isTagged({ seasons: ['summer'] })).toBe(true);
-    expect(isTagged({ seasons: ['summer'], occasions: [] })).toBe(true);
-    expect(isTagged({ seasons: ['winter', 'spring-fall'], occasions: ['Casual', 'Party'] })).toBe(true);
+    expect(missingTags({ seasons: ['summer'] })).toEqual([]);
+    expect(missingTags({ seasons: ['summer'], occasions: [] })).toEqual([]);
+    expect(missingTags({ seasons: ['winter', 'spring-fall'], occasions: ['Casual', 'Party'] })).toEqual([]);
   });
 
   it('missing, empty or null seasons are reported', () => {
     expect(missingTags({ seasons: [] })).toEqual(['seasons']);
     expect(missingTags({ seasons: null })).toEqual(['seasons']);
     expect(missingTags({})).toEqual(['seasons']);
-    expect(isTagged({ seasons: [] })).toBe(false);
   });
 
   it('values that are not real seasons do not count', () => {

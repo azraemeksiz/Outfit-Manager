@@ -1,7 +1,6 @@
 import { colorShares, scoreOutfitColorForPalette } from './colorStyle';
 import { classifySilhouette } from './silhouette';
-import { occasionClash, occasionLabel, occasionMatch } from './occasions';
-import { occasionLook } from './occasionLook';
+import { occasionClash } from './occasions';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
@@ -279,11 +278,7 @@ export function isWarmTop(top: Item): boolean {
 export function filterItems(allItems: Item[], ctx: RecommenderContext): Item[] {
   const look = ctx.look ? getLook(ctx.look) : null;
   return allItems.filter((item) => {
-    if (look) {
-      if (excludedByLook(item, look)) return false;
-    } else if (ctx.occasion && occasionMatch(item, ctx.occasion) === 'none') {
-      return false;
-    }
+    if (look && excludedByLook(item, look)) return false;
     return fitsWeather(item, ctx);
   });
 }
@@ -482,16 +477,9 @@ export function computeScore(
   const pattern = Math.round(p * max.pattern);
   const silhouette = Math.round(s * max.silhouette);
   const history = Math.round(h * max.history);
-  // An explicit occasion tag on the main pieces is rewarded; untagged pieces are neutral, never banned.
-  // Half of the occasion's points read the tags, half the outfit's look (Work calm, Going out one accent).
-  // With a look (plan v4) all 10 points come from the garment types (favoured 1, neutral 0.6).
+  // The look's points come from the garment types (favoured 1, neutral 0.6).
   const look = ctx.look ? getLook(ctx.look) : null;
-  const occasionNorm = look
-    ? lookTypeScore(allItems, look, weatherZone(ctx))
-    : ctx.occasion
-      ? OCCASION_TAG_SHARE * scoreOccasionNorm(coreItems, ctx.occasion) +
-        (1 - OCCASION_TAG_SHARE) * occasionLook(allItems, ctx.occasion)
-      : 0;
+  const occasionNorm = look ? lookTypeScore(allItems, look, weatherZone(ctx)) : 0;
   const occasion = Math.round(occasionNorm * max.occasion);
   // With a style: a pattern or colour score at or below one half is a clear miss of its main rule.
   // Such an outfit can still be suggested, but it cannot read "Good": the total is capped.
@@ -537,9 +525,6 @@ export function computeScore(
 
 /** Points an explicit occasion match is worth. */
 export const OCCASION_POINTS = 10;
-/** Share of the occasion points that read the tags; the rest is the outfit's look for that occasion. */
-export const OCCASION_TAG_SHARE = 0.5;
-
 /**
  * Points per criterion (sum 100). Weather is already a hard filter (pieces that do not fit are gone
  * before scoring), so it only keeps a small share; most points go to what actually tells outfits apart.
@@ -558,17 +543,6 @@ export function maxPointsFor(ctx: RecommenderContext) {
   const base = silhouetteTableFor(ctx) ? MAX_POINTS_WITH_STYLE : MAX_POINTS_NO_STYLE;
   if (ctx.occasion || ctx.look) return { ...base };
   return { ...base, color: base.color + OCCASION_POINTS / 2, pattern: base.pattern + OCCASION_POINTS / 2, occasion: 0 };
-}
-
-/**
- * 1 for a piece explicitly tagged with the occasion, 0.75 for a compatible tag (e.g. Casual for Work),
- * 0.5 for an untagged piece (it fits anywhere); averaged over the main pieces.
- */
-export function scoreOccasionNorm(coreItems: Item[], occasion: string): number {
-  if (!coreItems.length) return 0.5;
-  const points = { exact: 1, compatible: 0.75, untagged: 0.5, none: 0.5 };
-  const sum = coreItems.reduce((s, i) => s + points[occasionMatch(i, occasion)], 0);
-  return sum / coreItems.length;
 }
 
 export interface EmptyDiagnosis {
@@ -590,22 +564,14 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
   }
 
   const look = ctx.look ? getLook(ctx.look) : null;
-  const byOccasion = allItems.filter((i) =>
-    look ? !excludedByLook(i, look) : !(ctx.occasion && occasionMatch(i, ctx.occasion) === 'none')
-  );
-  if (!hasOutfitBase(byOccasion) && hasOutfitBase(allItems)) {
+  const byOccasion = allItems.filter((i) => !look || !excludedByLook(i, look));
+  if (look && !hasOutfitBase(byOccasion) && hasOutfitBase(allItems)) {
     const removed = allItems.length - byOccasion.length;
-    if (look) {
-      const untyped = allItems.filter((i) => !i.type && i.category !== 'accessory').length;
-      const note = untyped ? ` ${untyped} have no type yet: set it in Review your pieces.` : '';
-      return {
-        reason: 'occasion',
-        message: `${removed} of your ${allItems.length} clean items do not suit ${look.label} (by their type), so no outfit is left.${note} Choose another look or add pieces for ${look.label}.`
-      };
-    }
+    const untyped = allItems.filter((i) => !i.type && i.category !== 'accessory').length;
+    const note = untyped ? ` ${untyped} have no type yet: set it in Review your pieces.` : '';
     return {
       reason: 'occasion',
-      message: `${removed} of your ${allItems.length} clean items are tagged for other occasions, so nothing is left for ${occasionLabel(ctx.occasion)}. Choose another look or tag more pieces with ${occasionLabel(ctx.occasion)}.`
+      message: `${removed} of your ${allItems.length} clean items do not suit ${look.label} (by their type), so no outfit is left.${note} Choose another look or add pieces for ${look.label}.`
     };
   }
 

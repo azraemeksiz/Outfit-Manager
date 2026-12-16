@@ -325,61 +325,11 @@ describe('recommender scenarios', () => {
     });
   });
 
-  describe('occasion: an explicit match is rewarded, never required', () => {
-    const base = (over: Partial<Item>) => item({ category: 'top', selected_color: '#101010', ...over });
-
-    it('a piece tagged for the selected occasion outranks an untagged one with the same look', () => {
-      const tagged = base({ occasions: ['Formal'] });
-      const untagged = base({ occasions: [] });
-      const bottom = item({ category: 'bottom', selected_color: '#ffffff', occasions: ['Formal'] });
-      const result = suggest([untagged, tagged, bottom], ctxAt(20, { occasion: 'Formal' }));
-      expect(result.length).toBe(2);
-      expect(result[0].items.map((i) => i.id)).toContain(tagged.id);
-      // both may reach 100; the tag shows in the occasion points
-      expect(result[0].scoreBreakdown.occasion).toBeGreaterThan(result[1].scoreBreakdown.occasion);
-    });
-
-    it('untagged pieces are still allowed (soft preference, no ban)', () => {
-      const untagged = base({ occasions: [] });
-      const bottom = item({ category: 'bottom', occasions: [] });
-      expect(suggest([untagged, bottom], ctxAt(20, { occasion: 'Formal' })).length).toBe(1);
-    });
-
-    it('without an occasion there is no occasion criterion', () => {
-      const b = computeScore(ctxAt(20), base({}), item({ category: 'bottom' }), null, null);
-      expect(b.max.occasion).toBe(0);
-      expect(b.occasion).toBe(0);
-    });
-
-    it('with an occasion the criteria still sum to 100', () => {
-      const b = computeScore(ctxAt(20, { occasion: 'Casual' }), base({ occasions: ['Casual'] }), item({ category: 'bottom' }), null, null);
-      const m = b.max;
-      expect(m.weather + m.color + m.pattern + m.silhouette + m.history + m.occasion).toBe(100);
-      expect(m.occasion).toBeGreaterThan(0);
-    });
-
-    it('with a style and an occasion the criteria also sum to 100', () => {
-      const b = computeScore(ctxAt(20, { occasion: 'Casual', style: 'minimal' }), base({}), item({ category: 'bottom' }), null, null);
-      const m = b.max;
-      expect(m.weather + m.color + m.pattern + m.silhouette + m.history + m.occasion).toBe(100);
-    });
-  });
-
   describe('explaining an empty result', () => {
     const diagnose = (items: Item[], ctx: RecommenderContext) => diagnoseEmpty(items, ctx);
 
     it('no clean items at all', () => {
       expect(diagnose([], ctxAt(20)).reason).toBe('no-items');
-    });
-
-    it('everything is tagged for another occasion', () => {
-      const items = [
-        item({ category: 'top', occasions: ['Sport'] }),
-        item({ category: 'bottom', occasions: ['Sport'] })
-      ];
-      const d = diagnose(items, ctxAt(20, { occasion: 'Formal' }));
-      expect(d.reason).toBe('occasion');
-      expect(d.message).toContain('Formal');
     });
 
     it('the weather removes the only pieces', () => {
