@@ -40,12 +40,12 @@
 <svelte:window on:pointermove={move} on:pointerup={() => (dragging = null)} on:pointercancel={() => (dragging = null)} />
 
 <div class="fixed inset-0 z-[300] bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
-  <div class="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl px-5 pt-5 max-h-[95vh] overflow-y-auto" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));">
+  <div class="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl px-5 pt-5 max-h-[95dvh] overflow-y-auto" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));">
     <h2 class="text-2xl font-semibold text-gray-900">Crop photo</h2>
     <p class="text-sm text-gray-500 mt-0.5 mb-4">Drag the sides of the frame. What is outside the frame is cut away.</p>
 
-    <div bind:this={box} class="crop-area relative mx-auto select-none touch-none" style="max-width: 300px;">
-      <img src={original} alt="The piece to crop" class="block w-full h-auto pointer-events-none" draggable="false" />
+    <div bind:this={box} class="crop-area relative mx-auto w-fit select-none touch-none">
+      <img src={original} alt="The piece to crop" class="block w-auto h-auto max-w-full sm:max-w-[300px] max-h-[calc(100dvh-15rem)] pointer-events-none" draggable="false" />
       <!-- shade outside the frame -->
       <div class="absolute left-0 right-0 top-0 bg-white/75" style="height: {pct(margins.top)}"></div>
       <div class="absolute left-0 right-0 bottom-0 bg-white/75" style="height: {pct(margins.bottom)}"></div>

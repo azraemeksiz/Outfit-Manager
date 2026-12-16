@@ -41,4 +41,12 @@ describe('photo crop', () => {
     app = mount(PhotoCrop, { target: document.body, props: { src: 'https://x/y.png' } });
     expect(document.querySelector('[role="dialog"]')?.className).toContain('z-[300]');
   });
+
+  /** 2026-12-16: a tall photo (screenshot, full-length shot) fits the screen height, so the bottom side can be reached. */
+  it('fits a tall photo to the visible screen height', () => {
+    app = mount(PhotoCrop, { target: document.body, props: { src: 'https://x/y.png' } });
+    const img = document.querySelector('.crop-area img') as HTMLImageElement;
+    expect(img.className).toMatch(/max-h-\[calc\(100dvh/);
+    expect((document.querySelector('.crop-area') as HTMLElement).className).toContain('w-fit');
+  });
 });
