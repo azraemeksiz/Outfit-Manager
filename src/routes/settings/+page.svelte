@@ -16,6 +16,16 @@
   let message = '';
   /** What the app has learned from the "worn" and "dislike" buttons, in plain words. */
   let learned: string[] = [];
+  /** The signed-in account, shown above the sign-out button. */
+  let email = '';
+  let signingOut = false;
+
+  // A full page load after signing out, so nothing of this account stays in memory (weather, home numbers).
+  async function signOut() {
+    signingOut = true;
+    await supabase.auth.signOut();
+    window.location.assign('/login');
+  }
 
   // Slider ends: wide enough for every climate the app is used in.
   const COLD_MIN = -15;
@@ -31,6 +41,7 @@
   onMount(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
+      email = user.email ?? '';
       const { data } = await supabase
         .from('profiles')
         .select('cold_threshold_pref, heat_threshold_pref, light_outerwear_max_pref')
@@ -211,6 +222,15 @@
         class="w-full mt-8 py-3.5 rounded-md text-white font-medium disabled:opacity-50" style="background: var(--accent);">
         {saving ? 'Saving…' : 'Save'}
       </button>
+
+      <section class="mt-12 border-t border-gray-200 pt-6">
+        <h2 class="text-2xl font-semibold text-gray-900">Account</h2>
+        {#if email}<p class="text-sm text-gray-500 mt-1">Signed in as {email}</p>{/if}
+        <button on:click={signOut} disabled={signingOut}
+          class="w-full mt-4 py-3 rounded-md border border-gray-300 text-gray-700 hover:border-gray-500 disabled:opacity-50">
+          Sign out
+        </button>
+      </section>
     {/if}
   </div>
 </div>
