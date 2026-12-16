@@ -1,69 +1,100 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
   import type { Suggestion } from '$lib/types';
+  import OutfitBoard from '$lib/OutfitBoard.svelte';
 
-  /** Bottom sheet for saving a suggested outfit to a day of the calendar. Saving itself is done by the page. */
+  /**
+   * Bottom sheet for saving a suggested outfit to a day of the calendar (2026-12-16): the next seven days are one tap
+   * each, a later day is under "Another date". Saving itself is done by the page.
+   */
   export let suggestion: Suggestion;
-  export let date: string;
   export let saving = false;
   export let error = '';
 
-  const dispatch = createEventDispatcher<{ close: void; save: void }>();
+  const dispatch = createEventDispatcher<{ close: void; save: string }>();
+
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  const days = Array.from({ length: 7 }, (_, n) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    const label = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+    return { date: iso(d), label };
+  });
+
+  let chosen = '';
+  let otherOpen = false;
+  let otherDate = '';
+
+  function pick(date: string) {
+    if (saving) return;
+    chosen = date;
+    dispatch('save', date);
+  }
 </script>
 
 <div
-  class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[200] flex items-end justify-center"
+  class="fixed inset-0 bg-black/30 z-[200] flex items-end justify-center"
   on:click|self={() => dispatch('close')}
   role="dialog"
   aria-modal="true"
+  aria-label="Add to calendar"
 >
-  <div class="bg-white rounded-t-[32px] w-full max-w-lg p-6 pb-10">
-    <div class="flex items-start justify-between mb-5">
-      <div>
-        <p class="text-xs font-semibold text-gray-400">Add to Calendar</p>
-        <h3 class="text-xl font-semibold text-gray-900 mt-1">Pick a date</h3>
-      </div>
-      <button
-        on:click={() => dispatch('close')}
-        class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-all"
-      >✕</button>
+  <div class="bg-white rounded-t-xl w-full max-w-lg p-5 pb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg text-gray-900">Which day?</h3>
+      <button on:click={() => dispatch('close')} aria-label="Close" class="w-8 h-8 text-xl leading-none text-gray-400 hover:text-gray-700">×</button>
     </div>
 
-    <div class="flex gap-2 mb-5">
-      {#each suggestion.items.slice(0, 4) as item}
-        <div class="w-14 h-14 rounded-lg overflow-hidden bg-[#F1F4F9] flex-shrink-0">
-          {#if item.photo_url}
-            <img src={item.photo_url} alt={item.name} class="w-full h-full object-cover" />
-          {:else}
-            <div class="w-full h-full" style="background-color: {item.selected_color || '#e5e7eb'}"></div>
-          {/if}
-        </div>
+    <div class="w-32 mx-auto mb-4">
+      <OutfitBoard items={suggestion.items} />
+    </div>
+
+    <div class="grid grid-cols-4 gap-2">
+      {#each days as day (day.date)}
+        <button
+          data-day={day.date}
+          on:click={() => pick(day.date)}
+          disabled={saving}
+          class="py-2.5 rounded-md border text-sm transition-colors disabled:opacity-50
+            {saving && chosen === day.date ? 'bg-pink-600 border-pink-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-500'}"
+        >
+          {day.label}
+        </button>
       {/each}
-      <div class="flex-1 flex flex-col justify-center pl-1">
-        <p class="text-sm font-semibold text-gray-900">{suggestion.score}/100</p>
-        <p class="text-xs text-gray-400">{suggestion.items.length} items</p>
-      </div>
+      <button
+        on:click={() => (otherOpen = !otherOpen)}
+        class="py-2.5 rounded-md border text-sm transition-colors {otherOpen ? 'border-gray-500 text-gray-900' : 'border-gray-300 text-gray-500 hover:border-gray-500'}"
+      >
+        Another date
+      </button>
     </div>
 
-    <label class="block mb-5">
-      <span class="text-xs font-semibold text-gray-400 mb-2 block">Date</span>
-      <input
-        type="date"
-        bind:value={date}
-        class="w-full bg-[#F1F4F9] rounded-lg px-4 py-3 font-semibold text-gray-800 border-none outline-none focus:ring-2 focus:ring-pink-300 transition"
-      />
-    </label>
-
-    {#if error}
-      <p class="text-red-400 text-sm font-medium mb-3">{error}</p>
+    {#if otherOpen}
+      <div class="mt-3 flex gap-2">
+        <input
+          type="date"
+          bind:value={otherDate}
+          min={days[0].date}
+          class="flex-1 rounded-md border-gray-300 px-3 py-2 text-sm focus:border-pink-600 focus:ring-pink-600"
+        />
+        <button
+          on:click={() => otherDate && pick(otherDate)}
+          disabled={saving || !otherDate}
+          class="px-5 rounded-md text-white text-sm disabled:opacity-40"
+          style="background: var(--accent);"
+        >
+          Save
+        </button>
+      </div>
     {/if}
 
-    <button
-      on:click={() => dispatch('save')}
-      disabled={saving || !date}
-      class="w-full bg-pink-500 text-white py-4 rounded-lg font-semibold text-base active:scale-95 transition-all disabled:opacity-50"
-    >
-      {saving ? 'Saving...' : '📅 Save to Calendar'}
-    </button>
+    {#if saving}
+      <p class="mt-3 text-sm text-gray-500">Saving…</p>
+    {/if}
+    {#if error}
+      <p class="mt-3 text-sm text-red-600">{error}</p>
+    {/if}
   </div>
 </div>

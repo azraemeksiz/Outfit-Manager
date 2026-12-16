@@ -595,10 +595,12 @@
 {#if showCalendarModal && activeCalendarSuggestion}
   <CalendarModal
     suggestion={activeCalendarSuggestion}
-    bind:date={calendarDate}
     saving={savingToCalendar}
     error={calendarSaveError}
     on:close={() => (showCalendarModal = false)}
-    on:save={saveToCalendar}
+    on:save={(e) => {
+      calendarDate = e.detail;
+      saveToCalendar();
+    }}
   />
 {/if}

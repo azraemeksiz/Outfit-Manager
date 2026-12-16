@@ -420,33 +420,45 @@ describe('Suggest page: I don\'t like this outfit', () => {
 });
 
 describe('Suggest page: add to calendar', () => {
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  };
+
   async function generateAndOpenModal() {
     await open();
     await press('Suggest outfits');
     await waitForText('Outfit 1');
     await press('Add to Calendar');
-    await waitForText('Pick a date');
+    await waitForText('Which day?');
   }
 
-  it('opens a date picker for the chosen outfit, defaulting to today', async () => {
+  /** 2026-12-16: the next seven days are one tap each; no emoji, no date field until asked for. */
+  it('offers the next seven days as buttons and shows the outfit on its board', async () => {
     await generateAndOpenModal();
-    const date = document.querySelector('input[type="date"]') as HTMLInputElement;
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    expect(date.value).toBe(today);
-    expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    const days = [...dialog.querySelectorAll('[data-day]')].map((b) => b.getAttribute('data-day'));
+    expect(days).toEqual([0, 1, 2, 3, 4, 5, 6].map(inDays));
+    expect(dialog.textContent).toContain('Today');
+    expect(dialog.textContent).toContain('Tomorrow');
+    expect(dialog.querySelector('.board')).toBeTruthy();
+    expect(dialog.querySelector('input[type="date"]')).toBeNull();
+    expect(/[\u{1F300}-\u{1FAFF}]/u.test(dialog.textContent ?? '')).toBe(false);
   });
 
   it('closes without saving', async () => {
     await generateAndOpenModal();
-    await press('✕');
+    (document.querySelector('[aria-label="Close"]') as HTMLButtonElement).click();
+    await tick();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(fake.inserts).toHaveLength(0);
   });
 
-  it('saves the outfit, then the calendar entry, and shows the saved link', async () => {
+  it('one tap on a day saves the outfit, then the calendar entry for that day, and shows the saved link', async () => {
     await generateAndOpenModal();
-    await press('Save to Calendar');
+    await press('Tomorrow');
     await waitForText('Saved to Calendar');
 
     expect(fake.inserts.map((i) => i.table)).toEqual(['outfits', 'calendar_entries']);
@@ -454,15 +466,28 @@ describe('Suggest page: add to calendar', () => {
     expect(outfit.user_id).toBe('u1');
     expect(outfit.name).toMatch(/^Suggested Outfit/);
     expect(outfit.item_list.map((i) => i.id).sort()).toEqual([1, 2]);
-    expect(fake.inserts[1].rows[0]).toMatchObject({ user_id: 'u1', outfit_id: 99, is_worn: false });
+    expect(fake.inserts[1].rows[0]).toMatchObject({ user_id: 'u1', outfit_id: 99, is_worn: false, date: inDays(1) });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.querySelector('a[href="/calendar"]')).toBeTruthy();
+  });
+
+  it('a later date can be picked under "Another date"', async () => {
+    await generateAndOpenModal();
+    await press('Another date');
+    const date = document.querySelector('[role="dialog"] input[type="date"]') as HTMLInputElement;
+    expect(date).toBeTruthy();
+    date.value = '2027-01-20';
+    date.dispatchEvent(new Event('input'));
+    await tick();
+    await press('Save');
+    await waitForText('Saved to Calendar');
+    expect(fake.inserts[1].rows[0]).toMatchObject({ date: '2027-01-20' });
   });
 
   it('shows the error and saves no calendar entry when the outfit cannot be saved', async () => {
     fake.outfitError = { message: 'boom' };
     await generateAndOpenModal();
-    await press('Save to Calendar');
+    await press('Today');
     await waitForText('boom');
     expect(fake.inserts.map((i) => i.table)).toEqual(['outfits']);
     expect(document.querySelector('[role="dialog"]')).toBeTruthy();
