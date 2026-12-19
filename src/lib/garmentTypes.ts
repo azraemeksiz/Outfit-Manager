@@ -34,7 +34,8 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'shirt', label: 'Button-up shirt / blouse', prompt: 'a button-up shirt or blouse', formality: 2 },
     { id: 'knit', label: 'Sweater / knit', prompt: 'a knitted sweater', formality: 2, seasons: ['winter', 'spring-fall'] },
     { id: 'hoodie', label: 'Hoodie / sweatshirt', prompt: 'a hoodie or sweatshirt', formality: 1, seasons: ['winter', 'spring-fall'] },
-    { id: 'tank', label: 'Tank / crop top', prompt: 'a tank top or crop top', formality: 1, seasons: ['summer'] }
+    // halter tops added 2026-12-15 (a yellow halter top was taken for a going-out top)
+    { id: 'tank', label: 'Tank / halter / crop top', prompt: 'a tank top, halter top or crop top', formality: 1, seasons: ['summer'] }
   ],
   bottom: [
     { id: 'jeans', label: 'Jeans', prompt: 'a pair of jeans', formality: 1, seasons: ['all-season'] },
@@ -42,6 +43,8 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     // tailored = formal (pressed crease, suit fabric); casual = chino, linen, everyday fabric trousers.
     { id: 'trousers', label: 'Tailored trousers', prompt: 'a pair of formal tailored suit trousers with a pressed crease', formality: 3, seasons: ['all-season'] },
     { id: 'casual-trousers', label: 'Casual trousers', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
+    // 2026-12-15: cargo trousers were taken for tailored trousers and came up in Formal
+    { id: 'cargo', label: 'Cargo trousers', prompt: 'a pair of loose cargo trousers with large side pockets', formality: 1, seasons: ['all-season'] },
     { id: 'sweatpants', label: 'Sweatpants / joggers', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
     { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
     { id: 'denim-shorts', label: 'Denim shorts (jorts)', prompt: 'a pair of short blue denim shorts cut above the knee', formality: 1, seasons: ['summer'] },
