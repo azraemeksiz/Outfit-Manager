@@ -169,7 +169,7 @@ function isRainDayRaincoat(item: Item, ctx: RecommenderContext): boolean {
 /** Garment types that keep you warm below the cold threshold; thin jackets belong to the light jacket zone above it. */
 const WARM_COAT_TYPES = ['coat', 'puffer'];
 /** Garment types nobody wears above the heat threshold, whatever season they are tagged with. */
-const HOT_WEATHER_BANNED_TYPES = ['knit', 'hoodie'];
+const HOT_WEATHER_BANNED_TYPES = ['knit', 'hoodie', 'sweatshirt'];
 /** From this many degrees under the heat threshold a sweater is still possible but scores lower (default: 21 C). */
 export const WARM_TOP_FADE_DEGREES = 4;
 /** Weather score of a sweater in that warm range. */
@@ -230,8 +230,8 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
   return true;
 }
 
-const BARE_TYPES = ['tshirt', 'tank', 'skirt', 'tailored-skirt', 'shorts', 'denim-shorts', 'flats', 'sandals', 'slippers'];
-const BARE_LEG_TYPES = ['skirt', 'tailored-skirt', 'shorts', 'denim-shorts'];
+const BARE_TYPES = ['tshirt', 'polo', 'tank', 'halter', 'sleeveless-blouse', 'skirt', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts', 'flats', 'sandals', 'slippers'];
+const BARE_LEG_TYPES = ['skirt', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts'];
 /** Shorts, denim shorts included. */
 const isShorts = (item: Item) => item.type === 'shorts' || item.type === 'denim-shorts';
 
@@ -269,7 +269,7 @@ function isWinterPiece(item: Item): boolean {
  * Below the cold threshold a coat is still required for every top.
  */
 /** Tops warm enough to go without a light jacket; a shirt or T-shirt is not, whatever its season tag (a flannel). */
-const WARM_TOP_TYPES = ['knit', 'hoodie'];
+const WARM_TOP_TYPES = ['knit', 'hoodie', 'sweatshirt'];
 export function isWarmTop(top: Item): boolean {
   if (top.type) return WARM_TOP_TYPES.includes(top.type);
   return isWinterPiece(top); // an old piece without a type: by its season tag

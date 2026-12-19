@@ -9,7 +9,7 @@ import vectors from './typeVectors.json';
 
 /**
  * Cargo trousers get their own type (user report 2026-12-15: cargos were taken for tailored trousers and came up in
- * Formal). Halter tops are part of the tank type now (a yellow halter top was taken for a going-out top).
+ * Formal). Halter tops had joined the tank then; since 2026-12-19 they are a type of their own (newTypes.test.ts).
  */
 let nextId = 1;
 const piece = (category: string, type: string): Item => ({
@@ -22,12 +22,10 @@ const ctx = (look: LookId): RecommenderContext => ({
 });
 const V = vectors as Record<string, number[]>;
 
-describe('cargo trousers and halter tops', () => {
-  it('cargo is a bottom type with its own picture vector; tank covers halter tops', () => {
+describe('cargo trousers', () => {
+  it('cargo is a bottom type with its own picture vector', () => {
     expect((GARMENT_TYPES.bottom ?? []).find((t) => t.id === 'cargo')?.formality).toBe(1);
     expect(V.cargo).toHaveLength(V.jeans.length);
-    expect(V.tank).toHaveLength(V.jeans.length);
-    expect((GARMENT_TYPES.top ?? []).find((t) => t.id === 'tank')?.prompt).toContain('halter');
   });
   it('never in Formal or Smart; fine in Everyday; favoured in Streetwear', () => {
     const cargo = piece('bottom', 'cargo');

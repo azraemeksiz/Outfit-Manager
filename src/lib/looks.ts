@@ -59,9 +59,9 @@ const ALL_TYPES = Object.values(GARMENT_TYPES).flatMap((list) => list ?? []);
 const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
-const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
+const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'halter', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
 /** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
-const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'denim-shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
+const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'denim-shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
 
 export const LOOKS: Look[] = [
   {
@@ -70,9 +70,9 @@ export const LOOKS: Look[] = [
     emoji: '☀️',
     style: 'everyday',
     // tailored (formal) trousers and blazers are not for Everyday; casual trousers and casual jackets are fine
-    exclude: ['evening-dress', 'trousers', 'tailored-skirt', 'blazer', 'dressy-top'],
+    exclude: ['evening-dress', 'trousers', 'tailored-skirt', 'blazer', 'dressy-top', 'party-skirt'],
     // heels stay neutral: some wear them with jeans
-    favored: ['tshirt', 'longsleeve', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress'],
+    favored: ['tshirt', 'longsleeve', 'polo', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress'],
     jackets: ['denim-jacket', 'cardigan', 'light-jacket'],
     coats: ['puffer', 'coat']
   },
@@ -83,8 +83,8 @@ export const LOOKS: Look[] = [
     label: 'Smart',
     emoji: '👔',
     style: 'smart',
-    exclude: ['tank', 'shorts', 'denim-shorts', 'sweatpants', 'cargo', 'leggings', 'sandals', 'slippers', 'hoodie', 'evening-dress'],
-    favored: ['trousers', 'casual-trousers', 'shirt', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats'],
+    exclude: ['tank', 'halter', 'shorts', 'denim-shorts', 'sweatpants', 'cargo', 'leggings', 'sandals', 'slippers', 'hoodie', 'sweatshirt', 'party-skirt', 'evening-dress'],
+    favored: ['trousers', 'casual-trousers', 'shirt', 'sleeveless-blouse', 'polo', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats'],
     pushedBack: ['sneakers'],
     jackets: ['blazer', 'cardigan', 'trench'],
     coats: ['coat']
@@ -95,10 +95,10 @@ export const LOOKS: Look[] = [
     label: 'Going out',
     emoji: '✨',
     style: null,
-    exclude: ['sweatpants', 'slippers', 'evening-dress', 'hoodie', 'leggings'],
+    exclude: ['sweatpants', 'cargo', 'slippers', 'evening-dress', 'hoodie', 'sweatshirt', 'leggings'],
     // a fine knit for a man's going-out outfit (2026-12-14); not chinos or loafers: they let a T-shirt with chinos
     // in and took the place of heels (check agent); shorts stay allowed
-    favored: ['dressy-top', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt', 'knit'],
+    favored: ['dressy-top', 'halter', 'sleeveless-blouse', 'party-skirt', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt', 'knit'],
     jackets: ['leather-jacket', 'blazer'],
     coats: ['coat'],
     coatsPushedBack: ['puffer'],
@@ -111,8 +111,8 @@ export const LOOKS: Look[] = [
     label: 'Formal',
     emoji: '🎩',
     style: 'formal',
-    exclude: [...casualTypes, 'casual-trousers', 'cardigan'],
-    favored: ['evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'loafers'],
+    exclude: [...casualTypes, 'casual-trousers', 'cardigan', 'polo', 'party-skirt'],
+    favored: ['evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'sleeveless-blouse', 'loafers'],
     jackets: ['blazer'],
     coats: ['coat'],
     keepsShoesInCold: true,
@@ -124,7 +124,7 @@ export const LOOKS: Look[] = [
     emoji: '👟',
     style: 'sporty',
     exclude: allTypesExcept(SPORT_TYPES),
-    favored: ['tshirt', 'tank', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'sneakers'],
+    favored: ['tshirt', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers'],
     jackets: ['light-jacket'],
     coats: ['puffer'],
     // fit does not matter
@@ -138,7 +138,7 @@ export const LOOKS: Look[] = [
     style: null,
     indoor: true,
     exclude: allTypesExcept(HOME_TYPES),
-    favored: ['sweatpants', 'hoodie', 'tshirt', 'longsleeve', 'leggings', 'slippers', 'cardigan']
+    favored: ['sweatpants', 'hoodie', 'sweatshirt', 'tshirt', 'longsleeve', 'leggings', 'slippers', 'cardigan']
   },
   {
     // Street style: loose T-shirts and trousers, sweatpants, crop tops, jackets and statement pieces.
@@ -148,8 +148,8 @@ export const LOOKS: Look[] = [
     emoji: '🧢',
     style: 'streetwear',
     // no long wool coat: in the cold a puffer
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers', 'coat'],
-    favored: ['hoodie', 'sweatpants', 'cargo', 'tank', 'denim-shorts', 'sneakers'],
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'party-skirt', 'blazer', 'loafers', 'coat'],
+    favored: ['hoodie', 'sweatshirt', 'sweatpants', 'cargo', 'tank', 'denim-shorts', 'sneakers'],
     jackets: ['denim-jacket', 'leather-jacket', 'light-jacket'],
     coats: ['puffer'],
     favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers'],
@@ -164,7 +164,7 @@ export const LOOKS: Look[] = [
     plainOnly: true,
     oneColour: true,
     // clean basics: nothing sporty or homey
-    exclude: ['evening-dress', 'sweatpants', 'leggings', 'hoodie', 'slippers'],
+    exclude: ['evening-dress', 'sweatpants', 'leggings', 'hoodie', 'sweatshirt', 'party-skirt', 'slippers'],
     favored: ['knit', 'trousers', 'casual-trousers', 'tshirt', 'loafers'],
     jackets: ['trench', 'cardigan', 'blazer'],
     coats: ['coat']

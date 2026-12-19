@@ -7,8 +7,8 @@ import type { Item } from './types';
  * with the user test. Adding a rule = adding one row.
  */
 const NEVER_TOGETHER: [string, string[]][] = [
-  ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'shirt']],
-  ['leggings', ['blazer', 'shirt', 'heels']],
+  ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'shirt', 'sleeveless-blouse']],
+  ['leggings', ['blazer', 'shirt', 'sleeveless-blouse', 'heels']],
   ['shorts', ['coat', 'puffer', 'boots']],
   ['trousers', ['hoodie', 'tank', 'sandals', 'slippers']],
   // An evening dress only takes dressy shoes: heels, loafers or flats.
@@ -19,6 +19,10 @@ const NEVER_TOGETHER: [string, string[]][] = [
   ['slippers', ['coat', 'puffer']],
   ['hoodie', ['blazer', 'heels']]
 ];
+
+/** Types that follow every pair rule of another type. */
+const SAME_RULES: Record<string, string> = { 'denim-shorts': 'shorts', sweatshirt: 'hoodie', halter: 'tank' };
+const ruleType = (type: string | null | undefined) => (type ? (SAME_RULES[type] ?? type) : null);
 
 const isPair = (a: string, b: string, x: string, y: string) => (a === x && b === y) || (a === y && b === x);
 
@@ -38,9 +42,8 @@ export function typesClash(
 ): boolean {
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
-      // denim shorts follow every rule shorts follow
-      const a = items[i].type === 'denim-shorts' ? 'shorts' : items[i].type;
-      const b = items[j].type === 'denim-shorts' ? 'shorts' : items[j].type;
+      const a = ruleType(items[i].type);
+      const b = ruleType(items[j].type);
       if (!a || !b) continue;
       if (NEVER_TOGETHER.some(([x, others]) => others.some((y) => isPair(a, b, x, y)))) return true;
       for (const other of ['heels', 'blazer']) {

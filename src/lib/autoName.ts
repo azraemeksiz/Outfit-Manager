@@ -7,8 +7,8 @@ import { learnedColor } from './personal';
 const SHORT: Record<string, string> = {
   'Button-up shirt / blouse': 'shirt',
   'Sweater / knit': 'knit',
-  'Hoodie / sweatshirt': 'hoodie',
-  'Tank / halter / crop top': 'top',
+  'Polo shirt': 'polo',
+  'Tank / crop top': 'top',
   'Cargo trousers': 'cargo trousers',
   'Sweatpants / joggers': 'joggers',
   'Denim shorts (jorts)': 'jorts',
@@ -17,7 +17,8 @@ const SHORT: Record<string, string> = {
   'Trench / light coat': 'trench',
   'Flats / ballet flats': 'flats',
   'Slippers / flip-flops': 'slippers',
-  'Going-out top': 'top'
+  'Satin / lace / corset top': 'top',
+  'Party skirt (satin, sequin)': 'party skirt'
 };
 
 const CATEGORY_WORD: Record<string, string> = {
