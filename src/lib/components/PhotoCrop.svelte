@@ -9,16 +9,23 @@
    * the parent stores the crop in the address (see photoCrop.ts).
    */
   export let src: string;
+  /** The frame to start with, when the crop is not part of the address (a photo that is not uploaded yet). */
+  export let start: CropMargins | null = null;
+  export let title = 'Crop photo';
+  export let hint = 'Drag the sides of the frame. What is outside the frame is cut away.';
+  /** The main button: with a frame, and when nothing is cut away. */
+  export let applyLabel = 'Apply';
+  export let wholeLabel = 'No crop';
 
   const dispatch = createEventDispatcher<{ apply: CropMargins; cancel: void }>();
 
   // Always works on the whole original; an existing crop is the starting frame.
   const original = originalUrl(src);
-  let margins: CropMargins = readCrop(src);
+  let margins: CropMargins = start ?? readCrop(src);
   let box: HTMLDivElement;
   let dragging: keyof CropMargins | null = null;
 
-  function start(side: keyof CropMargins, e: PointerEvent) {
+  function grab(side: keyof CropMargins, e: PointerEvent) {
     dragging = side;
     e.preventDefault();
   }
@@ -39,10 +46,10 @@
 
 <svelte:window on:pointermove={move} on:pointerup={() => (dragging = null)} on:pointercancel={() => (dragging = null)} />
 
-<div class="fixed inset-0 z-[300] bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Crop photo">
+<div class="fixed inset-0 z-[300] bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={title}>
   <div class="bg-white w-full max-w-md rounded-t-xl sm:rounded-xl px-5 pt-5 max-h-[95dvh] overflow-y-auto" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));">
-    <h2 class="text-2xl font-semibold text-gray-900">Crop photo</h2>
-    <p class="text-sm text-gray-500 mt-0.5 mb-4">Drag the sides of the frame. What is outside the frame is cut away.</p>
+    <h2 class="text-2xl font-semibold text-gray-900">{title}</h2>
+    <p class="text-sm text-gray-500 mt-0.5 mb-4">{hint}</p>
 
     <div bind:this={box} class="crop-area relative mx-auto w-fit select-none touch-none">
       <img src={original} alt="The piece to crop" class="block w-auto h-auto max-w-full sm:max-w-[300px] max-h-[calc(100dvh-15rem)] pointer-events-none" draggable="false" />
@@ -59,7 +66,7 @@
           type="button"
           aria-label="Move the {side} side"
           data-side={side}
-          on:pointerdown={(e) => start(side, e)}
+          on:pointerdown={(e) => grab(side, e)}
           class="handle absolute flex items-center justify-center {vertical ? 'cursor-ns-resize' : 'cursor-ew-resize'}"
           style={vertical
             ? `left: calc(${pct(margins.left)} + (100% - ${pct(margins.left)} - ${pct(margins.right)}) / 2 - 22px); ${side}: calc(${pct(margins[side])} - 22px); width: 44px; height: 44px;`
@@ -74,7 +81,7 @@
       <button type="button" on:click={() => dispatch('cancel')} class="px-4 py-3 rounded-md border border-gray-300 text-sm text-gray-700">Cancel</button>
       <button type="button" on:click={() => (margins = clampMargins({ top: 0, bottom: 0, left: 0, right: 0 }))} class="px-4 py-3 rounded-md text-sm text-gray-500 hover:text-black">Reset</button>
       <button type="button" on:click={() => dispatch('apply', margins)} class="flex-1 py-3 rounded-md text-sm text-white" style="background: var(--accent);">
-        {isCropped(margins) ? 'Apply' : 'No crop'}
+        {isCropped(margins) ? applyLabel : wholeLabel}
       </button>
     </div>
   </div>

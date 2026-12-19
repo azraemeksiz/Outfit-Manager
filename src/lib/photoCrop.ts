@@ -37,6 +37,19 @@ export function clampMargins(m: CropMargins): CropMargins {
   return { top, bottom, left, right };
 }
 
+/** The part of a picture inside the margins, in whole pixels (for cutting a photo before it is uploaded). */
+export function cropRect(m: CropMargins, width: number, height: number): { x: number; y: number; w: number; h: number } {
+  const c = clampMargins(m);
+  const x = Math.round(c.left * width);
+  const y = Math.round(c.top * height);
+  return {
+    x,
+    y,
+    w: Math.max(1, Math.round((1 - c.right) * width) - x),
+    h: Math.max(1, Math.round((1 - c.bottom) * height) - y)
+  };
+}
+
 // "1" would mean one pixel to Cloudinary, "1.0" means the whole side.
 const fmt = (v: number) => {
   const s = String(Number(v.toFixed(4)));

@@ -49,4 +49,20 @@ describe('photo crop', () => {
     expect(img.className).toMatch(/max-h-\[calc\(100dvh/);
     expect((document.querySelector('.crop-area') as HTMLElement).className).toContain('w-fit');
   });
+
+  /** 2026-12-19: the add form frames a photo before the upload, with its own words and the earlier frame. */
+  it('starts with a given frame and uses the given button words', async () => {
+    const applied = vi.fn();
+    app = mount(PhotoCrop, {
+      target: document.body,
+      props: { src: 'blob:x', start: { top: 0.1, bottom: 0.2, left: 0, right: 0 }, applyLabel: 'Use this part', wholeLabel: 'Use whole photo' },
+      events: { apply: (e: CustomEvent) => applied(e.detail) }
+    });
+    const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    button('Use this part')!.click();
+    expect(applied.mock.calls[0][0]).toEqual({ top: 0.1, bottom: 0.2, left: 0, right: 0 });
+    button('Reset')!.click();
+    await tick();
+    expect(button('Use whole photo')).toBeTruthy();
+  });
 });

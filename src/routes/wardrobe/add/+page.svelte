@@ -3,6 +3,9 @@
   import { goto } from '$app/navigation';
   import ColorPalette from '$lib/components/ColorPalette.svelte';
   import { autoName } from '$lib/autoName';
+  import PhotoCrop from '$lib/components/PhotoCrop.svelte';
+  import { cropRect, NO_CROP } from '$lib/photoCrop';
+  import type { CropMargins } from '$lib/photoCrop';
   import PhotoTips from './PhotoTips.svelte';
   import { extractPalette } from '$lib/colorExtraction';
   import { paletteToSave } from '$lib/palette';
@@ -23,6 +26,8 @@
   let palette: string[] = ['#3b82f6'];
   let seasons: string[] = [];
   let is_patterned = false;
+  /** Switched on by the photo, not by the user: taken back when another photo or crop comes. */
+  let patternSuggested = false;
   let fit: string | null = null;
   // Fit only makes sense for pieces that make up the silhouette.
   $: showFit = ['top', 'bottom', 'dress', 'outerwear'].includes(category);
@@ -105,19 +110,61 @@
   // Bumped on every new photo, so a slow answer for an older photo is ignored.
   let selectToken = 0;
 
+  // The photo is framed before it is uploaded (2026-12-19): the text and other pieces of a shop screenshot never reach
+  // the background removal, the colours or the type guess. The chosen file is kept, so the frame can be changed.
+  let source: { file: File; url: string; margins: CropMargins } | null = null;
+  /** The photo in the open crop window; null when it is closed. */
+  let framing: { file: File; url: string; margins: CropMargins } | null = null;
+
+  function canShow(url: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  }
+
+  async function handleFileSelect(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // the same file can be chosen again after Cancel
+    if (!file) return;
+    const photo = { file, url: URL.createObjectURL(file), margins: { ...NO_CROP } };
+    // A format the browser cannot show cannot be framed either: it is uploaded whole, as before.
+    if (await canShow(photo.url)) framing = photo;
+    else void usePhoto(photo);
+  }
+
+  function closeFraming() {
+    if (framing && framing.url !== source?.url) URL.revokeObjectURL(framing.url);
+    framing = null;
+  }
+
+  function applyFrame(margins: CropMargins) {
+    if (!framing) return;
+    const photo = { ...framing, margins };
+    framing = null;
+    // The same photo with the same frame: nothing to upload again.
+    if (photo.url === source?.url && uploadStatus !== 'error' && JSON.stringify(margins) === JSON.stringify(source.margins)) return;
+    void usePhoto(photo);
+  }
+
   // Phone photos are 3-5 MB; ~1000px WebP keeps the Cloudinary round trip short.
-  function compressImage(file: File): Promise<File> {
+  // Only the part inside the frame is kept.
+  function compressImage(file: File, margins: CropMargins): Promise<File> {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
         const maxDim = 1000;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const part = cropRect(margins, img.width, img.height);
+        const scale = Math.min(1, maxDim / Math.max(part.w, part.h));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(part.w * scale));
+        canvas.height = Math.max(1, Math.round(part.h * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) { resolve(file); return; }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, part.x, part.y, part.w, part.h, 0, 0, canvas.width, canvas.height);
         canvas.toBlob((blob) => {
           if (!blob) { resolve(file); return; }
           resolve(new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' }));
@@ -156,13 +203,13 @@
     });
   }
 
-  async function handleFileSelect(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const original = input.files?.[0];
-    if (!original) return;
-
+  async function usePhoto(photo: { file: File; url: string; margins: CropMargins }) {
     const token = ++selectToken;
-    photoPreview = URL.createObjectURL(original);
+    if (source && source.url !== photo.url) URL.revokeObjectURL(source.url);
+    source = photo;
+    const file = await compressImage(photo.file, photo.margins);
+    if (token !== selectToken) return;
+    photoPreview = URL.createObjectURL(file);
     photoFile = null;
     colorDetected = false;
     uploadStatus = 'uploading';
@@ -175,11 +222,11 @@
     // Tags that were only suggested are taken back; the ones the user chose stay.
     if (!seasonsTouched && tagsSuggestedFor) seasons = [];
     tagsSuggestedFor = null;
+    if (patternSuggested) is_patterned = false;
+    patternSuggested = false;
     // The colours are only filled in if the user has not corrected them meanwhile.
     const paletteAtSelect = JSON.stringify(palette);
 
-    const file = await compressImage(original);
-    if (token !== selectToken) return;
     photoFile = file;
 
     // Upload now, in the background: Cloudinary removes the background on upload, and the
@@ -212,7 +259,10 @@
       palette = result.palette.map((p) => p.hex);
       detectedColors = palette;
       // Only ever switches ON: a user who set "Patterned" keeps it.
-      if (result.suggestPatterned) is_patterned = true;
+      if (result.suggestPatterned && !is_patterned) {
+        is_patterned = true;
+        patternSuggested = true;
+      }
       colorDetected = true;
     }
   }
@@ -313,19 +363,10 @@
       <!-- Photo -->
       <div>
         <label class="block cursor-pointer">
-          <input type="file" accept="image/*" on:change={handleFileSelect} class="hidden" />
+          <input id="item-photo" type="file" accept="image/*" on:change={handleFileSelect} class="hidden" />
           {#if photoPreview}
             <div class="relative w-full aspect-[4/3] rounded-lg border border-gray-200 bg-white overflow-hidden">
               <img src={cutoutUrl ?? photoPreview} alt="Preview" class="w-full h-full object-contain p-3" />
-            </div>
-            <div class="flex items-center justify-between mt-2 text-sm">
-              <span class="{uploadStatus === 'error' ? 'text-red-600' : 'text-gray-500'}">
-                {#if uploadStatus === 'uploading'}Removing the background…
-                {:else if uploadStatus === 'done'}Background removed
-                {:else if uploadStatus === 'error'}The upload failed. Try another photo.
-                {/if}
-              </span>
-              <span class="text-pink-700 font-medium">Change photo</span>
             </div>
           {:else}
             <div class="w-full aspect-[4/3] rounded-lg border border-dashed border-gray-300 flex flex-col items-center justify-center hover:border-gray-500 transition-colors">
@@ -337,6 +378,20 @@
             </div>
           {/if}
         </label>
+        {#if photoPreview}
+          <div class="flex items-center justify-between gap-3 mt-2 text-sm">
+            <span class={uploadStatus === 'error' ? 'text-red-600' : 'text-gray-500'}>
+              {#if uploadStatus === 'uploading'}Removing the background…
+              {:else if uploadStatus === 'done'}Background removed
+              {:else if uploadStatus === 'error'}The upload failed. Try another photo.
+              {/if}
+            </span>
+            <span class="flex shrink-0 gap-4 text-pink-700 font-medium">
+              <button type="button" on:click={() => (framing = source)} class="hover:underline">Crop</button>
+              <label for="item-photo" class="cursor-pointer hover:underline">Change photo</label>
+            </span>
+          </div>
+        {/if}
         {#if !photoPreview}<PhotoTips />{/if}
       </div>
 
@@ -439,8 +494,8 @@
       <div>
         <span class="field-label">Pattern</span>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" on:click={() => (is_patterned = false)} class="option {!is_patterned ? 'option-on' : ''}">Plain</button>
-          <button type="button" on:click={() => (is_patterned = true)} class="option {is_patterned ? 'option-on' : ''}">Patterned</button>
+          <button type="button" on:click={() => { is_patterned = false; patternSuggested = false; }} class="option {!is_patterned ? 'option-on' : ''}">Plain</button>
+          <button type="button" on:click={() => { is_patterned = true; patternSuggested = false; }} class="option {is_patterned ? 'option-on' : ''}">Patterned</button>
         </div>
       </div>
 
@@ -462,6 +517,19 @@
     </form>
   </div>
 </div>
+
+{#if framing}
+  <PhotoCrop
+    src={framing.url}
+    start={framing.margins}
+    title="Frame the piece"
+    hint="Drag the sides so that only the piece is inside."
+    applyLabel="Use this part"
+    wholeLabel="Use whole photo"
+    on:apply={(e) => applyFrame(e.detail)}
+    on:cancel={closeFraming}
+  />
+{/if}
 
 <style>
   .field-label {

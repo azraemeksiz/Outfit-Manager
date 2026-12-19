@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_CROP, clampMargins, cropSegment, isCropped, originalUrl, readCrop, withCrop } from './photoCrop';
+import { NO_CROP, clampMargins, cropRect, cropSegment, isCropped, originalUrl, readCrop, withCrop } from './photoCrop';
 import { flatPhotoUrl } from './typeGuess';
 
 const URL = 'https://res.cloudinary.com/demo/image/upload/v1777478729/outfix/abc.png';
@@ -82,5 +82,18 @@ describe('trimmedUrl (outfit board)', () => {
     expect(trimmedUrl('https://example.com/x.png')).toBe('https://example.com/x.png');
     const once = trimmedUrl('https://res.cloudinary.com/a/image/upload/v1/x.png');
     expect(trimmedUrl(once)).toBe(once);
+  });
+});
+
+describe('cropRect (a photo cut before the upload)', () => {
+  it('is the whole picture without a frame', () => {
+    expect(cropRect(NO_CROP, 1080, 2400)).toEqual({ x: 0, y: 0, w: 1080, h: 2400 });
+  });
+  it('is the part inside the frame, in whole pixels, never outside the picture', () => {
+    expect(cropRect({ top: 0.25, bottom: 0.25, left: 0.1, right: 0.4 }, 1000, 2000)).toEqual({ x: 100, y: 500, w: 500, h: 1000 });
+    const r = cropRect({ top: 0.333, bottom: 0.333, left: 0.9, right: 0.9 }, 333, 777);
+    expect(r.w).toBeGreaterThan(0);
+    expect(r.x + r.w).toBeLessThanOrEqual(333);
+    expect(r.y + r.h).toBeLessThanOrEqual(777);
   });
 });
