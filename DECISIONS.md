@@ -243,3 +243,7 @@ refused ordinary clothes, a man's dark sweater never counted for Night out, wron
 - Descriptions of denim shorts and skirts changed after a measurement on 297 labelled shop photos: denim shorts 1 to 8 of 8 right, denim skirts
   1 to 9 of 11, jeans still 35 of 35, all types 256 to 269. Two other pieces were lost. The photos also served to choose the texts.
 - The colour family 'denim' (a medium blue) is called blue in names, because a piece of any fabric can have it.
+- Maximalist: colours must be linked (at most three real colours, a print shares a colour with the next coloured piece). It replaces the rule
+  that every extra vivid colour moves an outfit up, which put unrelated prints first. Style guides on print mixing ask for a shared colour;
+  the number three is a design value. Print size is not stored, so it cannot be used.
+- Streetwear in summer: without hoodies the plain fitted T-shirts made it look like Everyday, so they come last there.

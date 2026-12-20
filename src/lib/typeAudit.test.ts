@@ -15,7 +15,7 @@ const ALL = Object.values(GARMENT_TYPES).flatMap((l) => l ?? []).map((t) => t.id
 const NEUTRAL: Record<LookId, string[]> = {
   everyday: ['shirt', 'sleeveless-blouse', 'hoodie', 'sweatshirt', 'halter', 'tank', 'cargo', 'sweatpants', 'shorts', 'denim-shorts', 'skirt', 'skort', 'leggings', 'smart-dress', 'leather-jacket', 'trench', 'raincoat', 'heels', 'flats', 'loafers', 'boots', 'sandals', 'slippers'],
   formal: ['casual-trousers', 'boots'],
-  out: ['longsleeve', 'tank', 'skort', 'tailored-skirt', 'casual-dress', 'trench', 'flats', 'loafers', 'sandals'],
+  out: ['longsleeve', 'tank', 'skort', 'tailored-skirt', 'casual-dress', 'trench', 'flats', 'loafers'],
   sport: ['longsleeve', 'raincoat'],
   // the party skirt only comes with a loose T-shirt (lookPairs.test.ts)
   streetwear: ['longsleeve', 'raincoat', 'boots', 'party-skirt'],

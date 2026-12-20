@@ -54,10 +54,13 @@ export const LOOK_COLORS: Record<LookId, LookColors> = {
   maximalist: { loves: ['bright', 'red', 'deep', 'pastel'], avoids: [] }
 };
 
+/** Plain denim is a basic in every wash: light jeans are not a bright blue piece. */
+export const isPlainDenim = (item: Item) => !item.is_patterned && ['jeans', 'denim-shorts', 'denim-jacket'].includes(item.type ?? '') && itemColors(item).every((hex) => ['blue', 'denim', 'navy'].includes(colourName(hex) ?? ''));
+
 /** A main piece (not the shoes) in a saturated colour. */
 export function hasLoudMainPiece(items: Item[]): boolean {
   return items.some((item) => {
-    if (item.category === 'shoes') return false;
+    if (item.category === 'shoes' || isPlainDenim(item)) return false;
     const main = itemColors(item)[0];
     const family = main ? colorFamily(main) : null;
     return family === 'bright' || family === 'red';
@@ -72,6 +75,7 @@ const VIVID_FROM_LIGHTNESS = 40;
 
 /** A piece that draws the eye: a vivid solid colour, or a print with colour in it. */
 export function isStatementPiece(item: Item): boolean {
+  if (isPlainDenim(item)) return false;
   const hexes = itemColors(item);
   const families = hexes.map(colorFamily);
   if (item.is_patterned || families.length >= 2) return families.some((f) => COLOURFUL.includes(f));
@@ -79,7 +83,7 @@ export function isStatementPiece(item: Item): boolean {
   return (families[0] === 'bright' || families[0] === 'red') && lightness >= VIVID_FROM_LIGHTNESS;
 }
 
-const NEUTRAL_NAMES = new Set<string>(['black', 'white', 'grey', 'navy', 'beige', 'brown', 'denim', 'olive']);
+export const NEUTRAL_NAMES = new Set<string>(['black', 'white', 'grey', 'navy', 'beige', 'brown', 'denim', 'olive']);
 
 /**
  * A plain colour name: neutrals by name, every other colour by its hue (a pastel pink and a hot pink are both pink).
@@ -92,6 +96,9 @@ export function colourName(hex: string): string | null {
   const c = classifyColor(hex);
   if (!c) return null;
   const { h, l } = c;
+  // the edges of red: a light orange-red reads as orange, a light rosy red as pink (user report 2026-12-20)
+  if (h >= 11 && h < 15 && l >= 50) return 'orange';
+  if (h >= 345 && h < 354 && l >= 56) return 'pink';
   if (h >= 345 || h < 15) return l >= 70 ? 'pink' : 'red';
   if (h < 40) return 'orange';
   if (h < 70) return 'yellow';
@@ -134,10 +141,10 @@ export function hasWashedOutPair(items: Item[]): boolean {
   return mains.some((c) => colorFamily(c) === 'beige') && mains.some(washesOutWithBeige);
 }
 
-/** Looks where the coat or jacket is the quiet part: a bright or red one is used only when there is no other. */
+/** Looks where the coat or jacket is the quiet part: a bright or red one is used only when there is no other. In Formal the trousers or skirt too. */
 const QUIET_COAT_LOOKS: LookId[] = ['out', 'formal'];
 export function isLoudCoat(item: Item, look: LookId): boolean {
-  if (item.category !== 'outerwear' || !QUIET_COAT_LOOKS.includes(look)) return false;
+  if (!QUIET_COAT_LOOKS.includes(look) || !(item.category === 'outerwear' || (look === 'formal' && item.category === 'bottom'))) return false;
   return itemColors(item).some((hex) => ['bright', 'red'].includes(colorFamily(hex) ?? ''));
 }
 

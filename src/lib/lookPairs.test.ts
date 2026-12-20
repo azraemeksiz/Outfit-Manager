@@ -111,3 +111,32 @@ describe('Maximalist in the cold', () => {
     expect(run(items, 5)[0].items.map((i) => i.id)).toContain(3);
   });
 });
+
+describe('hot days (user report 2026-12-20)', () => {
+  let id = 100;
+  const piece = (category: string, type: string, color: string, over = {}): Item => ({ id: id++, name: type, category, type, selected_color: color, colors: [color], fit: category === 'shoes' ? null : 'regular', seasons: ['all-season'], status: 'Clean', occasions: [], is_patterned: false, ...over });
+  const run = (items: Item[], look: LookId, temperature = 30) => {
+    const c: RecommenderContext = { ...lookContext(look), temperature, coldThreshold: 11, heatThreshold: 25, userProfile: { patternAffinity: 0.5, colorAffinities: [] }, wornHistory: [], now: new Date('2026-12-20T12:00:00').getTime() };
+    return generateOutfitCombinations(filterItems(items, c), c);
+  };
+  const bottoms = (list: ReturnType<typeof run>) => list.map((s) => s.items.find((i) => i.category === 'bottom')!.id);
+  it('Formal still has the trousers of spring and winter, after the summer ones; a winter-only pair stays out', () => {
+    const cold = piece('bottom', 'trousers', '#1b2a4a', { seasons: ['winter', 'spring-fall'] }), summer = piece('bottom', 'trousers', '#111111'), wool = piece('bottom', 'trousers', '#808080', { seasons: ['winter'] });
+    const rest = [piece('top', 'shirt', '#f5f5f5'), piece('shoes', 'loafers', '#111111')];
+    expect(bottoms(run([cold, ...rest], 'formal'))).toEqual([cold.id]);
+    expect(bottoms(run([cold, summer, ...rest], 'formal'))).toEqual([summer.id, cold.id]);
+    expect(run([wool, ...rest], 'formal')).toHaveLength(0);
+    expect(run([cold, ...rest], 'everyday')).toHaveLength(0);
+  });
+  it('Sport: shorts before long sweatpants', () => {
+    const long = piece('bottom', 'sweatpants', '#111111'), shorts = piece('bottom', 'shorts', '#2f6fd6', { last_worn_date: '2026-12-18' });
+    expect(bottoms(run([long, shorts, piece('top', 'tshirt', '#f5f5f5'), piece('shoes', 'sneakers', '#f5f5f5')], 'sport'))).toEqual([shorts.id, long.id]);
+  });
+  it('Streetwear: a loose or printed T-shirt before a plain fitted one, also over a skirt', () => {
+    const plain = piece('top', 'tshirt', '#f5f5f5'), loose = piece('top', 'tshirt', '#111111', { fit: 'loose' }), printed = piece('top', 'tshirt', '#808080', { is_patterned: true });
+    const list = run([plain, loose, printed, piece('bottom', 'denim-shorts', '#4a6fa5', { fit: 'loose' }), piece('shoes', 'sneakers', '#f5f5f5')], 'streetwear');
+    expect(list).toHaveLength(3);
+    expect(list[2].items[0].id).toBe(plain.id);
+    expect(run([loose, piece('bottom', 'skirt', '#111111'), piece('shoes', 'sneakers', '#f5f5f5')], 'streetwear')[0].scoreBreakdown.silhouette).toBeGreaterThan(8);
+  });
+});

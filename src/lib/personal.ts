@@ -187,6 +187,8 @@ export function shadeName(hex: string): string {
   const lab = labOf(hex);
   if (!base || !lab) return 'colour';
   if (base === 'denim') return MEDIUM_BLUE;
+  // blue-purple and pink-purple are two different buttons, so they need two names
+  if (base === 'purple' && (classifyColor(hex)?.h ?? 300) < 275) return lab.L < 32 ? 'dark violet' : lab.C >= 65 ? 'bright violet' : 'violet';
   // these names already say how light or dark the colour is
   if (['black', 'white', 'navy', 'burgundy', 'mint', 'mustard', 'rust', 'lilac'].includes(base) || /^(light|dark) /.test(base)) return base;
   if (lab.L >= 75) return `light ${base}`;

@@ -66,21 +66,32 @@ describe('Maximalist is never plain', () => {
     const list = run([piece('top', 'knit', ['#e04060', '#e06020'], true), ...bottoms, redShoes()]);
     expect(list.map((s) => s.items[1].id)).toEqual([bottoms[2].id, bottoms[1].id, bottoms[0].id]);
   });
-  it('more vivid colours together come first: pink with orange and green before pink with pink', () => {
-    const top = piece('top', 'knit', [PINK]), pink = piece('bottom', 'trousers', [PINK]), mixed = piece('bottom', 'trousers', ['#f28c28', GREEN], true);
-    expect(run([top, pink, mixed, redShoes()])[0].items[1].id).toBe(mixed.id);
+  it('linked colours come first: pink with a pink print before pink with an orange and green one (user report 2026-12-20)', () => {
+    const top = piece('top', 'knit', [PINK]), pink = piece('bottom', 'trousers', [PINK]), mixed = piece('bottom', 'trousers', ['#f28c28', GREEN], true), linked = piece('bottom', 'trousers', [PINK, GREEN], true);
+    const list = run([top, pink, mixed, linked, redShoes()]).map((s) => s.items[1].id);
+    expect(list[0]).toBe(linked.id);
+    expect(list).toHaveLength(3); // the jumbled one is only later, not gone
+    expect(list[2]).toBe(mixed.id);
   });
-  it('print on print leads, then a print with a colour, then a print with a neutral', () => {
+  it('print on print leads; a green that the print does not have waits with the neutral', () => {
     const tops = [loudTop()];
     const bottoms = [piece('bottom', 'trousers', [BLACK]), piece('bottom', 'trousers', [GREEN]), leopard()];
     const list = run([...tops, ...bottoms, redShoes()]);
-    expect(list.map((s) => s.items[1].id)).toEqual([bottoms[2].id, bottoms[1].id, bottoms[0].id]);
+    expect(list).toHaveLength(3);
+    expect(list[0].items[1].id).toBe(bottoms[2].id);
     expect(list[0].score).toBeGreaterThan(list[2].score);
   });
   it('a printed dress counts alone, a plain one does not', () => {
     expect(run([piece('dress', 'casual-dress', [RED, WHITE], true), redShoes()])).toHaveLength(1);
     expect(run([piece('dress', 'casual-dress', [RED]), redShoes()])).toHaveLength(0);
     expect(run([piece('dress', 'casual-dress', [BLACK]), redShoes()])).toHaveLength(0);
+  });
+  it('a colourful jacket is left for a calm one when it makes a daring outfit jumbled', () => {
+    const items = [piece('top', 'shirt', ['#e02030', '#f28c28'], true), piece('bottom', 'trousers', [RED]), piece('outerwear', 'puffer', [GREEN, PINK], true), piece('outerwear', 'puffer', [BLACK]), redShoes()];
+    expect(run(items, 5)[0].items.find((i) => i.category === 'outerwear')!.is_patterned).toBe(false);
+  });
+  it('light jeans are not a bright blue piece', () => {
+    expect(run([piece('top', 'shirt', ['#b8d0ea']), piece('bottom', 'jeans', ['#8fb0d3']), redShoes()])).toHaveLength(0);
   });
   it('an empty list asks for a print', () => {
     expect(diagnoseEmpty([piece('top', 'shirt', [BLACK]), piece('bottom', 'trousers', [BLACK])], ctx(20)).message).toMatch(/printed/);

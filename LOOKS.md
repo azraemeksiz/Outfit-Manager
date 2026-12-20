@@ -63,10 +63,11 @@ matters more than the place.
 ### Streetwear
 - **Every outfit needs a street piece:** hoodie, sweatshirt, sweatpants, cargo trousers, denim shorts, or any loose top or bottom.
   Regular basics with regular jeans are Everyday.
-- **Shape:** loose on loose earns all the fit points, a loose bottom with another top 80%; a slim or regular bottom gets none
+- **Shape:** loose on loose earns all the fit points, a loose bottom with another top 80%, and so does a loose top over a skirt or
+  shorts; another slim or regular bottom gets none
 - **Order:** the best outfits come first, even when they share a piece
 - **Likes:** hoodie, sweatshirt, tank, sneakers; a T-shirt and every bottom only when they are loose
-- **Last resort:** a shirt; a knit or polo, unless it is loose; cardigan, sandals
+- **Last resort:** a shirt; a knit or polo, unless it is loose; a T-shirt or long-sleeve top that is neither loose nor printed; cardigan, sandals
 - **Over it:** denim, leather or light jacket; in the cold a puffer
 - **Never:** suit trousers, pencil skirt, blazer, long coat, trench, satin / lace / corset top, halter top, blouse, sleeveless blouse, dresses,
   leggings, heels, flats, loafers, slippers; a party skirt comes only with a loose T-shirt
@@ -80,7 +81,9 @@ matters more than the place.
 - **Vivid:** CIELAB chroma 25 and lightness 30 or more, so burgundy, dusty tones and an off-white with a hint of blue do not count.
   Burgundy with a bright red does: two shades of one colour, one of them bright.
   Leopard, camouflage and black-and-white prints count as prints.
-- **Order:** print on print first; every extra vivid colour (pink with orange and green) moves an outfit further up
+- **Order:** print on print first. The colours must be linked: an outfit with more than three real colours, or with a print that shares no
+  colour with another coloured piece, comes later, and a loud coat is left for a calm one when it would cause that. Neutrals, plain denim
+  and shoes do not count.
 - **Likes:** no type more than another; colour and print decide
 - **Never:** evening dress, slippers, leggings, sweatpants; sport or fabric shorts with a button-up shirt, a blouse, a satin / lace / corset or
   halter top, heels, loafers or flats (denim shorts go with them); a party or halter top with suit trousers; heels with a puffer;
@@ -88,7 +91,8 @@ matters more than the place.
 - **Colours:** bright, red, deep and pastel
 
 In every look, dressy pieces (satin or halter top, party skirt) never meet sweatpants, leggings or a hoodie, and a satin or halter top
-never meets cargo trousers. Other pairs that never come up:
+never meets cargo trousers. Above the warm limit long sweatpants and long-sleeve tops come last in every look, and Formal still takes trousers
+tagged Winter and Spring/Autumn, after the summer ones. Other pairs that never come up:
 
 - leggings with a shirt, blouse, heels, loafers or sandals
 - cargo trousers with a blouse, sleeveless blouse, loafers, flats or heels

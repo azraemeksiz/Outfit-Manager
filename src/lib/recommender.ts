@@ -4,7 +4,7 @@ import { occasionClash } from './occasions';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
-import { excludedByLook, getLook, hasNeededPiece, isBoldEnough, isBoldPiece, isFavored, isPushedBack, lookContext as occasionLookContext, lookSilhouette, lookTypeScore, vividColourCount } from './looks';
+import { excludedByLook, getLook, hasNeededPiece, isBoldEnough, isBoldPiece, isFavored, isJumbled, isPushedBack, lookContext as occasionLookContext, lookSilhouette, lookTypeScore } from './looks';
 import type { Look, LookId, WeatherZone } from './looks';
 import { hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore } from './lookColors';
 import { typesClash } from './pairRules';
@@ -200,6 +200,13 @@ function fitsUnderCoat(item: Item, ctx: RecommenderContext): boolean {
   return !!ctx.look && !!item.type && outerwearMode(ctx) === 'required' && !!getLook(ctx.look).underCoat?.includes(item.type);
 }
 
+/**
+ * Formal in the heat: the trousers or skirt of spring and winter are still worn, because shorts are no answer there.
+ * They come last (see isLastResort); a winter-only pair stays out.
+ */
+const isFormalBottomInHeat = (item: Item, ctx: RecommenderContext) =>
+  ctx.look === 'formal' && item.category === 'bottom' && normalizeSeasons(item).includes('spring-fall');
+
 function fitsWeatherAlone(item: Item, ctx: RecommenderContext): boolean {
   if (item.category === 'outerwear') {
     const mode = outerwearMode(ctx);
@@ -221,7 +228,7 @@ function fitsWeatherAlone(item: Item, ctx: RecommenderContext): boolean {
   const hot = ctx.temperature !== null && ctx.temperature > ctx.heatThreshold;
   const cold = ctx.temperature !== null && ctx.temperature < ctx.coldThreshold;
   // Above the heat threshold: no sweater or hoodie, and nothing tagged for winter (unless also for summer or all year).
-  if (hot && (isHeavyTop(item) || isWinterPiece(item))) return false;
+  if (hot && (isHeavyTop(item) || (isWinterPiece(item) && !isFormalBottomInHeat(item, ctx)))) return false;
   // Coat weather: nothing that leaves arms or legs bare.
   if (cold && leavesSkinBare(item)) return false;
   // A party top goes out in the cold only in a look made for it (Night out, under a coat).
@@ -513,7 +520,9 @@ export function computeScore(
     : looseBottomOnly
       ? bottom?.fit
         ? bottom.fit !== 'loose'
-          ? 0
+          ? top?.fit === 'loose' && BARE_LEG_TYPES.includes(bottom.type ?? '')
+            ? LOOSE_BOTTOM_ONLY_SCORE // a big T-shirt over a skirt or shorts
+            : 0
           : !top || top.fit === 'loose'
             ? 1
             : LOOSE_BOTTOM_ONLY_SCORE
@@ -742,8 +751,8 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx) +
     (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look, weatherZone(ctx)) : 0) -
     (look && isPushedBack(candidate, look, weatherZone(ctx)) ? SIDE_LOOK_WEIGHT * 2 : 0) +
-    // a daring look wants the daring coat, not the black one
-    (look?.bold && candidate.category === 'outerwear' && isBoldPiece(candidate) ? SIDE_LOOK_WEIGHT : 0) +
+    // a daring look wants the daring coat, not the black one, unless it makes a daring outfit jumbled
+    (look?.bold && candidate.category === 'outerwear' && isBoldPiece(candidate) ? (isBoldEnough(base, look) && isJumbled(outfit) ? -SIDE_LOOK_WEIGHT : SIDE_LOOK_WEIGHT) : 0) +
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
     (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0) +
     // a rainy day: a raincoat or trench comes first among the jackets
@@ -1002,9 +1011,8 @@ export const REPEAT_PENALTY = 10;
 const PRINT_ON_PRINT_LEAD = 12;
 /** ... and one daring piece with a plain neutral top or bottom moves back this many, also under a loud coat: it only fills the list. */
 const ONE_DARING_PIECE_STEP_BACK = 20;
-/** ... and so does every vivid colour after the first one (pink with orange and green), up to this many. */
-const EXTRA_COLOUR_LEAD = 4;
-const MAX_EXTRA_COLOURS = 3;
+/** ... and so does a jumbled mix of colours (see isJumbled in looks.ts). */
+const JUMBLED_STEP_BACK = 20;
 
 const CORE_CATEGORIES = new Set(['top', 'bottom', 'dress']);
 /**
@@ -1115,10 +1123,15 @@ function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, 
   extra.forEach((s, k) => kept.splice(Math.min(positions[k], kept.length), 0, s));
   return kept.slice(0, limit);
 }
+/** Above the heat threshold these wait behind everything else, in every look. */
+const HOT_LAST = ['sweatpants', 'longsleeve'];
 /** An outfit with a top, bottom or dress the look puts at the back (Formal: a sweater): shown after all the others. */
 function isLastResort(s: Suggestion, ctx: RecommenderContext): boolean {
   if (!ctx.look) return false;
   const look = getLook(ctx.look);
+  // In the heat long sweatpants and sleeves wait behind shorts and T-shirts, and winter trousers behind summer ones.
+  const hot = ctx.temperature !== null && ctx.temperature > ctx.heatThreshold;
+  if (hot && s.items.some((i) => CORE_CATEGORIES.has(i.category) && (HOT_LAST.includes(i.type ?? '') || isWinterPiece(i)))) return true;
   return s.items.some((i) => CORE_CATEGORIES.has(i.category) && isPushedBack(i, look, weatherZone(ctx)));
 }
 
@@ -1170,7 +1183,7 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
       let adjusted = combo.score + combo.scoreBreakdown.personal + (ctx.look ? dailyRotation(idKey(combo), nowOf(ctx)) : 0);
       if (bold && printOnPrint(combo)) adjusted += PRINT_ON_PRINT_LEAD;
       if (bold && combo.type !== 'dress' && combo.items.filter((i) => CORE_CATEGORIES.has(i.category) && isBoldPiece(i)).length < 2) adjusted -= ONE_DARING_PIECE_STEP_BACK;
-      if (bold) adjusted += EXTRA_COLOUR_LEAD * Math.min(MAX_EXTRA_COLOURS, Math.max(0, vividColourCount(combo.items) - 1));
+      if (bold && isJumbled(combo.items)) adjusted -= JUMBLED_STEP_BACK;
       // an outfit worn lately makes room for the same pieces in other outfits
       adjusted -= worn.get(outfitKeyOf(combo)) ?? 0;
       // what led the list on the previous days steps back a little, so the next pieces get their turn

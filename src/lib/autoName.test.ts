@@ -19,4 +19,8 @@ describe('automatic piece names', () => {
   it('the learned colours do not call it denim either', () => {
     expect(shadeName('#4a6fa5')).toBe('medium blue');
   });
+  it('the colours of violet-to-orange shorts get the names people use', () => {
+    expect(['#6f16de', '#9a14c4', '#e8475f', '#f0643c'].map(shadeName)).toEqual(['bright violet', 'bright purple', 'bright pink', 'bright orange']);
+    expect(['#d62828', '#e61f2c', '#b3001b'].map(shadeName)).toEqual(['bright red', 'bright red', 'bright red']);
+  });
 });

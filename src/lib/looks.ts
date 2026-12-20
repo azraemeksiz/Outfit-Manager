@@ -1,7 +1,7 @@
 import { GARMENT_TYPES } from './garmentTypes';
 import { classifyColor, itemColors } from './colorHarmony';
 import { labOf } from './colorLab';
-import { colorFamily, colourName, hasVividSameHue, isLoudCoat, isStatementPiece } from './lookColors';
+import { NEUTRAL_NAMES, colorFamily, colourName, hasVividSameHue, isLoudCoat, isPlainDenim, isStatementPiece } from './lookColors';
 import type { SilhouetteType } from './silhouette';
 import { getStyle } from './styles';
 import type { StyleId } from './styles';
@@ -57,6 +57,8 @@ export interface Look {
   pushedBack?: string[];
   /** Types put at the back unless they are loose (Streetwear: a shirt or a sweater). */
   pushedBackUnlessLoose?: string[];
+  /** The same, but a print counts as well as a loose fit (Streetwear: a printed T-shirt stands in for a graphic tee). */
+  pushedBackUnlessLooseOrPrinted?: string[];
   /** Types put at the back unless they are dark (Night out: light jeans, beige trousers, a pale sweater). */
   pushedBackUnlessDark?: string[];
   /** Types that only come plain and in a neutral colour (Formal: a sweater, chinos). */
@@ -144,7 +146,7 @@ export const LOOKS: Look[] = [
     plainOnly: ['longsleeve', 'tank'],
     onePrint: true,
     underCoat: ['halter', 'dressy-top', 'sleeveless-blouse', 'party-skirt', 'skirt', 'smart-dress'],
-    pushedBack: ['tshirt', 'shorts', 'denim-shorts', 'sneakers', 'evening-dress', 'denim-jacket', 'cardigan', 'light-jacket'],
+    pushedBack: ['tshirt', 'shorts', 'denim-shorts', 'sneakers', 'sandals', 'evening-dress', 'denim-jacket', 'cardigan', 'light-jacket'],
     jackets: ['leather-jacket', 'blazer'],
     coats: ['coat'],
     coatsPushedBack: ['puffer'],
@@ -181,6 +183,8 @@ export const LOOKS: Look[] = [
     // a shirt is street style open over a T-shirt, which the app cannot show
     pushedBack: ['cardigan', 'sandals', 'shirt'],
     pushedBackUnlessLoose: ['knit', 'polo'],
+    // a plain fitted T-shirt is Everyday; without hoodies it made the summer list look the same
+    pushedBackUnlessLooseOrPrinted: ['tshirt', 'longsleeve'],
     favorsStatement: true,
     // regular basics with regular jeans are Everyday
     needsOneOf: ['hoodie', 'sweatshirt', 'sweatpants', 'cargo', 'denim-shorts'],
@@ -253,6 +257,7 @@ export function isPushedBack(p: Item, look: Look, zone: WeatherZone = null): boo
   return (
     pushedBackTypes(look, zone).includes(p.type) ||
     (p.fit !== 'loose' && !!look.pushedBackUnlessLoose?.includes(p.type)) ||
+    (p.fit !== 'loose' && !p.is_patterned && !!look.pushedBackUnlessLooseOrPrinted?.includes(p.type)) ||
     (!!look.pushedBackUnlessDark?.includes(p.type) && !isDark(p)) ||
     isLoudCoat(p, look.id)
   );
@@ -281,7 +286,7 @@ function vividColours(p: Item): string[] {
   return [...new Set(names)];
 }
 /** How daring one piece is: 2 for a print in two vivid colours, 1 for any other print or a plain vivid colour, 0 for a plain neutral. */
-const pieceBoldness = (p: Item) => (p.is_patterned ? (vividColours(p).length >= 2 ? 2 : 1) : vividColours(p).length ? 1 : 0);
+const pieceBoldness = (p: Item) => (isPlainDenim(p) ? 0 : p.is_patterned ? (vividColours(p).length >= 2 ? 2 : 1) : vividColours(p).length ? 1 : 0);
 export const isBoldPiece = (p: Item) => pieceBoldness(p) > 0;
 /**
  * How daring an outfit is. A printed dress is a top and a bottom at once, so it counts 2. A coat only helps when there is
@@ -293,8 +298,19 @@ export function boldness(pieces: Item[]): number {
     .reduce((sum, p) => sum + (p.category === 'dress' && p.is_patterned ? 2 : pieceBoldness(p)), 0);
   return core ? core + pieces.filter((p) => p.category === 'outerwear' && isBoldPiece(p)).length : 0;
 }
-/** How many different vivid colours the outfit mixes (shoes left out). */
-export const vividColourCount = (pieces: Item[]) => new Set(pieces.filter((p) => p.category !== 'shoes').flatMap(vividColours)).size;
+/** The real colours of a piece by name; neutrals and plain denim go with everything. */
+const realColours = (p: Item) => (isPlainDenim(p) ? [] : [...new Set(itemColors(p).map(colourName).filter((n): n is string => !!n && !NEUTRAL_NAMES.has(n)))]);
+/** More different colours than this look random, also in a daring outfit. */
+const MAX_LINKED_COLOURS = 3;
+/**
+ * A daring mix looks meant when its pieces are linked: it is jumbled with more than three real colours, or when a print
+ * shares no colour with another coloured piece. Shoes do not count.
+ */
+export function isJumbled(pieces: Item[]): boolean {
+  const worn = pieces.filter((p) => p.category !== 'shoes').map((p) => ({ print: p.is_patterned, colours: realColours(p) })).filter((p) => p.colours.length);
+  if (new Set(worn.flatMap((p) => p.colours)).size > MAX_LINKED_COLOURS) return true;
+  return worn.some((a, i) => worn.slice(i + 1).some((b) => (a.print || b.print) && !a.colours.some((c) => b.colours.includes(c))));
+}
 /** The least a daring look asks for: two daring pieces (prints or vivid colours), or one print in several vivid colours. */
 const BOLD_ENOUGH = 2;
 /** Two shades of one colour, one of them bright (burgundy with a bright red), are daring too. */
@@ -323,7 +339,8 @@ export function isFavored(p: Item, look: Look, zone: WeatherZone = null): boolea
   }
   // In the cold boots are the shoes to wear, in every look that allows them.
   if (zone === 'cold' && p.type === 'boots' && bootsAllowed(look)) return true;
-  if (p.type && look.favored.includes(p.type)) return true;
+  // ... and on a day without a jacket they are only one of the allowed shoes
+  if (p.type && look.favored.includes(p.type) && !(p.type === 'boots' && zone === null)) return true;
   if (p.type && p.fit === 'loose' && look.favoredWhenLoose?.includes(p.type)) return true;
   if (p.type && look.favoredWhenDark?.includes(p.type) && isDark(p)) return true;
   return !!look.favorsStatement && isStatementPiece(p);
