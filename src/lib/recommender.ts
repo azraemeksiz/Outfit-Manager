@@ -4,9 +4,9 @@ import { occasionClash } from './occasions';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
-import { excludedByLook, getLook, isFavored, lookContext as occasionLookContext, lookSilhouette, lookTypeScore, pushedBackTypes } from './looks';
-import type { LookId, WeatherZone } from './looks';
-import { hasLoudMainPiece, hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore, outfitColourNames } from './lookColors';
+import { excludedByLook, getLook, hasNeededPiece, isBoldEnough, isFavored, isPushedBack, lookContext as occasionLookContext, lookSilhouette, lookTypeScore } from './looks';
+import type { Look, LookId, WeatherZone } from './looks';
+import { hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore } from './lookColors';
 import { typesClash } from './pairRules';
 import { MAX_PERSONAL_POINTS, isAvoided, isHidden, personalPoints } from './personal';
 import type { Taste } from './personal';
@@ -133,10 +133,10 @@ export type OuterwearMode = 'none' | 'light' | 'required';
  * below the cold threshold -> required; from there up to the user's light jacket
  * limit (default: cold + LIGHT_OUTERWEAR_BUFFER, never past the heat threshold)
  * -> a light jacket; otherwise none.
- * Unknown temperature and Indoor never get outerwear.
+ * An unknown temperature never gets outerwear.
  */
 export function outerwearMode(ctx: RecommenderContext): OuterwearMode {
-  if (ctx.occasion === 'Indoor' || ctx.temperature === null) return 'none';
+  if (ctx.temperature === null) return 'none';
   if (ctx.temperature < ctx.coldThreshold) return 'required';
   const lightLimit = Math.min(
     ctx.lightOuterwearMax ?? ctx.coldThreshold + LIGHT_OUTERWEAR_BUFFER,
@@ -155,12 +155,13 @@ export function weatherZone(ctx: RecommenderContext): WeatherZone {
 export const RAINWEAR_TYPES = ['raincoat', 'trench'];
 /** Points (side value) a rainwear piece gets on a rainy day: enough to win over any other jacket. */
 const RAIN_SIDE_BONUS = 2;
+/** Shoes that let the rain in. */
+const OPEN_SHOE_TYPES = ['sandals', 'flats', 'slippers'];
 
 function isRainDayRaincoat(item: Item, ctx: RecommenderContext): boolean {
   return (
     !!ctx.rain &&
     item.type === 'raincoat' &&
-    ctx.occasion !== 'Indoor' &&
     ctx.temperature !== null &&
     ctx.temperature <= ctx.heatThreshold
   );
@@ -189,12 +190,20 @@ function isWarmEnoughCoat(item: Item): boolean {
  * Hard weather filter: removes pieces that are wrong for the temperature
  * (scoring never gets to see them). Untagged / all-season pieces pass, except a sweater or hoodie
  * above the heat threshold and a thin jacket below the cold threshold.
- * Indoor skips weather entirely, matching scoreWeatherNorm.
  */
 export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
+  return fitsWeatherAlone(item, ctx) || fitsUnderCoat(item, ctx);
+}
+
+/** A cold evening: the look lets this piece go under its long coat (see Look.underCoat). */
+function fitsUnderCoat(item: Item, ctx: RecommenderContext): boolean {
+  return !!ctx.look && !!item.type && outerwearMode(ctx) === 'required' && !!getLook(ctx.look).underCoat?.includes(item.type);
+}
+
+function fitsWeatherAlone(item: Item, ctx: RecommenderContext): boolean {
   if (item.category === 'outerwear') {
     const mode = outerwearMode(ctx);
-    // No jacket weather: only a raincoat when rain is likely (not indoors, not above the heat threshold).
+    // No jacket weather: only a raincoat when rain is likely (not above the heat threshold).
     if (mode === 'none') return isRainDayRaincoat(item, ctx);
     // A raincoat is for rain only: on a dry day it is never suggested, even when it is the only jacket.
     if (item.type === 'raincoat' && !ctx.rain) return false;
@@ -208,8 +217,6 @@ export function fitsWeather(item: Item, ctx: RecommenderContext): boolean {
       ? seasons.includes('winter') || seasons.includes('spring-fall')
       : seasons.includes('summer') || seasons.includes('spring-fall');
   }
-
-  if (ctx.occasion === 'Indoor') return true;
 
   const hot = ctx.temperature !== null && ctx.temperature > ctx.heatThreshold;
   const cold = ctx.temperature !== null && ctx.temperature < ctx.coldThreshold;
@@ -246,6 +253,31 @@ function leavesSkinBare(item: Item): boolean {
   const bare = item.category === 'dress' || BARE_TYPES.includes(item.type ?? '');
   return bare && !normalizeSeasons(item).includes('winter');
 }
+
+/** Pieces that are only possible under a long coat: never with another coat, nor a bare top with bare legs. */
+function coldClash(items: Item[], ctx: RecommenderContext): boolean {
+  const under = items.filter((i) => fitsUnderCoat(i, ctx));
+  if (!under.length) return false;
+  if (under.some((i) => i.category === 'top') && items.some((i) => i.category === 'bottom' && showsLegs(i))) return true;
+  const coats = getLook(ctx.look!).coats ?? [];
+  return under.some((i) => !fitsWeatherAlone(i, ctx)) && items.some((i) => i.category === 'outerwear' && !!i.type && !coats.includes(i.type));
+}
+/** True when a piece that needs a layer has none: those pieces in the cold, and a halter top in light jacket weather. */
+const lacksCoat = (items: Item[], ctx: RecommenderContext) =>
+  !items.some((i) => i.category === 'outerwear') &&
+  items.some(
+    (i) =>
+      (fitsUnderCoat(i, ctx) && !fitsWeatherAlone(i, ctx)) ||
+      (i.type === 'halter' && outerwearMode(ctx) === 'light') ||
+      // a satin or lace top may go under any coat, but not without one
+      (i.type === 'dressy-top' && outerwearMode(ctx) === 'required' && !normalizeSeasons(i).includes('winter'))
+  );
+
+/** Light jacket weather, nothing warm on top and no jacket. */
+const lacksJacket = (items: Item[], ctx: RecommenderContext) =>
+  outerwearMode(ctx) === 'light' &&
+  !items.some((i) => i.category === 'outerwear') &&
+  items.some((i) => i.category === 'dress' || (i.category === 'top' && !isWarmTop(i)));
 
 /** Why the weather leaves a piece out (for the empty-list message); null when it fits. */
 function weatherRejection(item: Item, ctx: RecommenderContext): 'bare' | 'warm' | 'season' | null {
@@ -290,7 +322,6 @@ function silhouetteTableFor(ctx: RecommenderContext): Record<SilhouetteType, num
 }
 
 export function scoreWeatherNorm(item: Item, ctx: RecommenderContext): number {
-  if (ctx.occasion === 'Indoor') return 0.5;
   if (ctx.temperature === null) return 0.5;
   // Some still wear a sweater at 21-25 C, so it stays possible, but it should not lead the list.
   if (isHeavyTop(item) && ctx.temperature >= ctx.heatThreshold - WARM_TOP_FADE_DEGREES) return WARM_TOP_FADE_SCORE;
@@ -427,6 +458,9 @@ function outfitColor(items: Item[], ctx: RecommenderContext) {
   };
 }
 
+/** Streetwear: fit score of a loose bottom under a slim or regular top (loose on loose is 1). */
+export const LOOSE_BOTTOM_ONLY_SCORE = 0.8;
+
 export function computeScore(
   ctx: RecommenderContext,
   top: Item | null,
@@ -469,7 +503,20 @@ export function computeScore(
   // pattern and freshness. A missing fit tag stays neutral.
   const silhouetteType = classifySilhouette(isDress ? null : top, bottom);
   const silTable = silhouetteTableFor(ctx);
-  const s = silTable ? (silhouetteType ? silTable[silhouetteType] : SILHOUETTE_UNKNOWN_SCORE) : 0;
+  const looseBottomOnly = !!ctx.look && !!getLook(ctx.look).looseBottomOnly;
+  const s = !silTable
+    ? 0
+    : looseBottomOnly
+      ? bottom?.fit
+        ? bottom.fit !== 'loose'
+          ? 0
+          : !top || top.fit === 'loose'
+            ? 1
+            : LOOSE_BOTTOM_ONLY_SCORE
+        : SILHOUETTE_UNKNOWN_SCORE
+      : silhouetteType
+        ? silTable[silhouetteType]
+        : SILHOUETTE_UNKNOWN_SCORE;
   const max = maxPointsFor(ctx);
 
   const weather = Math.round(w * max.weather);
@@ -483,7 +530,7 @@ export function computeScore(
   const occasion = Math.round(occasionNorm * max.occasion);
   // With a style: a pattern or colour score at or below one half is a clear miss of its main rule.
   // Such an outfit can still be suggested, but it cannot read "Good": the total is capped.
-  // A calm style (Smart, Formal, Minimal) also counts two different warm colours (pink + orange) as a miss,
+  // A calm style (Formal) also counts two different warm colours (pink + orange) as a miss,
   // a loud style (Maximalist) an outfit without any colour.
   const palette = paletteForStyle(ctx.style);
   // In every look but Maximalist: one statement piece per outfit, and no beige with a colour it washes out.
@@ -492,8 +539,7 @@ export function computeScore(
     ctx.look !== 'maximalist' &&
     (hasTwoStatementPieces(allItems) ||
       hasWashedOutPair(allItems) ||
-      // Minimal: one colour (or tones of it) next to neutrals
-      (!!getLook(ctx.look).oneColour && outfitColourNames(allItems).length > 1));
+      (!!getLook(ctx.look).onePrint && allItems.filter((i) => i.category !== 'shoes' && i.is_patterned).length >= 2));
   const styleMiss =
     !!ctx.style &&
     (p <= STYLE_MISS ||
@@ -501,8 +547,8 @@ export function computeScore(
       (!!palette?.calm && hasWarmPair(allItems)) ||
       // a calm look: no bright colour next to another shade of it (burgundy + bright red)
       (!!palette?.calm && hasVividSameHue(allItems)) ||
-      (!!palette?.quietPieces && hasLoudMainPiece(allItems)) ||
-      (!!palette?.loud && colorShares(allItems).neutral === 1));
+      // a loud look: no colour and no print at all
+      (!!palette?.loud && colorShares(allItems).neutral === 1 && patternLoad(coreItems) === 0));
   const offStyle = combinationMiss || styleMiss;
   const personal = ctx.taste ? personalPoints(allItems, ctx.look, ctx.taste) : 0;
   const rawTotal = Math.max(0, Math.min(100, weather + color + pattern + silhouette + history + occasion + personal));
@@ -534,14 +580,12 @@ export const MAX_POINTS_NO_STYLE = { weather: 25, color: 35, pattern: 15, silhou
 export const MAX_POINTS_WITH_STYLE = { weather: 15, color: 30, pattern: 15, silhouette: 15, history: 15, occasion: OCCASION_POINTS };
 /** With a look its garment types count double: weather and freshness say little about whether an outfit suits the look. */
 export const MAX_POINTS_LOOK = { weather: 10, color: 30, pattern: 15, silhouette: 15, history: 10, occasion: 20 };
-/** Indoor: neither fit nor weather counts at home. */
-export const MAX_POINTS_LOOK_NO_FIT = { weather: 0, color: 40, pattern: 20, silhouette: 0, history: 20, occasion: 20 };
 
 /** Without an occasion its points go to colour and pattern (what the look decides), not to the near-constant weather. */
 export function maxPointsFor(ctx: RecommenderContext) {
-  if (ctx.look) return { ...(silhouetteTableFor(ctx) ? MAX_POINTS_LOOK : MAX_POINTS_LOOK_NO_FIT) };
+  if (ctx.look) return { ...MAX_POINTS_LOOK };
   const base = silhouetteTableFor(ctx) ? MAX_POINTS_WITH_STYLE : MAX_POINTS_NO_STYLE;
-  if (ctx.occasion || ctx.look) return { ...base };
+  if (ctx.occasion) return { ...base };
   return { ...base, color: base.color + OCCASION_POINTS / 2, pattern: base.pattern + OCCASION_POINTS / 2, occasion: 0 };
 }
 
@@ -571,7 +615,7 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     const note = untyped ? ` ${untyped} have no type yet: set it in Review your pieces.` : '';
     return {
       reason: 'occasion',
-      message: `${removed} of your ${allItems.length} clean items do not suit ${look.label} (by their type), so no outfit is left.${note} Choose another look or add pieces for ${look.label}.`
+      message: `${removed} of your ${allItems.length} clean items do not suit ${look.label} (by their type), so no outfit is left.${note} ${look.toAdd ? `Add ${look.toAdd}, or choose another look.` : `Choose another look or add pieces for ${look.label}.`}`
     };
   }
 
@@ -580,7 +624,8 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     const temp = ctx.temperature === null ? 'the current weather' : `${ctx.temperature}°C`;
     // Name the missing part (top or bottom) and why its pieces were left out.
     const has = (c: string) => byWeather.some((i) => i.category === c);
-    const missing = ['top', 'bottom'].filter((c) => !has(c) && byOccasion.some((i) => i.category === c));
+    const missing = ['top', 'bottom', 'dress'].filter((c) => !has(c) && byOccasion.some((i) => i.category === c));
+    const none = look ? ['top', 'bottom'].filter((c) => !byOccasion.some((i) => i.category === c)) : [];
     const lines = missing.map((cat) => {
       const counts = { bare: 0, warm: 0, season: 0 };
       for (const i of byOccasion) if (i.category === cat) {
@@ -594,6 +639,7 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
       ].filter(Boolean);
       return `No ${cat} fits ${temp}: ${parts.join(', ')}.`;
     });
+    if (look) for (const cat of none) lines.push(`You have no clean ${cat} that suits ${look.label}.`);
     const advice = ctx.temperature !== null && ctx.temperature < ctx.coldThreshold
       ? 'Add warmer pieces, or tag a piece Winter if you wear it with tights or a layer underneath.'
       : 'Add pieces for this weather or check the season tags.';
@@ -616,13 +662,38 @@ export function diagnoseEmpty(allItems: Item[], ctx: RecommenderContext): EmptyD
     };
   }
 
+  const coatOnly = allItems.filter((i) => fitsUnderCoat(i, ctx) && !fitsWeatherAlone(i, ctx));
+  if (look && coatOnly.length && !allItems.some((i) => !!i.type && !!look.coats?.includes(i.type))) {
+    return {
+      reason: 'look',
+      message: `At ${ctx.temperature}°C your dressy pieces need a long coat over them, and there is none in your clean clothes. Add a long coat, or try another look.`
+    };
+  }
+  if (look && hasPairOfTheLook(byWeather, look, ctx)) {
+    return {
+      reason: 'look',
+      message: look.favored.length
+        ? `You have the right pieces for ${look.label}, but their colours or prints do not go together. Add a calm, plain piece (black, white, grey, navy), or try another look.`
+        : `Your outfits for ${look.label} need more colour. Add ${look.toAdd}, or try another look.`
+    };
+  }
   if (look) {
     return {
       reason: 'look',
-      message: `None of your outfits suits ${look.label} well enough. Try another look or add pieces for ${look.label}.`
+      message: `None of your outfits suits ${look.label} well enough. ${look.toAdd ? `Add ${look.toAdd}, or try another look.` : `Try another look or add pieces for ${look.label}.`}`
     };
   }
   return { reason: 'unknown', message: 'No outfit scored high enough. Try another look.' };
+}
+
+/** True when the types alone would give an outfit for the look, so only the colours or prints are in the way. */
+function hasPairOfTheLook(items: Item[], look: Look, ctx: RecommenderContext): boolean {
+  const suits = (pieces: Item[]) =>
+    !piecesClash(pieces, ctx) &&
+    !lacksCoat([...pieces, ...items.filter((i) => i.category === 'outerwear')], ctx) &&
+    suitsTypes(pieces, look, ctx);
+  const of = (c: string) => items.filter((i) => i.category === c && i.type);
+  return of('dress').some((d) => suits([d])) || of('top').some((t) => of('bottom').some((b) => suits([t, b])));
 }
 
 /** Highest score wins; on a tie the lowest id wins, so the wardrobe order never matters. */
@@ -666,11 +737,13 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     SIDE_PATTERN_WEIGHT * pattern +
     SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx) +
     (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look, weatherZone(ctx)) : 0) -
-    (look && pushedBackTypes(look, weatherZone(ctx)).includes(candidate.type ?? '') ? SIDE_LOOK_WEIGHT * 2 : 0) +
+    (look && isPushedBack(candidate, look, weatherZone(ctx)) ? SIDE_LOOK_WEIGHT * 2 : 0) +
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
     (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0) +
     // a rainy day: a raincoat or trench comes first among the jackets
-    (ctx.rain && candidate.category === 'outerwear' && RAINWEAR_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0)
+    (ctx.rain && candidate.category === 'outerwear' && RAINWEAR_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0) -
+    // ... and open or thin shoes come last
+    (ctx.rain && OPEN_SHOE_TYPES.includes(candidate.type ?? '') ? RAIN_SIDE_BONUS : 0)
   );
 }
 
@@ -679,7 +752,20 @@ const SIDE_TASTE_WEIGHT = 0.5;
 
 /** Picks the piece that fits the already chosen pieces best (see sideValue). */
 function pickComplement(candidates: Item[], base: Item[], ctx: RecommenderContext, weatherWeight: number): Item | null {
-  return pickBest(candidates, (c) => sideValue(c, base, ctx, weatherWeight));
+  const value = (c: Item) => sideValue(c, base, ctx, weatherWeight);
+  const best = pickBest(candidates, value);
+  if (!best || !ctx.look || keepsStyle([...base, best], ctx)) return best;
+  // The best match breaks a rule of the look (a pink blazer over a red top): take the best one that does not. When
+  // there is none, a jacket that is not needed stays at home; a coat in the cold and shoes are worn anyway.
+  const calm = pickBest(candidates.filter((c) => keepsStyle([...base, c], ctx)), value);
+  return calm ?? (best.category === 'outerwear' && outerwearMode(ctx) !== 'required' ? null : best);
+}
+
+/** True when the pieces together do not break a colour or print rule of the look. */
+function keepsStyle(items: Item[], ctx: RecommenderContext): boolean {
+  const get = (c: string) => items.find((i) => i.category === c) ?? null;
+  const dress = get('dress');
+  return !computeScore(ctx, dress ? null : get('top'), dress ?? get('bottom'), get('outerwear'), get('shoes'), !!dress).offStyle;
 }
 
 /** The same shoes or coat appear in at most this many outfits of a list, when there is another that fits. */
@@ -719,9 +805,11 @@ function rotateSidePieces(
       // Never swap in a piece that clashes with the outfit; keep the old one if none fits.
       // The coat is picked first, so it must also go with the shoes the outfit already has.
       const shoesSoFar = cat === 'outerwear' ? s.items.filter((i) => i.category === 'shoes') : [];
-      const fitting = pools[cat].filter(
+      const possible = pools[cat].filter(
         (c) => !piecesClash([...base, ...shoesSoFar, c], ctx) && !isAvoided([...base, ...shoesSoFar, c], ctx.taste)
       );
+      const calm = ctx.look ? possible.filter((c) => keepsStyle([...base, ...shoesSoFar, c], ctx)) : possible;
+      const fitting = calm.length ? calm : possible;
       const fit = (c: Item) => sideValue(c, base, ctx, SIDE_WEATHER_WEIGHT[cat]);
       const bestFit = Math.max(...fitting.map(fit));
       // Overused (4 outfits already): swap only to a piece that suits almost as well; otherwise keep it.
@@ -737,9 +825,9 @@ function rotateSidePieces(
     const isDress = s.type === 'dress';
     const top = isDress ? null : (core.find((i) => i.category === 'top') ?? null);
     const bottom = isDress ? (core.find((i) => i.category === 'dress') ?? null) : (core.find((i) => i.category === 'bottom') ?? null);
-    const shoesMissing = isShoesMissing(chosen.shoes ?? null, ctx);
+    const shoesMissing = !chosen.shoes;
     const scored = scoreUnderCoat(ctx, top, bottom, chosen.outerwear ?? null, chosen.shoes ?? null, isDress);
-    const scoreData = capIncomplete(scored.data, shoesMissing);
+    const scoreData = capIncomplete(scored.data, shoesMissing || !!s.outerwearMissing);
     return {
       ...s,
       items: [...core, chosen.outerwear, chosen.shoes].filter((i): i is Item => !!i),
@@ -751,7 +839,7 @@ function rotateSidePieces(
   });
 }
 
-/** Highest total of an outfit without shoes: it is incomplete, so it cannot read "Excellent". */
+/** Highest total of an outfit without shoes, or without a coat in the cold: it is incomplete, so it cannot read "Excellent". */
 export const INCOMPLETE_OUTFIT_CAP = 84;
 
 function capIncomplete(data: ScoreBreakdown, shoesMissing: boolean): ScoreBreakdown {
@@ -759,11 +847,10 @@ function capIncomplete(data: ScoreBreakdown, shoesMissing: boolean): ScoreBreakd
 }
 
 /** At home an outfit needs no shoes. */
-const isShoesMissing = (shoes: Item | null, ctx: RecommenderContext) => !shoes && ctx.occasion !== 'Indoor';
 
 /** Pieces that never share an outfit: sport-only with formal-only tags, or garment types that do not go together. */
 const piecesClash = (items: Item[], ctx: RecommenderContext) =>
-  occasionClash(items) || typesClash(items, ctx.look, normalizeSeasons);
+  occasionClash(items) || typesClash(items, ctx.look, normalizeSeasons) || coldClash(items, ctx);
 
 /**
  * Above this many top+bottom pairs only the best pairs (scored without side pieces) get their
@@ -825,7 +912,8 @@ export function generateOutfitCombinations(
 
   for (const [top, bottom] of pairs) {
     // Cool range (light jacket only): a warm top such as a sweater does not need one.
-    const noJacketNeeded = mode === 'light' && isWarmTop(top);
+    // Night out may still need it for the evening (a sweater with jeans and a leather jacket).
+    const noJacketNeeded = mode === 'light' && isWarmTop(top) && (!ctx.look || hasNeededPiece([top, bottom], getLook(ctx.look)));
     // ...but on a rainy day rainwear (a raincoat or a trench) still comes along
     const jackets = noJacketNeeded
       ? outerwear.filter((o) => !!ctx.rain && RAINWEAR_TYPES.includes(o.type ?? ''))
@@ -833,9 +921,9 @@ export function generateOutfitCombinations(
     const bestOuterwear = pickComplement(fitsWith([top, bottom], jackets), [top, bottom], ctx, 0.5);
     const shoesBase = [top, bottom, bestOuterwear].filter((i): i is Item => !!i);
     const bestShoes = pickComplement(fitsWith(shoesBase, shoes), shoesBase, ctx, 0.5);
-    const shoesMissing = isShoesMissing(bestShoes, ctx);
+    const shoesMissing = !bestShoes;
     const scored = scoreUnderCoat(ctx, top, bottom, bestOuterwear, bestShoes);
-    const scoreData = capIncomplete(scored.data, shoesMissing);
+    const scoreData = capIncomplete(scored.data, shoesMissing || (needsOuterwear && !bestOuterwear));
     if (scoreData.total >= 30) {
       combinations.push({
         items: [top, bottom, bestOuterwear, bestShoes].filter((i): i is Item => !!i),
@@ -853,9 +941,9 @@ export function generateOutfitCombinations(
     const bestOuterwear = pickComplement(fitsWith([dress], outerwear), [dress], ctx, 0.5);
     const dressShoesBase = [dress, bestOuterwear].filter((i): i is Item => !!i);
     const bestShoes = pickComplement(fitsWith(dressShoesBase, shoes), dressShoesBase, ctx, 0.5);
-    const shoesMissing = isShoesMissing(bestShoes, ctx);
+    const shoesMissing = !bestShoes;
     const scored = scoreUnderCoat(ctx, null, dress, bestOuterwear, bestShoes, true);
-    const scoreData = capIncomplete(scored.data, shoesMissing);
+    const scoreData = capIncomplete(scored.data, shoesMissing || (needsOuterwear && !bestOuterwear));
     if (scoreData.total >= 30) {
       combinations.push({
         items: [dress, bestOuterwear, bestShoes].filter((i): i is Item => !!i),
@@ -869,12 +957,13 @@ export function generateOutfitCombinations(
     }
   }
 
-  const suitable = combinations.filter((s) => suitsLook(s, ctx) && !isHidden(s.items, ctx.look, ctx.taste));
+  const suitable = combinations.filter((s) => suitsLook(s, ctx) && !lacksCoat(s.items, ctx) && !isHidden(s.items, ctx.look, ctx.taste));
   // Cool or cold weather with bare legs (a skirt, shorts or dress that made it through): suggest tights.
   const cool = outerwearMode(ctx) !== 'none';
   return rotateSidePieces(withRestedPicks(selectDiverse(suitable, limit, ctx), suitable, limit, ctx), { outerwear, shoes }, ctx)
     .filter((s) => suitsLook(s, ctx) && !isAvoided(s.items, ctx.taste))
     .map((s) => (cool && s.items.some(showsLegs) ? { ...s, tightsHint: true } : s))
+    .map((s) => (lacksJacket(s.items, ctx) ? { ...s, jacketMissing: true } : s))
     // Below the coat threshold: a warm layer underneath and a hat (the app has no pieces for them).
     .map((s) => (outerwearMode(ctx) === 'required' ? { ...s, layersHint: true } : s));
 }
@@ -887,8 +976,15 @@ function suitsLook(s: Suggestion, ctx: RecommenderContext): boolean {
   if (!ctx.look) return true;
   if (s.scoreBreakdown.offStyle) return false;
   const look = getLook(ctx.look);
-  if (!look.favored.length || s.items.some((i) => !i.type)) return true;
-  return s.items.some((i) => i.category !== 'shoes' && isFavored(i, look, weatherZone(ctx)));
+  return suitsTypes(s.items, look, ctx);
+}
+
+function suitsTypes(items: Item[], look: Look, ctx: RecommenderContext): boolean {
+  if (!isBoldEnough(items, look)) return false;
+  if (!look.favored.length || items.some((i) => !i.type)) return true;
+  if (look.needsOneOf) return hasNeededPiece(items, look);
+  if (look.notOnly) return items.some((i) => CORE_CATEGORIES.has(i.category) && !look.notOnly!.includes(i.type!));
+  return items.some((i) => look.alsoEnough?.includes(i.type!)) || items.some((i) => i.category !== 'shoes' && isFavored(i, look, weatherZone(ctx)));
 }
 
 /** How many suggestions are returned by default. */
@@ -896,12 +992,18 @@ export const DEFAULT_RESULT_LIMIT = 10;
 /** Points taken off a suggestion for every time one of its main pieces was already picked. */
 export const REPEAT_PENALTY = 10;
 
+/** Maximalist: print on print moves ahead this many points in the order (the score stays real). */
+const PRINT_ON_PRINT_LEAD = 12;
+
 const CORE_CATEGORIES = new Set(['top', 'bottom', 'dress']);
 /**
  * With a look, one top, bottom or dress appears in at most this many outfits of a list. The list first uses every
- * piece once, and only when it would stay short a piece may come back: a second time, then a third.
+ * piece once, and only when it would stay short a piece may come back: a second time, a third, and in a small closet
+ * up to a fifth (two pairs of trousers and six tops still make ten different outfits).
  */
-export const MAX_OUTFITS_PER_PIECE = 3;
+export const MAX_OUTFITS_PER_PIECE = 5;
+/** Outfits the look puts at the back join once the others have used their pieces this often. */
+const USES_BEFORE_LAST_RESORT = 3;
 /** With a look, outfits within about this many points take turns from day to day (ranking only, the score stays real). */
 export const DAILY_ROTATION_POINTS = 3;
 
@@ -924,6 +1026,24 @@ export const SHOWN_STEP_BACK: Record<number, number> = { 1: 4, 2: 2 };
 function shownStepBack(piece: Item, ctx: RecommenderContext): number {
   const days = ctx.recentlyShown?.[piece.id];
   return days === undefined ? 0 : (SHOWN_STEP_BACK[days] ?? 0);
+}
+
+/** An outfit worn yesterday steps back this many points in the order, fading out over WORN_STEP_BACK_DAYS days (the score stays real). */
+export const WORN_STEP_BACK = 15;
+export const WORN_STEP_BACK_DAYS = 14;
+
+/** Points each worn outfit (its top and bottom, or dress) steps back today, by outfit key. */
+function wornStepBacks(ctx: RecommenderContext): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of ctx.wornHistory) {
+    if (!e.is_worn) continue;
+    const days = Math.round((nowOf(ctx) - new Date(e.date + 'T12:00:00').getTime()) / DAY_MS);
+    if (!(days >= 0 && days <= WORN_STEP_BACK_DAYS)) continue;
+    const points = (WORN_STEP_BACK * (WORN_STEP_BACK_DAYS + 1 - Math.max(days, 1))) / WORN_STEP_BACK_DAYS;
+    const key = (e.outfits?.item_list ?? []).filter((i) => CORE_CATEGORIES.has(i.category)).map((i) => i.id).sort((a, b) => a - b).join('-');
+    out.set(key, Math.max(points, out.get(key) ?? 0));
+  }
+  return out;
 }
 
 /** A piece counts as rested when it was not worn for this many days and not at the top of a list for 3 days. */
@@ -967,7 +1087,7 @@ function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, 
   const inList = new Set(out.map((s) => outfitKeyOf(s)));
   const used = new Set<number>();
   const extra = pool
-    .filter((s) => !inList.has(outfitKeyOf(s)) && !s.scoreBreakdown.offStyle && s.score >= RESTED_MIN_SCORE && hasRestedPiece(s, ctx))
+    .filter((s) => !inList.has(outfitKeyOf(s)) && !s.scoreBreakdown.offStyle && s.score >= RESTED_MIN_SCORE && hasRestedPiece(s, ctx) && !isLastResort(s, ctx))
     .sort((a, b) => b.score - a.score)
     .filter((s) => {
       const core = s.items.filter((i) => CORE_CATEGORIES.has(i.category)).map((i) => i.id);
@@ -984,6 +1104,13 @@ function withRestedPicks(list: Suggestion[], pool: Suggestion[], limit: number, 
   extra.forEach((s, k) => kept.splice(Math.min(positions[k], kept.length), 0, s));
   return kept.slice(0, limit);
 }
+/** An outfit with a top, bottom or dress the look puts at the back (Formal: a sweater): shown after all the others. */
+function isLastResort(s: Suggestion, ctx: RecommenderContext): boolean {
+  if (!ctx.look) return false;
+  const look = getLook(ctx.look);
+  return s.items.some((i) => CORE_CATEGORIES.has(i.category) && isPushedBack(i, look, weatherZone(ctx)));
+}
+
 const outfitKeyOf = (s: Suggestion) =>
   s.items.filter((i) => CORE_CATEGORIES.has(i.category)).map((i) => i.id).sort((a, b) => a - b).join('-');
 
@@ -1003,22 +1130,36 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
       idKey(a).localeCompare(idKey(b)) // last resort: never depend on the wardrobe order
   );
   const uses = new Map<number, number>();
+  const worn = ctx.look ? wornStepBacks(ctx) : new Map<string, number>();
   const picked: Suggestion[] = [];
 
-  let allowedUses = 1;
+  // best first: a used piece competes at once, with the repeat penalty
+  let allowedUses = ctx.look && getLook(ctx.look).bestFirst ? USES_BEFORE_LAST_RESORT : 1;
   const pieceUsedUp = (combo: Suggestion) =>
     !!ctx.look && combo.items.some((i) => CORE_CATEGORIES.has(i.category) && (uses.get(i.id) ?? 0) >= allowedUses);
+
+  const bold = !!ctx.look && !!getLook(ctx.look).bold;
+  const printOnPrint = (combo: Suggestion) => combo.items.filter((i) => CORE_CATEGORIES.has(i.category) && i.is_patterned).length > 1;
+
+  const back = new Set(combinations.filter((s) => isLastResort(s, ctx)));
+  const atTheBack = (combo: Suggestion) => back.has(combo);
 
   while (picked.length < limit && remaining.length) {
     let bestIndex = -1;
     let bestAdjusted = -Infinity;
     // Off-style outfits only fill the list once every good one has been shown.
     const anyGoodLeft = remaining.some((combo) => !combo.scoreBreakdown.offStyle);
+    // ... and an outfit with a main piece the look puts at the back waits until the others are used.
+    const anyFrontLeft = remaining.some((combo) => !atTheBack(combo) && !pieceUsedUp(combo));
     remaining.forEach((combo, index) => {
       if (anyGoodLeft && combo.scoreBreakdown.offStyle) return;
       if (pieceUsedUp(combo)) return;
+      if (atTheBack(combo) && (anyFrontLeft || allowedUses < USES_BEFORE_LAST_RESORT)) return;
       // The learned taste also counts for the order: a score that reached 100 could not show it otherwise.
       let adjusted = combo.score + combo.scoreBreakdown.personal + (ctx.look ? dailyRotation(idKey(combo), nowOf(ctx)) : 0);
+      if (bold && printOnPrint(combo)) adjusted += PRINT_ON_PRINT_LEAD;
+      // an outfit worn lately makes room for the same pieces in other outfits
+      adjusted -= worn.get(outfitKeyOf(combo)) ?? 0;
       // what led the list on the previous days steps back a little, so the next pieces get their turn
       for (const piece of combo.items) if (CORE_CATEGORIES.has(piece.category)) adjusted -= shownStepBack(piece, ctx);
       for (const piece of combo.items) {
@@ -1040,7 +1181,8 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
       if (CORE_CATEGORIES.has(piece.category)) uses.set(piece.id, (uses.get(piece.id) ?? 0) + 1);
     }
   }
-  return picked;
+  // the last resorts stay behind the others, also when a fourth use joined after them
+  return [...picked.filter((s) => !atTheBack(s)), ...picked.filter(atTheBack)];
 }
 
 /**
@@ -1063,13 +1205,13 @@ export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxI
     const bottom = items.find((i) => i.category === (isDress ? 'dress' : 'bottom')) ?? null;
     const outer = items.find((i) => i.category === 'outerwear') ?? null;
     const shoes = items.find((i) => i.category === 'shoes') ?? null;
-    const shoesMissing = isShoesMissing(shoes, ctx);
+    const shoesMissing = !shoes;
     const scored = scoreUnderCoat(ctx, top, bottom, outer, shoes, isDress);
-    const data = capIncomplete(scored.data, shoesMissing);
     const mode = outerwearMode(ctx);
+    const data = capIncomplete(scored.data, shoesMissing || (mode === 'required' && !outer));
     const newItems = [top ?? null, bottom, outer, shoes].filter((i): i is Item => !!i);
     // the notes of the new outfit, not of the old one
-    const { tightsHint: _t, layersHint: _l, outerwearMissing: _o, ...base } = s;
+    const { tightsHint: _t, layersHint: _l, outerwearMissing: _o, jacketMissing: _j, ...base } = s;
     const candidate: Suggestion = {
       ...base,
       items: newItems,
@@ -1078,10 +1220,11 @@ export function swapPiece(s: Suggestion, pieceId: number, filtered: Item[], ctxI
       shoesMissing,
       coatOffLook: scored.coatOffLook,
       ...(mode === 'required' && !outer ? { outerwearMissing: true } : {}),
+      ...(lacksJacket(newItems, ctx) ? { jacketMissing: true } : {}),
       ...(mode !== 'none' && newItems.some(showsLegs) ? { tightsHint: true } : {}),
       ...(mode === 'required' ? { layersHint: true } : {})
     };
-    if (!suitsLook(candidate, ctx)) continue;
+    if (!suitsLook(candidate, ctx) || lacksCoat(newItems, ctx)) continue;
     if (!best || candidate.score > best.score) best = candidate;
   }
   return best;

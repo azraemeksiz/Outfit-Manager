@@ -23,7 +23,7 @@ const mk = (name: string, category: string, color: string, extra: Partial<Item> 
   ...extra
 });
 
-// Fit tags make the silhouette part of the comparison (Smart and Everyday differ mostly there).
+// Fit tags make the silhouette part of the comparison (Formal and Everyday differ mostly there).
 const wardrobe: Item[] = [
   mk('black tee', 'top', '#101010', { fit: 'loose' }),
   mk('white tee', 'top', '#f5f5f5', { fit: 'regular' }),
@@ -71,7 +71,7 @@ describe('styles produce clearly different suggestions', () => {
   const lists = Object.fromEntries(STYLES.map((s) => [s.id, topTen(s.id)])) as Record<StyleId, string[]>;
 
   // Plan v4: styles alone (no garment types) may share up to 8 of 10 outfits; the user picks a LOOK, and the looks'
-  // type tables separate them much further (lookRules.test.ts; scripts/lookCompare.ts: Smart vs Everyday 0 of 5).
+  // type tables separate them much further (lookRules.test.ts).
   it('every pair of styles differs in at least 2 of the 10 outfits', () => {
     for (let i = 0; i < STYLES.length; i++) {
       for (let j = i + 1; j < STYLES.length; j++) {
@@ -82,20 +82,20 @@ describe('styles produce clearly different suggestions', () => {
     }
   });
 
-  it('minimal and maximalist differ in at least half of the outfits', () => {
-    expect(overlap(lists.minimal, lists.maximalist)).toBeLessThanOrEqual(5);
+  it('formal and maximalist differ in at least half of the outfits', () => {
+    expect(overlap(lists.formal, lists.maximalist)).toBeLessThanOrEqual(5);
   });
 
-  it('minimal avoids patterned pieces more than maximalist', () => {
+  it('formal avoids patterned pieces more than maximalist', () => {
     const patterned = ['floral top', 'stripe shirt', 'plaid skirt'];
     const count = (l: string[]) => l.filter((o) => patterned.some((p) => o.includes(p))).length;
-    expect(count(lists.minimal)).toBeLessThan(count(lists.maximalist));
+    expect(count(lists.formal)).toBeLessThan(count(lists.maximalist));
   });
 
-  it('minimal avoids vivid tops more than streetwear', () => {
+  it('formal avoids vivid tops more than streetwear', () => {
     const vivid = ['red top', 'yellow top', 'floral top'];
     const count = (l: string[]) => l.filter((o) => vivid.some((p) => o.includes(p))).length;
-    expect(count(lists.minimal)).toBeLessThan(count(lists.streetwear));
+    expect(count(lists.formal)).toBeLessThan(count(lists.streetwear));
   });
 
   it('no style hides outfits: each style still returns 10 suggestions', () => {

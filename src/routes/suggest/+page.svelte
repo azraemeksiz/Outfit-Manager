@@ -13,7 +13,7 @@
   import { DEFAULT_LOOK, getLook, lookContext } from '$lib/looks';
   import { GARMENT_TYPES } from '$lib/garmentTypes';
   import { markWorn, outfitItemList } from '$lib/wornToday';
-  import { buildTaste, feedbackEntry } from '$lib/personal';
+  import { buildTaste, feedbackEntry, parseForgotten } from '$lib/personal';
   import { dayOutlook } from '$lib/forecast';
   import { nextHours } from '$lib/dayWeather';
   import { cached, readCache, WEATHER_MAX_AGE } from '$lib/cache';
@@ -22,7 +22,7 @@
   import type { LimitAdvice } from '$lib/comfortAdvice';
   import type { HourlyForecast, Outlook } from '$lib/forecast';
   import type { ShownStore } from '$lib/shownMemory';
-  import type { DislikeReason, FeedbackEntry, FeedbackSignal } from '$lib/personal';
+  import type { DislikeReason, FeedbackEntry, FeedbackSignal, Forgotten } from '$lib/personal';
   import type { LookId } from '$lib/looks';
   import type { CalendarEntry, Item, Suggestion, UserStyleProfile } from '$lib/types';
 
@@ -32,7 +32,7 @@
     patternAffinity: 0.5,
     colorAffinities: []
   };
-  // One choice: the look (plan v4). Its garment-type table filters and scores; "occasion" only marks Indoor.
+  // One choice: the look (plan v4). Its garment-type table filters and scores;
   let look: LookId = DEFAULT_LOOK;
   let occasion = '';
   let style: StyleId | null = null;
@@ -62,11 +62,14 @@
   let wornError = '';
   // What the user has told the app so far; the taste is learned from it.
   let feedback: FeedbackEntry[] = [];
-  $: taste = buildTaste(feedback);
+  /** Learned preferences the user removed in Settings. */
+  let forgotten: Forgotten = {};
+  $: taste = buildTaste(feedback, Date.now(), forgotten);
   /** Card index -> id of the saved dislike, so it can be undone. */
   let dislikedCards: Record<number, number> = {};
   /** Card index -> the reason given, for the text on the card. */
   let dislikedReasons: Record<number, DislikeReason | null> = {};
+  let dislikedColours: Record<number, string[] | null> = {};
   /** Card index -> a short note after a piece was swapped (or could not be). */
   let swapNotes: Record<number, string> = {};
   /** Card index -> the outfit before the swap and the saved feedback row, so the swap can be undone. */
@@ -226,6 +229,9 @@
         heatThreshold = profile.heat_threshold_pref ?? 25;
         lightOuterwearMax = profile.light_outerwear_max_pref ?? null;
       }
+      // a query of its own: before the migration this column is missing, and the temperatures must still load
+      const { data: own } = await supabase.from('profiles').select('taste_edits').eq('id', user.id).single();
+      forgotten = parseForgotten(own?.taste_edits);
       const { data } = await supabase
         .from('items')
         .select('*')
@@ -265,16 +271,16 @@
   async function saveFeedback(
     signal: FeedbackSignal,
     suggestion: Suggestion,
-    why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null } = {}
+    why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null; colours?: string[] } = {}
   ): Promise<FeedbackEntry | null> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
     // the temperature of the day goes with the feedback (K4 learns how the user feels it)
     const entry = feedbackEntry(signal, suggestion.items, look, { ...why, temperature });
     let { data, error } = await supabase.from('outfit_feedback').insert([{ ...entry, user_id: user.id }]).select().single();
-    if (error && /reason|piece_id|feel|temperature/.test(error.message)) {
+    if (error && /reason|piece_id|feel|temperature|colours/.test(error.message)) {
       // The newer columns are not in the database yet: save the plain row, keep the details for this visit.
-      const { reason: _r, piece_id: _p, feel: _f, temperature: _t, ...plain } = entry;
+      const { reason: _r, piece_id: _p, feel: _f, temperature: _t, colours: _c, ...plain } = entry;
       ({ data, error } = await supabase.from('outfit_feedback').insert([{ ...plain, user_id: user.id }]).select().single());
       if (!error) wornError = 'Some details are not remembered after a reload yet: run the newest files in supabase/migrations in the Supabase SQL editor.';
     }
@@ -289,12 +295,13 @@
     return saved;
   }
 
-  async function dislikeOutfit(suggestion: Suggestion, index: number, reason: DislikeReason | null, feel?: 'cold' | 'warm') {
+  async function dislikeOutfit(suggestion: Suggestion, index: number, reason: DislikeReason | null, feel?: 'cold' | 'warm', colours?: string[]) {
     wornError = '';
-    const saved = await saveFeedback('dislike', suggestion, { reason, feel });
+    const saved = await saveFeedback('dislike', suggestion, { reason, feel, colours });
     if (saved?.id !== undefined) {
       dislikedCards = { ...dislikedCards, [index]: saved.id };
       dislikedReasons = { ...dislikedReasons, [index]: reason };
+      dislikedColours = { ...dislikedColours, [index]: colours ?? null };
     }
   }
 
@@ -304,7 +311,7 @@
     const saved = await saveFeedback('dislike', suggestion, { reason: 'piece', pieceId });
     if (!saved) return;
     swapUndo = { ...swapUndo, [index]: { previous: suggestion, feedbackId: saved.id } };
-    const ctx = { ...currentContext(), taste: buildTaste(feedback) };
+    const ctx = { ...currentContext(), taste: buildTaste(feedback, Date.now(), forgotten) };
     const swapped = swapPiece(suggestion, pieceId, filterItems(items, ctx), ctx);
     const old = suggestion.items.find((i) => i.id === pieceId);
     if (swapped) {
@@ -380,6 +387,7 @@
     wornError = '';
     dislikedCards = {};
     dislikedReasons = {};
+    dislikedColours = {};
     swapNotes = {};
     swapUndo = {};
     const ctx = currentContext();
@@ -535,7 +543,7 @@
       <p class="text-sm font-semibold text-gray-500 mb-6">✓ {adviceNote}</p>
     {/if}
 
-    {#if temperature !== null && look !== 'indoor'}
+    {#if temperature !== null}
       <!-- rain and getting colder: plain lines, only what matters today -->
       <div class="mb-4 space-y-1 text-sm">
         {#if rain && outlook?.rain && rainOverride === null}
@@ -598,11 +606,12 @@
               worn={wornIndex === i}
               disliked={dislikedCards[i] !== undefined}
               dislikedReason={dislikedReasons[i] ?? null}
+              dislikedColours={dislikedColours[i] ?? null}
               swapNote={swapNotes[i] ?? ''}
               {temperature}
               on:add={() => openCalendarModal(suggestion)}
               on:worn={() => wornToday(suggestion, i)}
-              on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail.reason, e.detail.feel)}
+              on:dislike={(e) => dislikeOutfit(suggestion, i, e.detail.reason, e.detail.feel, e.detail.colours)}
               on:swap={(e) => swapOutfitPiece(suggestion, i, e.detail)}
               on:undoSwap={() => undoSwap(i)}
               canUndoSwap={swapUndo[i] !== undefined}

@@ -5,7 +5,7 @@
 //   colour / look / fit / weather   mean share of each criterion's points among the shown outfits, every outfit
 //            judged with today's table (so a weight set that drops a criterion is still measured on it)
 //   variety  different tops, bottoms and dresses in a list of 10
-// Indoor is left out: it uses its own table (no fit, no weather). Freshness is constant here (nothing worn yet).
+// Freshness is constant here (nothing worn yet).
 import { LOOKS, lookContext } from '../src/lib/looks';
 import type { LookId } from '../src/lib/looks';
 import { MAX_POINTS_LOOK, computeScore, filterItems, generateOutfitCombinations } from '../src/lib/recommender';
@@ -23,7 +23,7 @@ const CLOSETS: [string, Item[]][] = [
   ['full wardrobe (182 pieces)', full],
   ['small wardrobe (46 pieces, every fourth)', full.filter((_, i) => i % 4 === 0)]
 ];
-const looks = LOOKS.filter((l) => !l.indoor).map((l) => l.id);
+const looks = LOOKS.map((l) => l.id);
 const TEMPS = [3, 20];
 const DAYS = [0, 1];
 

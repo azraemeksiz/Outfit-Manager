@@ -36,17 +36,17 @@ const usedTypes = (items: Item[], c: RecommenderContext) =>
   new Set(suggest(items, c).flatMap((s) => s.items.map((i) => i.type)));
 
 describe('types filter the look, tags do not', () => {
-  it('Smart never shows shorts or a tank, even in summer; trousers and a T-shirt are fine', () => {
+  it('Formal never shows shorts or a tank, even in summer; trousers and a blouse are fine', () => {
     const items = [
       piece('top', 'tank', { occasions: ['Casual'] }),
-      piece('top', 'tshirt', { occasions: ['Casual'] }),
+      piece('top', 'shirt', { occasions: ['Casual'] }),
       piece('bottom', 'shorts', { occasions: ['Casual', 'Work'] }),
       piece('bottom', 'trousers', { occasions: ['Casual'] })
     ];
-    const used = usedTypes(items, ctx('smart', 28));
+    const used = usedTypes(items, ctx('formal', 28));
     expect(used.has('tank')).toBe(false);
     expect(used.has('shorts')).toBe(false);
-    expect(used.has('tshirt')).toBe(true);
+    expect(used.has('shirt')).toBe(true);
     expect(used.has('trousers')).toBe(true);
   });
 
@@ -69,15 +69,11 @@ describe('types filter the look, tags do not', () => {
     expect(suggest(items, ctx('formal')).length).toBe(0);
   });
 
-  it('Indoor never adds a coat (as before)', () => {
-    const items = [piece('top', 'hoodie'), piece('bottom', 'sweatpants'), piece('outerwear', 'cardigan')];
-    for (const s of suggest(items, ctx('indoor', 5))) expect(s.items.some((i) => i.category === 'outerwear')).toBe(false);
-  });
 });
 
 describe('the look points (20) come from the types', () => {
-  it('trousers + shirt + loafers get the full 20 in Smart; jeans + T-shirt + sneakers get 12', () => {
-    const c = ctx('smart');
+  it('trousers + shirt + loafers get the full 20 in Formal; jeans + T-shirt + sneakers get 12', () => {
+    const c = ctx('formal');
     const good = computeScore(c, piece('top', 'shirt'), piece('bottom', 'trousers'), null, piece('shoes', 'loafers'));
     const plain = computeScore(c, piece('top', 'tshirt'), piece('bottom', 'jeans'), null, piece('shoes', 'sneakers'));
     expect(good.max.occasion).toBe(20);
@@ -90,9 +86,9 @@ describe('the look points (20) come from the types', () => {
     const bottom = piece('bottom', 'sweatpants', { fit: 'loose' });
     const shoes = piece('shoes', 'sneakers');
     const street = computeScore(ctx('streetwear'), top, bottom, null, shoes);
-    const minimal = computeScore(ctx('minimal'), top, bottom, null, shoes);
+    const formal = computeScore(ctx('formal'), top, bottom, null, shoes);
     expect(street.occasion).toBe(20);
-    expect(minimal.occasion).toBe(12);
+    expect(formal.occasion).toBe(12);
   });
 });
 
@@ -100,13 +96,13 @@ describe('shoes and outerwear follow the look too (not only top and bottom)', ()
   // Same colour everywhere, so only the look can make the difference.
   const base = [piece('top', 'hoodie', { fit: 'loose' }), piece('bottom', 'jeans', { fit: 'loose' })];
 
-  it('Streetwear picks sneakers over loafers, Smart picks loafers over sneakers', () => {
+  it('Streetwear picks sneakers over loafers, Formal picks loafers over sneakers', () => {
     const sneakers = piece('shoes', 'sneakers');
     const loafers = piece('shoes', 'loafers');
-    const shoesIn = (look: LookId, top: Item) =>
-      suggest([top, base[1], sneakers, loafers], ctx(look))[0].items.find((i) => i.category === 'shoes')?.type;
+    const shoesIn = (look: LookId, top: Item, bottom = base[1]) =>
+      suggest([top, bottom, sneakers, loafers], ctx(look))[0].items.find((i) => i.category === 'shoes')?.type;
     expect(shoesIn('streetwear', base[0])).toBe('sneakers');
-    expect(shoesIn('smart', piece('top', 'shirt', { fit: 'regular' }))).toBe('loafers');
+    expect(shoesIn('formal', piece('top', 'shirt', { fit: 'regular' }), piece('bottom', 'trousers'))).toBe('loafers');
   });
 
   it('Streetwear picks a leather jacket over a blazer in the cool range', () => {
@@ -121,23 +117,20 @@ describe('shoes and outerwear follow the look too (not only top and bottom)', ()
 describe('fit per look (silhouette points)', () => {
   const outfit = (fit: string) => [piece('top', 'tshirt', { fit }), piece('bottom', 'jeans', { fit })] as const;
 
-  it('Streetwear: loose beats regular, regular beats slim', () => {
+  it('Streetwear: only a loose bottom earns fit points', () => {
     const c = ctx('streetwear');
     const s = (fit: string) => computeScore(c, outfit(fit)[0], outfit(fit)[1], null, null).silhouette;
-    expect(s('loose')).toBeGreaterThan(s('regular'));
-    expect(s('regular')).toBeGreaterThan(s('slim'));
+    expect([s('loose'), s('regular'), s('slim')]).toEqual([15, 0, 0]);
   });
 
-  it('Going out and Formal now have fit points too (they have no style of their own)', () => {
+  it('Night out and Formal have fit points too (they have no style of their own)', () => {
     for (const look of ['out', 'formal'] as const) {
       const r = computeScore(ctx(look), piece('top', 'shirt', { fit: 'slim' }), piece('bottom', 'trousers', { fit: 'slim' }), null, null);
       expect(r.max.silhouette, look).toBe(15);
     }
   });
 
-  it('Indoor has no fit points; Sport gives every fit the same', () => {
-    const indoor = computeScore(ctx('indoor'), piece('top', 'hoodie', { fit: 'slim' }), piece('bottom', 'sweatpants', { fit: 'loose' }), null, null);
-    expect(indoor.max.silhouette).toBe(0);
+  it('Sport gives every fit the same', () => {
     const sport = (fit: string) =>
       computeScore(ctx('sport'), piece('top', 'tshirt', { fit }), piece('bottom', 'shorts', { fit }), null, null).silhouette;
     expect(sport('slim')).toBe(sport('loose'));
@@ -146,33 +139,38 @@ describe('fit per look (silhouette points)', () => {
 
 describe('looks give clearly different lists (one typed closet, same colour everywhere)', () => {
   const fits: Record<string, string> = { hoodie: 'loose', sweatpants: 'loose', shirt: 'slim', leggings: 'slim', tank: 'slim', longsleeve: 'slim' };
-  // A dry day, so the raincoat stays out; it is left out before the ids are given, because the daily rotation
-  // depends on the ids and the test should not change when a type is added.
+  // A dry day, so the raincoat stays out.
+  // The order of equal outfits turns with the date (daily rotation), so the overlap is judged over two weeks.
   const closet = (Object.entries(GARMENT_TYPES) as [string, { id: string }[]][]).flatMap(([category, list]) =>
     list.filter((t) => t.id !== 'raincoat').map((t) => piece(category, t.id, { fit: category === 'shoes' ? null : (fits[t.id] ?? 'regular') }))
   );
-  const top5 = (look: LookId) =>
-    new Set(
-      generateOutfitCombinations(filterItems(closet, ctx(look, 18)), ctx(look, 18), 5).map((s) =>
-        s.items.map((i) => i.type).join('+')
-      )
-    );
-  const shared = (a: LookId, b: LookId) => [...top5(a)].filter((x) => top5(b).has(x)).length;
+  const DAYS = 14;
+  const top5 = (look: LookId, day: number) => {
+    const c = { ...ctx(look, 18), now: new Date('2026-04-15T12:00:00').getTime() + day * 86400000 };
+    return new Set(generateOutfitCombinations(filterItems(closet, c), c, 5).map((s) => s.items.map((i) => i.type).join('+')));
+  };
+  const shared = (a: LookId, b: LookId) => {
+    let total = 0;
+    for (let d = 0; d < DAYS; d++) {
+      const other = top5(b, d);
+      total += [...top5(a, d)].filter((x) => other.has(x)).length;
+    }
+    return total / DAYS;
+  };
 
-  it('Smart vs Everyday, Smart vs Formal and Everyday vs Streetwear share at most 1 of their top 5', () => {
-    expect(shared('smart', 'everyday')).toBeLessThanOrEqual(1);
-    expect(shared('smart', 'formal')).toBeLessThanOrEqual(1);
-    expect(shared('everyday', 'streetwear')).toBeLessThanOrEqual(1);
+  it('on average two looks share fewer than 2 of their top 5', () => {
+    const pairs: [LookId, LookId][] = [['formal', 'everyday'], ['formal', 'out'], ['everyday', 'out'], ['everyday', 'streetwear'], ['everyday', 'sport'], ['sport', 'streetwear']];
+    for (const [a, b] of pairs) expect(shared(a, b), `${a} / ${b}`).toBeLessThan(2);
   });
 });
 
 describe('empty result', () => {
   it('explains that the pieces do not suit the look', () => {
     const items = [piece('top', 'tank'), piece('bottom', 'shorts')];
-    const c = ctx('smart');
+    const c = ctx('formal');
     expect(suggest(items, c)).toEqual([]);
     const d = diagnoseEmpty(items, c);
     expect(d.reason).toBe('occasion');
-    expect(d.message).toContain('Smart');
+    expect(d.message).toContain('Formal');
   });
 });

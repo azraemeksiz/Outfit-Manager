@@ -3,11 +3,13 @@ import { explainOutfit } from './explain';
 import { dayOutlook } from './forecast';
 import { lookContext } from './looks';
 import type { LookId } from './looks';
-import { buildTaste, describeTaste, feedbackEntry, isAvoided, learnedColor, personalPoints } from './personal';
+import { buildTaste, tasteRows, feedbackEntry, isAvoided, learnedColor, personalPoints } from './personal';
 import type { DislikeReason, FeedbackEntry } from './personal';
 import { filterItems, generateOutfitCombinations, isWarmTop, swapPiece } from './recommender';
 import type { RecommenderContext } from './recommender';
 import type { Item, ScoreBreakdown, Suggestion } from './types';
+
+const describeTaste = (taste: ReturnType<typeof buildTaste>) => tasteRows(taste).map((r) => r.text);
 
 /** Defects found by the check of 2026-12-14 (personalisation, rain, explanations); one test each. */
 let nextId = 1;
@@ -150,7 +152,7 @@ describe('"Every piece suits" is only said when it is true', () => {
   it('all favoured (20 of 20): said', () => {
     expect(explainOutfit(s(20), { temperature: null, lookLabel: 'Everyday', now: NOW })).toContain('Every piece suits Everyday.');
   });
-  it('never for Maximalist or Indoor', () => {
+  it('never for Maximalist', () => {
     expect(explainOutfit(s(20), { temperature: null, lookLabel: 'Maximalist', now: NOW }).join(' ')).not.toMatch(/Every piece/);
   });
 });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PERSONAL_POINTS, buildTaste, describeTaste, feedbackEntry, personalPoints } from './personal';
+import { MAX_PERSONAL_POINTS, buildTaste, tasteRows, feedbackEntry, personalPoints } from './personal';
 import type { FeedbackEntry, FeedbackSignal } from './personal';
 import type { LookId } from './looks';
 import type { Item } from './types';
+
+const describeTaste = (taste: ReturnType<typeof buildTaste>) => tasteRows(taste).map((r) => r.text);
 
 /**
  * K1 (2026-12-14): stronger, still explainable learning from feedback.
@@ -72,7 +74,7 @@ describe('fit is learned per look', () => {
 
   it('what is learned in one look does not move another look', () => {
     const taste = buildTaste(times(4, () => entry('worn', loose(), 'streetwear')), NOW);
-    expect(personalPoints(loose(), 'smart', taste)).toBe(personalPoints(slim(), 'smart', taste));
+    expect(personalPoints(loose(), 'formal', taste)).toBe(personalPoints(slim(), 'formal', taste));
   });
 
   it('a dislike does not count against the fit (the reason may be anything else)', () => {

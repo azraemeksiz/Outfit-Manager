@@ -88,7 +88,7 @@ describe('scoreOutfitColorForPalette', () => {
   });
 
   it('no usable colour is neutral 0.5 with no harmony', () => {
-    const r = scoreOutfitColorForPalette([piece('top', null)], palette('minimal'));
+    const r = scoreOutfitColorForPalette([piece('top', null)], palette('formal'));
     expect(r.score).toBe(0.5);
     expect(r.harmony).toBeNull();
   });
@@ -108,27 +108,27 @@ describe('scoreOutfitColorForPalette', () => {
     }
   });
 
-  describe('Minimal: mostly neutral, one muted accent', () => {
+  describe('Formal: mostly neutral, one muted accent', () => {
     const calm = [piece('top', WHITE), piece('bottom', BEIGE), piece('shoes', MINT)];
     const vividAccent = [piece('top', WHITE), piece('bottom', BEIGE), piece('shoes', RED)];
     const allNeutral = [piece('top', WHITE), piece('bottom', BLACK), piece('shoes', WHITE)];
     const loud = [piece('top', RED), piece('bottom', GREEN), piece('shoes', BLUE)];
 
     it('neutrals + one muted accent scores very high', () => {
-      expect(score('minimal', calm)).toBeGreaterThanOrEqual(0.9);
+      expect(score('formal', calm)).toBeGreaterThanOrEqual(0.9);
     });
 
     it('all neutral is as good as the muted accent', () => {
-      expect(score('minimal', allNeutral)).toBeGreaterThanOrEqual(0.9);
+      expect(score('formal', allNeutral)).toBeGreaterThanOrEqual(0.9);
     });
 
     it('a vivid accent is allowed but clearly lower than a muted one', () => {
-      expect(score('minimal', vividAccent)).toBeLessThan(score('minimal', calm));
-      expect(score('minimal', vividAccent)).toBeGreaterThanOrEqual(0.6);
+      expect(score('formal', vividAccent)).toBeLessThan(score('formal', calm));
+      expect(score('formal', vividAccent)).toBeGreaterThanOrEqual(0.6);
     });
 
     it('three unrelated vivid colours score low', () => {
-      expect(score('minimal', loud)).toBeLessThanOrEqual(0.35);
+      expect(score('formal', loud)).toBeLessThanOrEqual(0.35);
     });
   });
 
@@ -138,9 +138,9 @@ describe('scoreOutfitColorForPalette', () => {
       expect(score('everyday', o)).toBeGreaterThanOrEqual(0.75);
     });
 
-    it('is more forgiving of colour than Minimal', () => {
+    it('is more forgiving of colour than Formal', () => {
       const o = [piece('top', RED), piece('bottom', BEIGE), piece('shoes', MINT)];
-      expect(score('everyday', o)).toBeGreaterThan(score('minimal', o));
+      expect(score('everyday', o)).toBeGreaterThan(score('formal', o));
     });
   });
 
@@ -160,9 +160,9 @@ describe('scoreOutfitColorForPalette', () => {
       expect(score('maximalist', allNeutral)).toBeLessThanOrEqual(0.6);
     });
 
-    it('a clash is forgiven far more than in Minimal', () => {
+    it('a clash is forgiven far more than in Formal', () => {
       expect(score('maximalist', colourful)).toBeGreaterThanOrEqual(0.7);
-      expect(score('maximalist', colourful)).toBeGreaterThan(score('minimal', colourful) + 0.3);
+      expect(score('maximalist', colourful)).toBeGreaterThan(score('formal', colourful) + 0.3);
     });
   });
 

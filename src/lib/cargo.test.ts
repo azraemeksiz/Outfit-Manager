@@ -27,12 +27,11 @@ describe('cargo trousers', () => {
     expect((GARMENT_TYPES.bottom ?? []).find((t) => t.id === 'cargo')?.formality).toBe(1);
     expect(V.cargo).toHaveLength(V.jeans.length);
   });
-  it('never in Formal or Smart; fine in Everyday; favoured in Streetwear', () => {
+  it('never in Formal; fine in Everyday; favoured in Streetwear when loose', () => {
     const cargo = piece('bottom', 'cargo');
     const ids = (look: LookId) => filterItems([cargo], ctx(look)).map((i) => i.id);
     expect(ids('formal')).toEqual([]);
-    expect(ids('smart')).toEqual([]);
     expect(ids('everyday')).toEqual([cargo.id]);
-    expect(getLook('streetwear').favored).toContain('cargo');
+    expect(getLook('streetwear').favoredWhenLoose).toContain('cargo');
   });
 });

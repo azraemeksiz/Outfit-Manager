@@ -28,7 +28,7 @@ const ctx = (over: Partial<RecommenderContext> = {}): RecommenderContext => ({
   temperature: 20,
   coldThreshold: 15,
   heatThreshold: 25,
-  style: 'minimal',
+  style: 'formal',
   userProfile: { patternAffinity: 0.5, colorAffinities: [] },
   wornHistory: [],
   now: new Date('2026-11-03T12:00:00').getTime(),
@@ -50,7 +50,7 @@ const calmOutfit = () => ({
 });
 
 describe('clearly off-style outfits cannot read Good', () => {
-  it('too much print for Minimal: flagged and capped, never "Good"', () => {
+  it('too much print for Formal: flagged and capped, never "Good"', () => {
     const o = loudOutfit();
     const b = computeScore(ctx(), o.top, o.bottom, o.coat, o.shoes);
     expect(b.offStyle).toBe(true);
@@ -86,7 +86,7 @@ describe('clearly off-style outfits cannot read Good', () => {
     expect(b.offStyle).toBe(false);
   });
 
-  it('three unrelated vivid colours in Minimal are flagged too (colour at or below one half)', () => {
+  it('three unrelated vivid colours in Formal are flagged too (colour at or below one half)', () => {
     const b = computeScore(
       ctx(),
       piece('top', ['#d62828'], { fit: 'regular' }),

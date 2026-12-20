@@ -5,7 +5,7 @@ import { scoreLabel } from './scoreLabel';
 import type { Item } from './types';
 
 /**
- * The three outfits the owner found absurd for Minimal + Casual (ranks 5-7 of a list). They scored
+ * The three outfits the owner found absurd for Formal + Casual (ranks 5-7 of a list). They scored
  * 72 / 79 / 76 and read "Good". Pieces are approximations of the screenshots (colours, prints, fits).
  */
 
@@ -29,7 +29,7 @@ const ctx: RecommenderContext = {
   temperature: 20,
   coldThreshold: 15,
   heatThreshold: 25,
-  style: 'minimal',
+  style: 'formal',
   userProfile: { patternAffinity: 0.5, colorAffinities: [] },
   wornHistory: [],
   now: new Date('2026-11-03T12:00:00').getTime()
@@ -38,7 +38,7 @@ const ctx: RecommenderContext = {
 const sneakers = () => piece('shoes', 'sage sneakers', ['#b5c99a', '#f4f1e6']);
 const animalCoat = () => piece('outerwear', 'faux animal coat', ['#7a4a28', '#f2ede6', '#2b1d14'], { is_patterned: true });
 
-describe('Minimal + Casual: the three outfits found absurd', () => {
+describe('Formal + Casual: the three outfits found absurd', () => {
   const outfit5 = () =>
     computeScore(
       ctx,

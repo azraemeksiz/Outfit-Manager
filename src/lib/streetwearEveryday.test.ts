@@ -15,10 +15,12 @@ const everyday = getLook('everyday');
 const score = (p: Item, look = street) => lookTypeScore([p], look);
 
 describe('Streetwear', () => {
-  it('favours sweatpants, hoodies, crop tops and jackets', () => {
-    for (const [c, t] of [['bottom', 'sweatpants'], ['top', 'hoodie'], ['top', 'tank'], ['outerwear', 'leather-jacket'], ['outerwear', 'denim-jacket'], ['shoes', 'sneakers']]) {
+  it('favours loose sweatpants, hoodies, crop tops and jackets', () => {
+    for (const [c, t] of [['top', 'hoodie'], ['top', 'tank'], ['outerwear', 'leather-jacket'], ['outerwear', 'denim-jacket'], ['shoes', 'sneakers']]) {
       expect(score(piece(c, t)), t).toBe(1);
     }
+    expect(score(piece('bottom', 'sweatpants', { fit: 'loose' }))).toBe(1);
+    expect(score(piece('bottom', 'sweatpants', { fit: 'regular' }))).toBeCloseTo(0.6, 6);
     // in the cold: a puffer (never a long coat)
     expect(lookTypeScore([piece('outerwear', 'puffer')], street, 'cold')).toBe(1);
   });

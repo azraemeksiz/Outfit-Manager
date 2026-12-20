@@ -64,19 +64,19 @@ describe('patternScoreForStyle by load', () => {
   it('one patterned top with plain pieces stays fully acceptable where prints are normal', () => {
     expect(score('everyday', 1)).toBeGreaterThanOrEqual(0.95);
     expect(score('streetwear', 1)).toBeGreaterThanOrEqual(0.95);
-    expect(score('minimal', 1)).toBeGreaterThanOrEqual(0.75);
+    expect(score('formal', 1)).toBeGreaterThanOrEqual(0.65); // one calm print is fine, plain is better
     expect(score('sporty', 1)).toBeGreaterThanOrEqual(0.8);
   });
 
   it('a lot of print collapses it for the calm styles, however many pieces carry the flag', () => {
-    expect(score('minimal', 3)).toBeLessThanOrEqual(0.2);
+    expect(score('formal', 3)).toBeLessThanOrEqual(0.2);
     expect(score('everyday', 3)).toBeLessThanOrEqual(0.35);
     expect(score('sporty', 3)).toBeLessThanOrEqual(0.25);
-    expect(score('minimal', 4)).toBeLessThan(score('minimal', 3));
+    expect(score('formal', 4)).toBeLessThan(score('formal', 3));
   });
 
   it('a plain outfit is the best for the calm styles', () => {
-    expect(score('minimal', 0)).toBe(1);
+    expect(score('formal', 0)).toBe(1);
     expect(score('everyday', 0)).toBeGreaterThan(score('everyday', 3));
   });
 
@@ -87,14 +87,15 @@ describe('patternScoreForStyle by load', () => {
     expect(score('maximalist', 3)).toBeGreaterThanOrEqual(0.9);
   });
 
-  it('streetwear takes more print than minimal before it falls', () => {
+  it('streetwear takes more print than formal before it falls', () => {
     expect(score('streetwear', 2)).toBeGreaterThanOrEqual(0.85);
-    expect(score('streetwear', 3)).toBeGreaterThan(score('minimal', 3));
+    expect(score('streetwear', 3)).toBeGreaterThan(score('formal', 3));
   });
 
-  it.each(STYLES.map((s) => [s.id] as [StyleId]))('%s: more load never scores higher once past a single print, and never reaches 0 (no ban)', (id) => {
-    let previous = score(id, 1);
-    for (const load of [1.5, 2, 2.5, 3, 4, 5, 6]) {
+  it.each(STYLES.map((s) => [s.id] as [StyleId]))('%s: more load never scores higher once past a single print (maximalist: two prints), and never reaches 0 (no ban)', (id) => {
+    const most = id === 'maximalist' ? 2 : 1;
+    let previous = score(id, most);
+    for (const load of [1.5, 2, 2.5, 3, 4, 5, 6].filter((l) => l > most)) {
       const s = score(id, load);
       expect(s, `${id} load ${load}`).toBeLessThanOrEqual(previous + 1e-9);
       expect(s, `${id} load ${load}`).toBeGreaterThan(0);
@@ -143,9 +144,9 @@ describe('pattern points of a whole outfit', () => {
     expect(b.pattern).toBeGreaterThanOrEqual(Math.floor(b.max.pattern * 0.9));
   });
 
-  it('polka + camouflage + animal-print coat in Minimal loses nearly all of them', () => {
+  it('polka + camouflage + animal-print coat in Formal loses nearly all of them', () => {
     const o = loud();
-    const b = computeScore(ctx('minimal'), o.top, o.bottom, o.coat, o.shoes);
+    const b = computeScore(ctx('formal'), o.top, o.bottom, o.coat, o.shoes);
     expect(b.pattern).toBeLessThanOrEqual(2);
   });
 
@@ -155,11 +156,11 @@ describe('pattern points of a whole outfit', () => {
     expect(b.pattern).toBeGreaterThanOrEqual(Math.floor(b.max.pattern * 0.7));
   });
 
-  it('a loud outfit scores lower than a quiet one in Minimal', () => {
+  it('a loud outfit scores lower than a quiet one in Formal', () => {
     const q = quiet();
     const l = loud();
-    const quietTotal = computeScore(ctx('minimal'), q.top, q.bottom, q.coat, q.shoes).total;
-    const loudTotal = computeScore(ctx('minimal'), l.top, l.bottom, l.coat, l.shoes).total;
+    const quietTotal = computeScore(ctx('formal'), q.top, q.bottom, q.coat, q.shoes).total;
+    const loudTotal = computeScore(ctx('formal'), l.top, l.bottom, l.coat, l.shoes).total;
     expect(quietTotal).toBeGreaterThan(loudTotal);
   });
 });

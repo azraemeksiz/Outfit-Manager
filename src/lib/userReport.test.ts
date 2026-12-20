@@ -3,7 +3,7 @@ import { excludedByLook, getLook, lookContext } from './looks';
 import type { LookId } from './looks';
 import { GARMENT_TYPES } from './garmentTypes';
 import { typesClash } from './pairRules';
-import { MAX_POINTS_LOOK_NO_FIT, MAX_SIDE_PIECE_USES, WEAK_COLOUR_CAP, diagnoseEmpty, filterItems, fitsWeather, generateOutfitCombinations } from './recommender';
+import { MAX_SIDE_PIECE_USES, WEAK_COLOUR_CAP, diagnoseEmpty, filterItems, fitsWeather, generateOutfitCombinations } from './recommender';
 import type { RecommenderContext } from './recommender';
 import type { Item } from './types';
 
@@ -77,7 +77,7 @@ describe('Formal in winter: a sweater and boots are fine, its colour rules keep 
   });
 });
 
-describe('Going out is dressed up: no hoodie, no leggings', () => {
+describe('Night out is dressed up: no hoodie, no leggings', () => {
   it('excludes them along with sweatpants and slippers', () => {
     for (const t of ['hoodie', 'leggings', 'sweatpants', 'slippers']) expect(getLook('out').exclude, t).toContain(t);
   });
@@ -88,51 +88,25 @@ describe('Going out is dressed up: no hoodie, no leggings', () => {
   });
 });
 
-describe('Minimal: plain pieces, one colour (or tones of it) next to neutrals', () => {
-  const minimal = (items: Item[]) => suggest(items, ctx('minimal'));
-  const loafers = () => piece('shoes', 'loafers', { selected_color: '#111111' });
-
-  it('a patterned piece is not Minimal', () => {
-    expect(excludedByLook(piece('top', 'shirt', { is_patterned: true }), getLook('minimal'))).toBe(true);
-    expect(excludedByLook(piece('top', 'shirt', { is_patterned: true }), getLook('everyday'))).toBe(false);
-  });
-
-  it('black, white and grey together are fine', () => {
-    expect(minimal([piece('top', 'knit', { selected_color: '#f5f5f5' }), piece('bottom', 'trousers', { selected_color: '#111111' }), loafers()]).length).toBe(1);
-  });
-
-  it('one soft colour with neutrals is fine', () => {
-    expect(minimal([piece('top', 'knit', { selected_color: '#a3b8a0' }), piece('bottom', 'trousers', { selected_color: '#d9c3a0' }), loafers()]).length).toBe(1);
-  });
-
-  it('two different colours are not Minimal', () => {
-    expect(minimal([piece('top', 'knit', { selected_color: '#a3b8a0' }), piece('bottom', 'trousers', { selected_color: '#c7a3a8' }), loafers()]).length).toBe(0);
-  });
-
-  it('tones of one soft colour are fine', () => {
-    expect(minimal([piece('top', 'knit', { selected_color: '#a3b8a0' }), piece('bottom', 'trousers', { selected_color: '#5f7a5a' }), loafers()]).length).toBe(1);
-  });
-});
-
 describe('calm looks: no two reds (a bright colour next to another shade of it)', () => {
   const outfit = () => [
-    piece('top', 'dressy-top', { selected_color: '#6e1a2a' }),
+    piece('top', 'shirt', { selected_color: '#6e1a2a' }),
     piece('bottom', 'casual-trousers', { selected_color: '#d62828' }),
     piece('shoes', 'loafers', { selected_color: '#111111' })
   ];
 
-  it('burgundy top + bright red trousers is not a Smart or Formal outfit', () => {
-    expect(suggest(outfit(), ctx('smart', 18)).length).toBe(0);
+  it('burgundy top + bright red trousers is not a Formal outfit', () => {
+    expect(suggest(outfit(), ctx('formal', 18)).length).toBe(0);
   });
 
-  it('it still works in Going out and Maximalist', () => {
+  it('it still works in Night out and Maximalist', () => {
     expect(suggest(outfit(), ctx('out', 18)).length).toBe(1);
     expect(suggest(outfit(), ctx('maximalist', 18)).length).toBe(1);
   });
 
-  it('dark tones of one colour stay fine in Smart (burgundy + dark red)', () => {
-    const quiet = [piece('top', 'knit', { selected_color: '#6e1a2a' }), piece('bottom', 'trousers', { selected_color: '#4a1420' }), piece('shoes', 'loafers', { selected_color: '#111111' })];
-    expect(suggest(quiet, ctx('smart', 18)).length).toBe(1);
+  it('dark tones of one colour stay fine in Formal (burgundy + dark red)', () => {
+    const quiet = [piece('top', 'shirt', { selected_color: '#6e1a2a' }), piece('bottom', 'trousers', { selected_color: '#4a1420' }), piece('shoes', 'loafers', { selected_color: '#111111' })];
+    expect(suggest(quiet, ctx('formal', 18)).length).toBe(1);
   });
 });
 
@@ -147,72 +121,25 @@ describe('a weak colour score keeps an outfit below Excellent', () => {
   });
 });
 
-describe('Indoor is home clothes, not Everyday again', () => {
-  const home = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatpants', 'shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
-
-  it('only takes home clothes', () => {
-    const indoor = getLook('indoor');
-    for (const t of home) expect(indoor.exclude, t).not.toContain(t);
-    for (const t of ['jeans', 'trousers', 'casual-trousers', 'skirt', 'shirt', 'dressy-top', 'smart-dress', 'sneakers', 'flats', 'loafers', 'heels', 'blazer', 'coat']) {
-      expect(indoor.exclude, t).toContain(t);
-    }
-  });
-
-  it('at 27 C gives a different list than Everyday', () => {
-    const closet = [
-      piece('top', 'tshirt'),
-      piece('top', 'tshirt', { selected_color: '#f5f5f5' }),
-      piece('bottom', 'jeans'),
-      piece('bottom', 'sweatpants'),
-      piece('bottom', 'shorts', { seasons: ['summer'] }),
-      piece('shoes', 'sneakers'),
-      piece('shoes', 'slippers', { seasons: ['summer'] })
-    ];
-    const key = (l: ReturnType<typeof suggest>) => l.map((s) => s.items.map((i) => i.id).sort().join('-')).sort().join('|');
-    const indoor = suggest(closet, ctx('indoor', 27));
-    const everyday = suggest(closet, ctx('everyday', 27));
-    expect(indoor.length).toBeGreaterThan(0);
-    expect(key(indoor)).not.toBe(key(everyday));
-    for (const t of ['jeans', 'sneakers']) expect(types(indoor)).not.toContain(t);
-  });
-
-  it('has no weather points, so it is not scored lower than the other looks for nothing', () => {
-    expect(MAX_POINTS_LOOK_NO_FIT.weather).toBe(0);
-    expect(Object.values(MAX_POINTS_LOOK_NO_FIT).reduce((a, b) => a + b, 0)).toBe(100);
-  });
-
-  it('a home outfit without shoes is complete', () => {
-    const list = suggest([piece('top', 'hoodie'), piece('bottom', 'sweatpants')], ctx('indoor', 27));
-    expect(list.length).toBe(1);
-    expect(list[0].shoesMissing).toBeFalsy();
-  });
-});
-
-describe('Formal: no chinos, no cardigan', () => {
-  it('excludes casual trousers and cardigans; tailored trousers, shirts and blazers stay', () => {
+describe('Formal: no jeans, no cargo trousers', () => {
+  it('excludes them; tailored trousers, chinos, shirts and blazers stay', () => {
     const formal = getLook('formal');
-    for (const t of ['casual-trousers', 'cardigan']) expect(formal.exclude, t).toContain(t);
-    for (const t of ['trousers', 'shirt', 'blazer', 'loafers']) expect(formal.exclude, t).not.toContain(t);
-  });
-});
-
-describe('Minimal is not Sport: no sweatpants, leggings, hoodie or slippers', () => {
-  it('excludes them', () => {
-    for (const t of ['sweatpants', 'leggings', 'hoodie', 'slippers']) expect(getLook('minimal').exclude, t).toContain(t);
+    for (const t of ['jeans', 'cargo']) expect(formal.exclude, t).toContain(t);
+    for (const t of ['trousers', 'casual-trousers', 'shirt', 'blazer', 'loafers']) expect(formal.exclude, t).not.toContain(t);
   });
 });
 
 describe('thin shoes in coat weather', () => {
   it('no ballet flats, sandals or flip-flops below the cold threshold', () => {
     for (const t of ['flats', 'sandals', 'slippers']) {
-      expect(fitsWeather(piece('shoes', t, { seasons: ['spring-fall', 'summer'] }), ctx('smart', -2)), t).toBe(false);
+      expect(fitsWeather(piece('shoes', t, { seasons: ['spring-fall', 'summer'] }), ctx('formal', -2)), t).toBe(false);
     }
   });
 
   it('unless tagged for winter; other shoes stay', () => {
-    expect(fitsWeather(piece('shoes', 'flats', { seasons: ['winter'] }), ctx('smart', -2))).toBe(true);
-    expect(fitsWeather(piece('shoes', 'loafers', { seasons: ['spring-fall'] }), ctx('smart', -2))).toBe(true);
-    expect(fitsWeather(piece('shoes', 'flats', { seasons: ['spring-fall'] }), ctx('smart', 13))).toBe(true);
+    expect(fitsWeather(piece('shoes', 'flats', { seasons: ['winter'] }), ctx('formal', -2))).toBe(true);
+    expect(fitsWeather(piece('shoes', 'loafers', { seasons: ['spring-fall'] }), ctx('formal', -2))).toBe(true);
+    expect(fitsWeather(piece('shoes', 'flats', { seasons: ['spring-fall'] }), ctx('formal', 13))).toBe(true);
   });
 });
 
@@ -287,19 +214,9 @@ describe('shorts on a cool day only when tagged for winter, with a note to wear 
 
 describe('shirts', () => {
   it('are called button-up shirts, so nobody mixes them up with T-shirts', () => {
-    expect(GARMENT_TYPES.top?.find((t) => t.id === 'shirt')?.label).toBe('Button-up shirt / blouse');
+    expect(GARMENT_TYPES.top?.find((t) => t.id === 'shirt')?.label).toBe('Button-up shirt');
   });
 
-  it('are allowed in Minimal but not favoured there', () => {
-    expect(getLook('minimal').favored).not.toContain('shirt');
-    expect(getLook('minimal').exclude).not.toContain('shirt');
-  });
-});
-
-describe('Smart likes a blazer', () => {
-  it('is among its favoured types', () => {
-    expect(getLook('smart').jackets).toContain('blazer');
-  });
 });
 
 describe('an empty list in the cold says what is missing and why', () => {
@@ -339,9 +256,8 @@ describe('skirts come in two kinds: tailored (formal) and casual', () => {
     expect(GARMENT_TYPES.bottom?.find((t) => t.id === 'skirt')?.formality).toBe(1);
   });
 
-  it('Formal and Smart favour the tailored skirt; Formal leaves the casual one out', () => {
+  it('Formal favours the tailored skirt and leaves the casual one out', () => {
     expect(getLook('formal').favored).toContain('tailored-skirt');
-    expect(getLook('smart').favored).toContain('tailored-skirt');
     expect(getLook('formal').exclude).toContain('skirt');
   });
 
@@ -351,38 +267,22 @@ describe('skirts come in two kinds: tailored (formal) and casual', () => {
   });
 
   it('it leaves the legs bare in coat weather unless tagged Winter', () => {
-    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['spring-fall'] }), ctx('formal', 3))).toBe(false);
-    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['winter'] }), ctx('formal', 3))).toBe(true);
-  });
-});
-
-describe('Smart: sneakers only when no other shoes suit', () => {
-  const outfit = () => [piece('top', 'shirt'), piece('bottom', 'trousers')];
-
-  it('loafers come before sneakers', () => {
-    const list = suggest([...outfit(), piece('shoes', 'sneakers', { selected_color: '#f5f5f5' }), piece('shoes', 'loafers', { selected_color: '#5a3a22' })], ctx('smart', 18));
-    expect(types(list)).toContain('loafers');
-    expect(types(list)).not.toContain('sneakers');
-  });
-
-  it('with only sneakers they are still used', () => {
-    const list = suggest([...outfit(), piece('shoes', 'sneakers')], ctx('smart', 18));
-    expect(types(list)).toContain('sneakers');
+    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['spring-fall'] }), ctx('maximalist', 3))).toBe(false);
+    expect(fitsWeather(piece('bottom', 'tailored-skirt', { seasons: ['winter'] }), ctx('maximalist', 3))).toBe(true);
   });
 });
 
 describe('the coat you must wear in the cold never wipes out a look', () => {
   const closet = () => [
-    piece('top', 'knit', { seasons: ['winter'], selected_color: '#111111' }),
-    piece('top', 'shirt', { selected_color: '#f5f5f5' }),
+    piece('top', 'shirt', { selected_color: '#e85d9a' }),
     piece('bottom', 'trousers', { seasons: ['winter'], selected_color: '#111111' }),
     piece('bottom', 'casual-trousers', { seasons: ['winter'], selected_color: '#808080' }),
-    piece('outerwear', 'coat', { seasons: ['winter'], selected_color: '#d62828' }),
+    piece('outerwear', 'coat', { seasons: ['winter'], selected_color: '#f28c28' }),
     piece('shoes', 'loafers', { selected_color: '#111111' })
   ];
 
-  it('Minimal at 3 C with only a red coat still shows outfits, with the coat and a note', () => {
-    const list = suggest(closet(), ctx('minimal', 3));
+  it('Formal at 3 C with a pink shirt and only an orange coat still shows outfits, with the coat and a note', () => {
+    const list = suggest(closet(), ctx('formal', 3));
     expect(list.length).toBeGreaterThan(0);
     for (const s of list) {
       expect(s.items.some((i) => i.type === 'coat')).toBe(true);
@@ -392,7 +292,7 @@ describe('the coat you must wear in the cold never wipes out a look', () => {
 
   it('a quiet coat gets no note', () => {
     const items = closet().map((i) => (i.type === 'coat' ? { ...i, selected_color: '#808080', colors: ['#808080'] } : i));
-    const list = suggest(items, ctx('minimal', 3));
+    const list = suggest(items, ctx('formal', 3));
     expect(list.length).toBeGreaterThan(0);
     expect(list.some((s) => s.coatOffLook)).toBe(false);
   });

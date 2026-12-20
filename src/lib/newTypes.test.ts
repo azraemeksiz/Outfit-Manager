@@ -42,8 +42,8 @@ describe('the new garment types', () => {
     expect(autoName('#111111', findType('party-skirt')!.label, 'bottom')).toBe('Black party skirt');
   });
 
-  it('a sleeveless blouse is neat (Formal, Smart, Going out); a tank is not', () => {
-    for (const look of ['formal', 'smart', 'out'] as const) {
+  it('a sleeveless blouse is neat (Formal, Night out); a tank is not', () => {
+    for (const look of ['formal', 'out'] as const) {
       expect(allowed('top', 'sleeveless-blouse', look), look).toBe(true);
       expect(getLook(look).favored, look).toContain('sleeveless-blouse');
     }
@@ -51,14 +51,14 @@ describe('the new garment types', () => {
     expect(allowed('top', 'sleeveless-blouse', 'sport')).toBe(false);
   });
 
-  it('a polo is fine in Smart and Everyday, not in Formal', () => {
-    expect(allowed('top', 'polo', 'smart')).toBe(true);
+  it('a polo is fine in Everyday, not in Formal', () => {
+    expect(allowed('top', 'polo', 'everyday')).toBe(true);
     expect(getLook('everyday').favored).toContain('polo');
     expect(allowed('top', 'polo', 'formal')).toBe(false);
   });
 
   it('a sweatshirt is treated like a hoodie by every look, pair rule and weather rule', () => {
-    for (const look of ['everyday', 'smart', 'out', 'formal', 'sport', 'indoor', 'streetwear', 'minimal', 'maximalist'] as const) {
+    for (const look of ['everyday', 'out', 'formal', 'sport', 'streetwear', 'maximalist'] as const) {
       expect(allowed('top', 'sweatshirt', look), look).toBe(allowed('top', 'hoodie', look));
       expect(getLook(look).favored.includes('sweatshirt'), look).toBe(getLook(look).favored.includes('hoodie'));
     }
@@ -68,27 +68,28 @@ describe('the new garment types', () => {
       expect(typesClash([piece('top', 'sweatshirt'), piece(category, type)]), type).toBe(true);
   });
 
-  it('a party skirt is for Going out (and Maximalist), never Formal, Smart, Everyday, Sport or Minimal', () => {
+  it('a party skirt is for Night out (and Maximalist), never Formal, Everyday or Sport', () => {
     expect(getLook('out').favored).toContain('party-skirt');
     expect(allowed('bottom', 'party-skirt', 'maximalist')).toBe(true);
-    for (const look of ['formal', 'smart', 'everyday', 'sport', 'minimal'] as const) expect(allowed('bottom', 'party-skirt', look), look).toBe(false);
+    for (const look of ['formal', 'everyday', 'sport'] as const) expect(allowed('bottom', 'party-skirt', look), look).toBe(false);
   });
 
   it('bare arms and legs stay inside in the cold', () => {
-    const cold = ctx('out', 3);
+    const cold = ctx('everyday', 3);
     expect(fitsWeather(piece('bottom', 'party-skirt'), cold)).toBe(fitsWeather(piece('bottom', 'skirt'), cold));
     expect(fitsWeather(piece('top', 'polo'), cold)).toBe(fitsWeather(piece('top', 'tshirt'), cold));
     expect(fitsWeather(piece('top', 'sleeveless-blouse'), cold)).toBe(fitsWeather(piece('top', 'tank'), cold));
   });
 
-  it('a halter top is liked in Going out, otherwise it follows the tank', () => {
+  it('a halter top is liked in Night out, goes with tailored trousers and a long coat, and stays out of Formal, Sport and Streetwear', () => {
     expect(getLook('out').favored).toContain('halter');
     expect(getLook('out').favored).not.toContain('tank');
-    for (const look of ['everyday', 'smart', 'formal', 'sport', 'streetwear', 'minimal', 'maximalist'] as const)
-      expect(allowed('top', 'halter', look), look).toBe(allowed('top', 'tank', look));
-    for (const [category, type] of [['outerwear', 'coat'], ['outerwear', 'puffer'], ['bottom', 'trousers']])
-      expect(typesClash([piece('top', 'halter'), piece(category, type)]), type).toBe(typesClash([piece('top', 'tank'), piece(category, type)]));
-    expect(fitsWeather(piece('top', 'halter'), ctx('out', 3))).toBe(false);
+    for (const look of ['formal', 'sport', 'streetwear'] as const) expect(allowed('top', 'halter', look), look).toBe(false);
+    for (const look of ['everyday', 'maximalist'] as const) expect(allowed('top', 'halter', look), look).toBe(true);
+    for (const [category, type] of [['outerwear', 'coat'], ['bottom', 'trousers']])
+      expect(typesClash([piece('top', 'halter'), piece(category, type)]), type).toBe(false);
+    expect(typesClash([piece('top', 'halter'), piece('outerwear', 'puffer')])).toBe(true);
+    expect(fitsWeather(piece('top', 'halter'), ctx('everyday', 3))).toBe(false);
     expect(suggestedTags('halter').seasons).toEqual(['summer']);
   });
 
@@ -98,6 +99,6 @@ describe('the new garment types', () => {
   });
 });
 
-describe('cargo trousers are not for Going out', () => {
+describe('cargo trousers are not for Night out', () => {
   it('never appear in it', () => expect(allowed('bottom', 'cargo', 'out')).toBe(false));
 });

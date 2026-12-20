@@ -95,16 +95,13 @@ describe('a raincoat on a rainy day', () => {
     expect(coats(run('everyday', 4, true)).every((t) => t === 'coat')).toBe(true);
   });
 
-  it('a trench counts as rainwear in a look that has one (Smart)', () => {
-    const c = ctx('smart', 14, true);
+  it('a trench counts as rainwear in a look that has one (Formal)', () => {
+    const c = ctx('formal', 14, true);
     const items = [...closet().filter((i) => i.type !== 'raincoat'), piece('outerwear', 'trench', '#c2a47a', { seasons: ['spring-fall'] })];
     const list = generateOutfitCombinations(filterItems(items, c), c);
     expect(coats(list).every((t) => t === 'trench')).toBe(true);
   });
 
-  it('indoors nothing changes', () => {
-    expect(coats(run('indoor', 14, true)).every((t) => t === 'none')).toBe(true);
-  });
 });
 
 /** Hourly forecast as Open-Meteo returns it (two days, from midnight). */

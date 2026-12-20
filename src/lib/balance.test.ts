@@ -38,8 +38,8 @@ describe('S1: points per criterion', () => {
   const cases: [string, Partial<RecommenderContext>][] = [
     ['no style, no occasion', {}],
     ['no style, with occasion', { occasion: 'Casual' }],
-    ['style, no occasion', { style: 'minimal' }],
-    ['style and occasion', { style: 'minimal', occasion: 'Casual' }]
+    ['style, no occasion', { style: 'formal' }],
+    ['style and occasion', { style: 'formal', occasion: 'Casual' }]
   ];
 
   it.each(cases)('%s: the criteria sum to 100', (_name, over) => {
@@ -47,7 +47,7 @@ describe('S1: points per criterion', () => {
   });
 
   it('with a style and an occasion: weather 15, colour 30, pattern 15, fit 15, freshness 15, occasion 10', () => {
-    expect(maxPointsFor(ctxAt({ style: 'minimal', occasion: 'Casual' }))).toEqual({
+    expect(maxPointsFor(ctxAt({ style: 'formal', occasion: 'Casual' }))).toEqual({
       weather: 15,
       color: 30,
       pattern: 15,
@@ -69,7 +69,7 @@ describe('S1: points per criterion', () => {
   });
 
   it('without an occasion its 10 points go to what the style/look decides (5 colour, 5 pattern), not to weather', () => {
-    const styled = maxPointsFor(ctxAt({ style: 'minimal' }));
+    const styled = maxPointsFor(ctxAt({ style: 'formal' }));
     expect(styled.occasion).toBe(0);
     expect(styled.weather).toBe(15);
     expect(styled.color).toBe(35);
@@ -78,7 +78,7 @@ describe('S1: points per criterion', () => {
 
   it('the near-constant part (weather + freshness + occasion) is at most 40 points with a style', () => {
     for (const occasion of ['', 'Casual']) {
-      const m = maxPointsFor(ctxAt({ style: 'minimal', occasion }));
+      const m = maxPointsFor(ctxAt({ style: 'formal', occasion }));
       expect(m.weather + m.history + m.occasion).toBeLessThanOrEqual(40);
     }
   });
@@ -86,14 +86,14 @@ describe('S1: points per criterion', () => {
   it('the breakdown of a real outfit reports the same maxima', () => {
     const top = item({ category: 'top', occasions: ['Casual'] });
     const bottom = item({ category: 'bottom', occasions: ['Casual'] });
-    const ctx = ctxAt({ style: 'minimal', occasion: 'Casual' });
+    const ctx = ctxAt({ style: 'formal', occasion: 'Casual' });
     expect(computeScore(ctx, top, bottom, null, null).max).toEqual(maxPointsFor(ctx));
   });
 
   it('a score never exceeds 100', () => {
     const top = item({ category: 'top', selected_color: '#101010', occasions: ['Casual'] });
     const bottom = item({ category: 'bottom', selected_color: '#f5f5f5', occasions: ['Casual'] });
-    const b = computeScore(ctxAt({ style: 'minimal', occasion: 'Casual' }), top, bottom, null, null);
+    const b = computeScore(ctxAt({ style: 'formal', occasion: 'Casual' }), top, bottom, null, null);
     expect(b.total).toBeLessThanOrEqual(100);
   });
 });

@@ -7,13 +7,18 @@ import type { Item } from './types';
  * with the user test. Adding a rule = adding one row.
  */
 const NEVER_TOGETHER: [string, string[]][] = [
-  ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'shirt', 'sleeveless-blouse']],
-  ['leggings', ['blazer', 'shirt', 'sleeveless-blouse', 'heels']],
+  ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'sandals', 'shirt', 'blouse', 'sleeveless-blouse']],
+  ['leggings', ['blazer', 'shirt', 'blouse', 'sleeveless-blouse', 'heels']],
   ['shorts', ['coat', 'puffer', 'boots']],
-  ['trousers', ['hoodie', 'tank', 'sandals', 'slippers']],
+  ['trousers', ['hoodie', 'sandals', 'slippers']],
   // An evening dress only takes dressy shoes: heels, loafers or flats.
   ['evening-dress', ['sneakers', 'sandals', 'slippers', 'boots', 'puffer', 'denim-jacket']],
   ['tank', ['coat', 'puffer']],
+  // a halter top is dressier than a tank: tailored trousers and a long coat are fine
+  ['halter', ['puffer', 'sweatpants', 'leggings', 'cargo']],
+  // dressy pieces next to sportswear
+  ['dressy-top', ['sweatpants', 'leggings', 'cargo']],
+  ['party-skirt', ['hoodie']],
   // Sandals are for warm days: not with a coat, and not with a sweater or hoodie either.
   ['sandals', ['coat', 'puffer', 'knit', 'hoodie']],
   ['slippers', ['coat', 'puffer']],
@@ -21,7 +26,7 @@ const NEVER_TOGETHER: [string, string[]][] = [
 ];
 
 /** Types that follow every pair rule of another type. */
-const SAME_RULES: Record<string, string> = { 'denim-shorts': 'shorts', sweatshirt: 'hoodie', halter: 'tank' };
+const SAME_RULES: Record<string, string> = { 'denim-shorts': 'shorts', sweatshirt: 'hoodie' };
 const ruleType = (type: string | null | undefined) => (type ? (SAME_RULES[type] ?? type) : null);
 
 const isPair = (a: string, b: string, x: string, y: string) => (a === x && b === y) || (a === y && b === x);
@@ -45,6 +50,9 @@ export function typesClash(
       const a = ruleType(items[i].type);
       const b = ruleType(items[j].type);
       if (!a || !b) continue;
+      // a tank or crop top tagged for winter is worn with a layer, so it does go under a coat
+      const tank = a === 'tank' ? items[i] : b === 'tank' ? items[j] : null;
+      if (tank && ['coat', 'puffer'].some((c) => isPair(a, b, 'tank', c)) && seasonsOf(tank).includes('winter')) continue;
       if (NEVER_TOGETHER.some(([x, others]) => others.some((y) => isPair(a, b, x, y)))) return true;
       for (const other of ['heels', 'blazer']) {
         if (isPair(a, b, 'shorts', other) && shortsClash(other, a === 'shorts' ? items[i] : items[j], look, seasonsOf)) return true;

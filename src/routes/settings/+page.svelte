@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { lightJacketLimit } from '$lib/comfortZones';
-  import { buildTaste, describeTaste } from '$lib/personal';
-  import type { FeedbackEntry } from '$lib/personal';
+  import { buildTaste, parseForgotten, tasteRows } from '$lib/personal';
+  import type { FeedbackEntry, Forgotten } from '$lib/personal';
 
   /** Below this the user needs a warm coat. */
   let coldThreshold = 15;
@@ -15,7 +15,25 @@
   let saving = false;
   let message = '';
   /** What the app has learned from the "worn" and "dislike" buttons, in plain words. */
-  let learned: string[] = [];
+  let feedback: FeedbackEntry[] = [];
+  /** Preferences the user removed from that list. */
+  let forgotten: Forgotten = {};
+  let tasteError = '';
+  $: rows = tasteRows(buildTaste(feedback, Date.now(), forgotten));
+
+  /** Takes one preference off the list, saved at once; newer choices can teach it again. */
+  async function forget(key: string) {
+    tasteError = '';
+    const before = forgotten;
+    forgotten = { ...forgotten, [key]: new Date().toISOString() };
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = user ? await supabase.from('profiles').update({ taste_edits: forgotten }).eq('id', user.id) : { error: { message: 'Please sign in again.' } };
+    if (!error) return;
+    forgotten = before;
+    tasteError = error.message.includes('taste_edits')
+      ? 'This cannot be saved yet: run supabase/migrations/20261219_taste_edits.sql in the Supabase SQL editor.'
+      : error.message;
+  }
   /** The signed-in account, shown above the sign-out button. */
   let email = '';
   let signingOut = false;
@@ -52,11 +70,14 @@
         heatThreshold = data.heat_threshold_pref ?? 25;
         lightMax = data.light_outerwear_max_pref ?? null;
       }
-      const { data: feedback } = await supabase
+      const { data: saved } = await supabase
         .from('outfit_feedback')
         .select('*')
         .eq('user_id', user.id);
-      if (feedback) learned = describeTaste(buildTaste(feedback as FeedbackEntry[]));
+      if (saved) feedback = saved as FeedbackEntry[];
+      // a query of its own: before the migration this column is missing, and the rest must still load
+      const { data: own } = await supabase.from('profiles').select('taste_edits').eq('id', user.id).single();
+      forgotten = parseForgotten(own?.taste_edits);
     }
     loading = false;
   });
@@ -203,11 +224,23 @@
       <section class="mt-10">
         <h2 class="text-2xl font-semibold text-gray-900">What the app has learned</h2>
         <p class="text-sm text-gray-500 mt-1">
-          From the outfits you wore or did not like. Older feedback counts less over time.
+          From the outfits you wore or did not like. Is something wrong? Remove it with ×.
         </p>
-        {#if learned.length}
+        {#if tasteError}<p class="mt-3 text-sm text-red-600">{tasteError}</p>{/if}
+        {#if rows.length}
           <ul class="mt-4 border-t border-gray-200 text-sm text-gray-800">
-            {#each learned as line}<li class="py-2.5 border-b border-gray-100">{line}</li>{/each}
+            {#each rows as row (row.key)}
+              <li class="py-1 border-b border-gray-100 flex items-center justify-between gap-3">
+                <span class="flex items-center gap-2">
+                  {#if row.hexes}
+                    <span class="flex shrink-0">{#each row.hexes as hex}<span class="w-4 h-4 rounded-full border border-white -ml-1 first:ml-0" style="background: {hex}"></span>{/each}</span>
+                  {/if}
+                  {row.text}
+                </span>
+                <button type="button" on:click={() => forget(row.key)} aria-label="Remove: {row.text}" title="Remove"
+                  class="shrink-0 w-9 h-9 text-lg leading-none text-gray-400 hover:text-gray-900">×</button>
+              </li>
+            {/each}
           </ul>
         {:else}
           <p class="mt-4 text-sm text-gray-400">Nothing yet. Mark a few suggestions as worn or not liked.</p>

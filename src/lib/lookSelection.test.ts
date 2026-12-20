@@ -43,12 +43,6 @@ describe('points with a look', () => {
     expect(maxPointsFor(ctx('everyday'))).toEqual({ weather: 10, color: 30, pattern: 15, silhouette: 15, history: 10, occasion: 20 });
   });
 
-  it('Indoor has no fit criterion and still sums to 100', () => {
-    const m = maxPointsFor(ctx('indoor'));
-    expect(m.occasion).toBe(20);
-    expect(m.silhouette).toBe(0);
-    expect(Object.values(m).reduce((a, b) => a + b, 0)).toBe(100);
-  });
 });
 
 describe('an outfit that does not suit the look is not shown', () => {
@@ -57,9 +51,9 @@ describe('an outfit that does not suit the look is not shown', () => {
   const sneakers = () => piece('shoes', 'sneakers');
 
   it('needs at least one main piece the look likes; shoes alone are not enough', () => {
-    expect(suggest([tee(), jeans(), sneakers()], ctx('smart'))).toEqual([]);
-    expect(suggest([tee(), jeans(), piece('shoes', 'loafers')], ctx('smart'))).toEqual([]);
-    expect(suggest([tee(), piece('bottom', 'trousers'), sneakers()], ctx('smart')).length).toBe(1);
+    expect(suggest([tee(), jeans(), sneakers()], ctx('out'))).toEqual([]);
+    expect(suggest([tee(), jeans(), piece('shoes', 'heels')], ctx('out'))).toEqual([]);
+    expect(suggest([tee(), piece('bottom', 'party-skirt'), sneakers()], ctx('out')).length).toBe(1);
   });
 
   it('Everyday does not take a hoodie with sweatpants; Streetwear does', () => {
@@ -69,20 +63,20 @@ describe('an outfit that does not suit the look is not shown', () => {
   });
 
   it('a look without favourites takes any outfit that is not off-style', () => {
-    expect(suggest([piece('top', 'tshirt', '#d62828'), jeans(), sneakers()], ctx('maximalist')).length).toBe(1);
+    expect(suggest([{ ...piece('top', 'tshirt', '#d62828'), is_patterned: true }, jeans(), sneakers()], ctx('maximalist')).length).toBe(1);
   });
 
   it('an old piece without a type is left out until it gets one', () => {
-    expect(suggest([piece('top', null), jeans(), sneakers()], ctx('smart')).length).toBe(0);
+    expect(suggest([piece('top', null), jeans(), sneakers()], ctx('everyday')).length).toBe(0);
   });
 
   it('an off-style outfit is not shown, and the empty list says why', () => {
-    const items = [piece('top', 'tshirt', '#f5f5f5'), piece('bottom', 'trousers', '#d62828'), piece('shoes', 'loafers', '#111111')];
-    const c = ctx('minimal');
+    const items = [piece('top', 'shirt', '#e85d9a'), piece('bottom', 'trousers', '#f28c28'), piece('shoes', 'loafers', '#111111')];
+    const c = ctx('formal');
     expect(suggest(items, c)).toEqual([]);
     const d = diagnoseEmpty(items, c);
     expect(d.reason).toBe('look');
-    expect(d.message).toContain('Minimal');
+    expect(d.message).toContain('Formal');
   });
 });
 
@@ -106,19 +100,19 @@ describe('a piece repeats only when the list would stay short', () => {
     for (const p of [...t, ...b]) expect(count(list, p), p.name).toBeLessThanOrEqual(2);
   });
 
-  it('few suitable pieces: a third use is allowed, never a fourth', () => {
+  it('few suitable pieces: a fifth use is allowed, never a sixth', () => {
     const t = tops(8), b = bottoms(2);
     const list = suggest([...t, ...b, shoes()], ctx('everyday'));
-    expect(MAX_OUTFITS_PER_PIECE).toBe(3);
-    expect(list.length).toBe(6);
-    for (const p of b) expect(count(list, p), p.name).toBe(3);
+    expect(MAX_OUTFITS_PER_PIECE).toBe(5);
+    expect(list.length).toBe(10);
+    for (const p of b) expect(count(list, p), p.name).toBe(5);
   });
 
   it('the same holds for a top', () => {
     const t = tops(2), b = bottoms(8);
     const list = suggest([...t, ...b, shoes()], ctx('everyday'));
-    expect(list.length).toBe(6);
-    for (const p of t) expect(count(list, p), p.name).toBe(3);
+    expect(list.length).toBe(10);
+    for (const p of t) expect(count(list, p), p.name).toBe(5);
   });
 
   it('outfits with fresh pieces come first, repeats at the end of the list', () => {

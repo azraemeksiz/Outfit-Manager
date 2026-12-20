@@ -12,11 +12,14 @@ if (missing.length) {
   const MODEL_ID = 'Marqo/marqo-fashionCLIP';
   const tokenizer = await tf.AutoTokenizer.from_pretrained(MODEL_ID);
   const textModel = await tf.CLIPTextModelWithProjection.from_pretrained(MODEL_ID, { dtype: 'int8' });
-  const inputs = tokenizer(missing.map((t) => `a photo of ${t.prompt}`), { padding: 'max_length', truncation: true });
-  const { text_embeds } = await textModel(inputs);
-  text_embeds.normalize().tolist().forEach((v, i) => {
-    out[missing[i].id] = v.map((x) => Math.round(x * 1e4) / 1e4);
-  });
+  for (const t of missing) {
+    // several texts for one type: their average, scaled back to length 1 (as in buildTypeVectors.mjs)
+    const inputs = tokenizer([t.prompt].flat().map((p) => `a photo of ${p}`), { padding: 'max_length', truncation: true });
+    const vectors = (await textModel(inputs)).text_embeds.normalize().tolist();
+    const sum = vectors[0].map((_, i) => vectors.reduce((s, v) => s + v[i], 0));
+    const length = Math.hypot(...sum);
+    out[t.id] = sum.map((x) => Math.round((x / length) * 1e4) / 1e4);
+  }
   fs.writeFileSync(file, JSON.stringify(out));
 }
 console.log(`added: ${missing.map((t) => t.id).join(', ') || 'none'}`);

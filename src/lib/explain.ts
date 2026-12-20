@@ -21,7 +21,7 @@ const COLOUR_WORDS: Partial<Record<HarmonyType, string>> = {
 };
 
 /** Looks without favoured garment types: "every piece suits" says nothing there. */
-const OPEN_LOOKS = ['Maximalist', 'Indoor'];
+const OPEN_LOOKS = ['Maximalist'];
 const share = (got: number, max: number) => (max > 0 ? got / max : 0);
 const DAY = 86400000;
 

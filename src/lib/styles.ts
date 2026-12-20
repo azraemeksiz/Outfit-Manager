@@ -14,7 +14,7 @@ import type { SilhouetteType } from './silhouette';
  * they are to be validated with the user test, not treated as ground truth.
  */
 
-export type StyleId = 'minimal' | 'smart' | 'streetwear' | 'everyday' | 'sporty' | 'maximalist' | 'formal';
+export type StyleId = 'streetwear' | 'everyday' | 'sporty' | 'maximalist' | 'formal';
 
 /**
  * Pattern tolerance of a style, as a function of the outfit's pattern load (see patternLoad):
@@ -26,6 +26,8 @@ export interface PatternProfile {
   plain: number;
   free: number;
   half: number;
+  /** The load that earns the full score (1 unless given; Maximalist: print on print). */
+  full?: number;
 }
 
 export interface StyleProfile {
@@ -38,25 +40,6 @@ export interface StyleProfile {
 }
 
 export const STYLES: StyleProfile[] = [
-  {
-    id: 'minimal',
-    label: 'Minimal',
-    emoji: '🤍',
-    palette: { neutralMin: 0.8, neutralMax: 1, vivid: 0.35, clash: 0, calm: true, quietPieces: true },
-    pattern: { plain: 1.0, free: 0.5, half: 1.0 },
-    silhouetteScores: { regular: 1.0, fitted: 0.85, relaxed: 0.8, contrast: 0.65, oversized: 0.6 }
-  },
-  {
-    // Neat but not formal: a shirt or a knit, chinos or trousers, loafers, a jacket. Calmer than Everyday,
-    // looser than Minimal: a muted colour and one stripe or check are fine, a regular or fitted cut is liked,
-    // a loose oversized look is not. A product label (no authoritative definition); starting values.
-    id: 'smart',
-    label: 'Smart',
-    emoji: '👔',
-    palette: { neutralMin: 0.75, neutralMax: 1, vivid: 0.4, clash: 0.05, calm: true },
-    pattern: { plain: 1.0, free: 1.0, half: 1.0 },
-    silhouetteScores: { regular: 1.0, fitted: 0.95, relaxed: 0.6, contrast: 0.6, oversized: 0.3 }
-  },
   {
     id: 'streetwear',
     label: 'Streetwear',
@@ -89,8 +72,8 @@ export const STYLES: StyleProfile[] = [
     label: 'Maximalist',
     emoji: '🌈',
     palette: { neutralMin: 0, neutralMax: 0.5, vivid: 1, clash: 0.85, loud: true },
-    // A plain outfit is fine when it is colourful; a print still earns more.
-    pattern: { plain: 0.7, free: 2.5, half: 2.5 },
+    // A plain outfit is possible when it is colourful; one print earns more and print on print the most.
+    pattern: { plain: 0.55, full: 2, free: 3, half: 2.5 },
     // Nearly flat: every silhouette is fine, looser pieces are only slightly ahead.
     silhouetteScores: { oversized: 0.95, contrast: 0.95, relaxed: 0.9, regular: 0.85, fitted: 0.8 }
   },
@@ -118,13 +101,13 @@ export function paletteForStyle(id: StyleId | null | undefined): PaletteProfile 
 
 /**
  * Pattern score (0..1, never 0: a style bans nothing) of an outfit with the given pattern load.
- * A style that likes prints scores a plain outfit lower (`plain`), reaching 1 at a load of 1;
+ * A style that likes prints scores a plain outfit lower (`plain`), reaching 1 at a load of `full` (1 unless given);
  * beyond `free` the score falls smoothly: 1 / (1 + (excess / half)^2).
  */
 export function patternScoreForStyle(id: StyleId, load: number): number {
-  const { plain, free, half } = getStyle(id)?.pattern ?? { plain: 1, free: 1e9, half: 1 };
+  const { plain, free, half, full = 1 } = getStyle(id)?.pattern ?? { plain: 1, free: 1e9, half: 1, full: 1 };
   const l = Math.max(load, 0);
-  const ramp = plain + (1 - plain) * Math.min(1, l);
+  const ramp = plain + (1 - plain) * Math.min(1, l / full);
   const excess = Math.max(0, l - free) / half;
   return ramp / (1 + excess * excess);
 }

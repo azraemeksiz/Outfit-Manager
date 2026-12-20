@@ -5,7 +5,7 @@ import { learnedColor } from './personal';
  * typing. The user can still change it. Labels with a slash or brackets keep their first, shortest part.
  */
 const SHORT: Record<string, string> = {
-  'Button-up shirt / blouse': 'shirt',
+  'Button-up shirt': 'shirt',
   'Sweater / knit': 'knit',
   'Polo shirt': 'polo',
   'Tank / crop top': 'top',
@@ -13,7 +13,7 @@ const SHORT: Record<string, string> = {
   'Sweatpants / joggers': 'joggers',
   'Denim shorts (jorts)': 'jorts',
   'Skirt (casual)': 'skirt',
-  'Tailored / pencil skirt': 'pencil skirt',
+  'Pencil / office skirt': 'pencil skirt',
   'Trench / light coat': 'trench',
   'Flats / ballet flats': 'flats',
   'Slippers / flip-flops': 'slippers',

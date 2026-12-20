@@ -147,13 +147,6 @@ describe('recommender scenarios', () => {
         for (const s of result) expect(s.outerwearMissing).toBe(true);
       });
 
-      it('never adds outerwear for Indoor, with top+bottom or a dress', () => {
-        const coat = item({ category: 'outerwear', seasons: ['all-season'] });
-        const dress = item({ category: 'dress' });
-        const ids = usedIds([...base(), dress, coat], ctxAt(5, { occasion: 'Indoor' }));
-        expect(ids).not.toContain(coat.id);
-      });
-
       it('applies the same rule to dresses (no coat in the heat, coat in the cold)', () => {
         const coat = item({ category: 'outerwear', seasons: ['winter'] });
         const dress = item({ category: 'dress', seasons: ['winter', 'summer'] });
@@ -204,11 +197,6 @@ describe('recommender scenarios', () => {
       expect(diagnoseEmpty([bag], ctxAt(20)).reason).toBe('missing-category');
     });
 
-    it('does not filter by weather for Indoor', () => {
-      const winterTop = item({ category: 'top', seasons: ['winter'] });
-      const ids = usedIds([winterTop, item({ category: 'bottom' })], ctxAt(30, { occasion: 'Indoor' }));
-      expect(ids).toContain(winterTop.id);
-    });
   });
 
   describe('mild weather: pieces from the wrong end of the season range are penalised softly', () => {
@@ -432,8 +420,8 @@ describe('recommender scenarios', () => {
       return computeScore(ctxAt(20, { style }), top, bottom, null, null).total;
     };
 
-    it('minimal ranks an all-neutral outfit above a loud one', () => {
-      expect(total(neutralOutfit(), 'minimal')).toBeGreaterThan(total(loudOutfit(), 'minimal'));
+    it('formal ranks an all-neutral outfit above a loud one', () => {
+      expect(total(neutralOutfit(), 'formal')).toBeGreaterThan(total(loudOutfit(), 'formal'));
     });
 
     it('maximalist ranks a loud outfit above an all-neutral one', () => {
@@ -444,13 +432,13 @@ describe('recommender scenarios', () => {
       expect(total(neutralOutfit(), null)).toBeGreaterThanOrEqual(total(loudOutfit(), null));
     });
 
-    it('pattern tolerance follows the style: minimal prefers solids, maximalist prefers a print', () => {
+    it('pattern tolerance follows the style: formal prefers solids, maximalist prefers a print', () => {
       const solid = item({ category: 'top', selected_color: '#101010' });
       const print = item({ category: 'top', selected_color: '#101010', is_patterned: true });
       const bottom = item({ category: 'bottom', selected_color: '#ffffff' });
       const total = (top: Item, style: RecommenderContext['style']) =>
         computeScore(ctxAt(20, { style }), top, bottom, null, null).total;
-      expect(total(solid, 'minimal')).toBeGreaterThan(total(print, 'minimal'));
+      expect(total(solid, 'formal')).toBeGreaterThan(total(print, 'formal'));
       expect(total(print, 'maximalist')).toBeGreaterThan(total(solid, 'maximalist'));
     });
 
@@ -497,12 +485,12 @@ describe('recommender scenarios', () => {
 
       it('a style never removes an outfit because of its fit', () => {
         const items = [fitted('loose', 'loose').top, fitted('loose', 'loose').bottom];
-        expect(suggest(items, ctxAt(20, { style: 'minimal' })).length).toBe(1);
+        expect(suggest(items, ctxAt(20, { style: 'formal' })).length).toBe(1);
       });
     });
 
-    it('never filters anything out: a loud outfit is still suggested for minimal', () => {
-      const result = suggest(loudOutfit(), ctxAt(20, { style: 'minimal' }));
+    it('never filters anything out: a loud outfit is still suggested for formal', () => {
+      const result = suggest(loudOutfit(), ctxAt(20, { style: 'formal' }));
       expect(result.length).toBeGreaterThan(0);
     });
 
@@ -513,7 +501,7 @@ describe('recommender scenarios', () => {
       const greyShoes = item({ category: 'shoes', selected_color: '#808080' });
       const ids = (style: RecommenderContext['style']) =>
         suggest([top, bottom, redShoes, greyShoes], ctxAt(20, { style })).flatMap((s) => s.items.map((i) => i.id));
-      expect(ids('minimal')).toContain(greyShoes.id);
+      expect(ids('formal')).toContain(greyShoes.id);
       expect(ids('maximalist')).toContain(redShoes.id);
     });
   });

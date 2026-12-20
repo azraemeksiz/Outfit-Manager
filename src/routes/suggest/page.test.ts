@@ -179,9 +179,9 @@ describe('Suggest page: weather', () => {
 });
 
 describe('Suggest page: one list of looks (plan v4; one sideways row since 2026-12-15)', () => {
-  const LOOK_LABELS = ['Everyday', 'Smart', 'Going out', 'Formal', 'Sport', 'Indoor', 'Streetwear', 'Minimal', 'Maximalist'];
+  const LOOK_LABELS = ['Everyday', 'Formal', 'Night out', 'Sport', 'Streetwear', 'Maximalist'];
 
-  it('offers the nine looks in one list, without Any, Party or Work/School', async () => {
+  it('offers the six looks in one list, without Any, Party or Work/School', async () => {
     await open();
     expect(lookButtons().map((b) => b.textContent?.trim())).toEqual(LOOK_LABELS);
   });
@@ -214,31 +214,16 @@ describe('Suggest page: generating', () => {
     await waitForText(/Everyday \d+\/20/);
     expect(pageText()).toMatch(/Weather \d+\/10/);
 
-    // Indoor has neither a fit nor a weather criterion -> no weather chip, colour 40
-    await chooseLook('Indoor');
-    await waitForText(/Indoor \d+\/20/);
-    expect(pageText()).not.toMatch(/Weather \d+\//);
-    expect(pageText()).toMatch(/Color \d+\/40/);
+    await chooseLook('Streetwear');
+    await waitForText(/Streetwear \d+\/20/);
   });
 
-  it('a look only shows what suits it: a T-shirt with jeans is no Smart outfit, and the page says so', async () => {
+  it('a look only shows what suits it: a T-shirt with jeans is no Night out outfit, and the page says so', async () => {
     await open();
-    await chooseLook('Smart');
+    await chooseLook('Night out');
     await press('Suggest outfits');
     await waitForText('No suitable outfits found.');
-    expect(pageText()).toContain('suits Smart');
-  });
-
-  it('shows the fit chip only for a look with a fit preference', async () => {
-    fake.items = [...fake.items, piece(3, { name: 'grey sweatpants', category: 'bottom', type: 'sweatpants', selected_color: '#808080' })];
-    await open();
-    await chooseLook('Indoor');
-    await press('Suggest outfits');
-    await showDetails();
-    expect(pageText()).not.toContain('Fit ');
-    await chooseLook('Everyday');
-    await press('Suggest outfits');
-    await waitForText(/Fit \d+\/15/);
+    expect(pageText()).toContain('suits Night out');
   });
 
   it('explains an empty result when the pieces do not suit the look (by type)', async () => {
@@ -307,17 +292,15 @@ describe('Suggest page: the list follows the temperature, the look and the setti
     await press('Suggest outfits');
     await showDetails();
     await waitForText(/Everyday \d+\/20/);
-    await chooseLook('Indoor');
-    await waitForText(/Indoor \d+\/20/);
+    await chooseLook('Streetwear');
+    await waitForText(/Streetwear \d+\/20/);
     expect(pageText()).not.toMatch(/Everyday \d+\/20/);
-    // really a new list, not the old cards with a new name: Indoor counts colour out of 40
-    await waitForText(/Color \d+\/40/);
   });
 
   it('shows nothing before the first Generate', async () => {
     await open();
     await setTemperature(3);
-    await chooseLook('Indoor');
+    await chooseLook('Streetwear');
     expect(pageText()).not.toContain('Outfit 1');
   });
 });
@@ -553,8 +536,25 @@ describe('Suggest page: why the user does not like an outfit (K2, 2026-12-14)', 
     await press("I don't like this outfit");
     expect(pageText()).toContain("What don't you like?");
     await press('The colours');
+    expect(pageText()).toContain('Which colours?');
+    await press('All together');
     await waitForText('these colours together are not for you');
     expect(fake.inserts[0].rows[0]).toMatchObject({ signal: 'dislike', reason: 'colours' });
+    expect(fake.inserts[0].rows[0]).not.toHaveProperty('colours');
+  });
+
+  it('the colours: the user names one, and only that one is saved', async () => {
+    await generate();
+    await press("I don't like this outfit");
+    await press('The colours');
+    expect(buttonWith('Done').disabled).toBe(true);
+    const swatch = document.querySelector('button[aria-pressed] span[style]')!.closest('button')!;
+    const name = swatch.textContent!.trim();
+    swatch.click();
+    await tick();
+    await press('Done');
+    await waitForText(`Got it: ${name} is not for you`);
+    expect(fake.inserts[0].rows[0]).toMatchObject({ reason: 'colours', colours: [expect.stringMatching(/^#/)] });
   });
 
   it('not for the weather: the outfit can come back another day', async () => {

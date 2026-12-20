@@ -18,6 +18,8 @@ export type Formality = 1 | 2 | 3;
 export interface GarmentType {
   id: string;
   label: string;
+  /** A few words for a type that is easily mixed up with another; shown under its name in the forms. */
+  hint?: string;
   prompt: string | string[];
   formality: Formality;
   seasons?: string[];
@@ -31,41 +33,43 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'tshirt', label: 'T-shirt', prompt: 'a short-sleeve t-shirt', formality: 1, seasons: ['summer', 'spring-fall'] },
     // Long sleeve is not a winter piece: it stays "light" and gets a jacket in the cool range.
     { id: 'longsleeve', label: 'Long-sleeve top', prompt: 'a long-sleeve top', formality: 1, seasons: ['spring-fall'] },
-    { id: 'dressy-top', label: 'Satin / lace / corset top', prompt: ['a corset top', 'a strapless bustier top', 'a lace top', 'a satin camisole top'], formality: 2 },
-    { id: 'shirt', label: 'Button-up shirt / blouse', prompt: 'a button-up shirt or blouse', formality: 2 },
+    { id: 'dressy-top', label: 'Satin / lace / corset top', hint: 'a top for going out', prompt: ['a corset top', 'a strapless bustier top', 'a lace top', 'a satin camisole top'], formality: 2 },
+    { id: 'shirt', label: 'Button-up shirt', hint: 'buttons all the way down', prompt: 'a button-up shirt or blouse', formality: 2 },
+    // dressier than a basic top, fine every day and in the evening; the photo model rarely recognises it, so the user picks it
+    { id: 'blouse', label: 'Blouse', hint: 'no buttons, dressier than a basic top: puff sleeves, ruffles, off-shoulder', prompt: ['a blouse with puff sleeves', 'a ruffled blouse', 'an off-shoulder top'], formality: 2, seasons: ['spring-fall'] },
     // 2026-12-19: a woven sleeveless top is neat enough for a blazer, a tank is not; a polo sits between a T-shirt and a shirt.
-    { id: 'sleeveless-blouse', label: 'Sleeveless blouse', prompt: 'a sleeveless blouse', formality: 2, seasons: ['summer', 'spring-fall'] },
-    { id: 'polo', label: 'Polo shirt', prompt: 'a polo shirt with a collar', formality: 2, seasons: ['summer', 'spring-fall'] },
+    { id: 'sleeveless-blouse', label: 'Sleeveless blouse', hint: 'light fabric, no sleeves', prompt: 'a sleeveless blouse', formality: 2, seasons: ['summer', 'spring-fall'] },
+    { id: 'polo', label: 'Polo shirt', hint: 'collar, two or three buttons', prompt: 'a polo shirt with a collar', formality: 2, seasons: ['summer', 'spring-fall'] },
     { id: 'knit', label: 'Sweater / knit', prompt: 'a knitted sweater', formality: 2, seasons: ['winter', 'spring-fall'] },
-    { id: 'hoodie', label: 'Hoodie', prompt: 'a hoodie with a hood', formality: 1, seasons: ['winter', 'spring-fall'] },
-    { id: 'sweatshirt', label: 'Sweatshirt', prompt: 'a crewneck sweatshirt without a hood', formality: 1, seasons: ['winter', 'spring-fall'] },
-    // halter tops: part of the tank from 2026-12-15, a type of their own since 2026-12-19 (Going out likes them, not a tank)
-    { id: 'halter', label: 'Halter top', prompt: 'a halter neck top', formality: 1, seasons: ['summer'] },
-    { id: 'tank', label: 'Tank / crop top', prompt: ['a tank top', 'a crop top', 'a cotton tank top'], formality: 1, seasons: ['summer'] }
+    { id: 'hoodie', label: 'Hoodie', hint: 'with a hood', prompt: 'a hoodie with a hood', formality: 1, seasons: ['winter', 'spring-fall'] },
+    { id: 'sweatshirt', label: 'Sweatshirt', hint: 'no hood', prompt: 'a crewneck sweatshirt without a hood', formality: 1, seasons: ['winter', 'spring-fall'] },
+    // halter tops: part of the tank from 2026-12-15, a type of their own since 2026-12-19 (Night out likes them, not a tank)
+    { id: 'halter', label: 'Halter top', hint: 'ties or closes behind the neck', prompt: 'a halter neck top', formality: 1, seasons: ['summer'] },
+    { id: 'tank', label: 'Tank / crop top', hint: 'plain cotton, no sleeves', prompt: ['a tank top', 'a crop top', 'a cotton tank top'], formality: 1, seasons: ['summer'] }
   ],
   bottom: [
-    { id: 'jeans', label: 'Jeans', prompt: 'a pair of jeans', formality: 1, seasons: ['all-season'] },
+    { id: 'jeans', label: 'Jeans', hint: 'denim, any colour', prompt: 'a pair of jeans', formality: 1, seasons: ['all-season'] },
     // Two kinds of fabric trousers, because "trousers" alone could be a suit trouser or a chino:
     // tailored = formal (pressed crease, suit fabric); casual = chino, linen, everyday fabric trousers.
-    { id: 'trousers', label: 'Tailored trousers', prompt: 'a pair of formal tailored suit trousers with a pressed crease', formality: 3, seasons: ['all-season'] },
-    { id: 'casual-trousers', label: 'Casual trousers', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
+    { id: 'trousers', label: 'Suit trousers', hint: 'pressed, like the bottom of a suit', prompt: 'a pair of formal tailored suit trousers with a pressed crease', formality: 3, seasons: ['all-season'] },
+    { id: 'casual-trousers', label: 'Casual trousers', hint: 'any other fabric: chino, linen, printed', prompt: 'a pair of casual chino or linen trousers', formality: 2, seasons: ['all-season'] },
     // 2026-12-15: cargo trousers were taken for tailored trousers and came up in Formal
-    { id: 'cargo', label: 'Cargo trousers', prompt: 'a pair of loose cargo trousers with large side pockets', formality: 1, seasons: ['all-season'] },
-    { id: 'sweatpants', label: 'Sweatpants / joggers', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
+    { id: 'cargo', label: 'Cargo trousers', hint: 'big pockets on the legs', prompt: 'a pair of loose cargo trousers with large side pockets', formality: 1, seasons: ['all-season'] },
+    { id: 'sweatpants', label: 'Sweatpants / joggers', hint: 'soft, elastic waist', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
     { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
     { id: 'denim-shorts', label: 'Denim shorts (jorts)', prompt: 'a pair of short blue denim shorts cut above the knee', formality: 1, seasons: ['summer'] },
-    { id: 'skirt', label: 'Skirt (casual)', prompt: ['a denim skirt', 'a pleated skirt', 'a mini skirt', 'a flowy skirt'], formality: 1 },
-    { id: 'party-skirt', label: 'Party skirt (satin, sequin)', prompt: ['a sequin skirt', 'a satin skirt', 'a metallic skirt'], formality: 2 },
-    { id: 'tailored-skirt', label: 'Tailored / pencil skirt', prompt: 'a formal tailored pencil skirt', formality: 3 },
+    { id: 'skirt', label: 'Skirt (casual)', hint: 'denim, pleated, everyday', prompt: ['a denim skirt', 'a pleated skirt', 'a mini skirt', 'a flowy skirt'], formality: 1 },
+    { id: 'party-skirt', label: 'Party skirt (satin, sequin)', hint: 'shiny fabric', prompt: ['a sequin skirt', 'a satin skirt', 'a metallic skirt'], formality: 2 },
+    { id: 'tailored-skirt', label: 'Pencil / office skirt', hint: 'straight, to the knee', prompt: 'a formal tailored pencil skirt', formality: 3 },
     { id: 'leggings', label: 'Leggings', prompt: 'a pair of skin-tight stretchy leggings', formality: 1 }
   ],
   dress: [
-    { id: 'casual-dress', label: 'Casual dress', prompt: 'a casual everyday dress', formality: 1 },
-    { id: 'smart-dress', label: 'Smart dress', prompt: 'a neat midi dress for work', formality: 2 },
-    { id: 'evening-dress', label: 'Evening dress', prompt: 'an elegant evening dress', formality: 3 }
+    { id: 'casual-dress', label: 'Casual dress', hint: 'for the day', prompt: 'a casual everyday dress', formality: 1 },
+    { id: 'smart-dress', label: 'Smart dress', hint: 'neat, for work or dinner', prompt: 'a neat midi dress for work', formality: 2 },
+    { id: 'evening-dress', label: 'Evening dress', hint: 'a gown for a gala', prompt: 'an elegant evening dress', formality: 3 }
   ],
   outerwear: [
-    { id: 'blazer', label: 'Blazer', prompt: 'a blazer', formality: 3 },
+    { id: 'blazer', label: 'Blazer', hint: 'like the top of a suit', prompt: 'a blazer', formality: 3 },
     { id: 'coat', label: 'Long coat', prompt: 'a long wool coat', formality: 2, seasons: ['winter', 'spring-fall'] },
     { id: 'puffer', label: 'Puffer jacket', prompt: 'a puffer jacket', formality: 1, seasons: ['winter'] },
     { id: 'denim-jacket', label: 'Denim jacket', prompt: 'a denim jacket', formality: 1, seasons: ['spring-fall'] },
@@ -73,7 +77,7 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     { id: 'cardigan', label: 'Cardigan', prompt: 'a cardigan', formality: 2, seasons: ['spring-fall', 'winter'] },
     // Spring and autumn layers: a light coat for neater looks, a light jacket (bomber, windbreaker, track jacket) for casual ones.
     { id: 'trench', label: 'Trench / light coat', prompt: 'a trench coat', formality: 2, seasons: ['spring-fall'] },
-    { id: 'light-jacket', label: 'Light jacket', prompt: 'a light bomber or windbreaker jacket', formality: 1, seasons: ['spring-fall'] },
+    { id: 'light-jacket', label: 'Light jacket', hint: 'bomber, windbreaker', prompt: 'a light bomber or windbreaker jacket', formality: 1, seasons: ['spring-fall'] },
     { id: 'raincoat', label: 'Raincoat', prompt: 'a hooded waterproof raincoat', formality: 1, seasons: ['spring-fall'] }
   ],
   shoes: [

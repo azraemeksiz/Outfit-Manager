@@ -70,7 +70,7 @@ describe('one statement piece per outfit', () => {
     expect(hasTwoStatementPieces([top([RED]), bottom([BLACK]), piece('shoes', 'sneakers', [YELLOW])])).toBe(false);
   });
 
-  it('is off-style in Going out and ranks below the same trousers with a calm top', () => {
+  it('is off-style in Night out and ranks below the same trousers with a calm top', () => {
     const loud = score('out', top([HOT_PINK, RED, WHITE]), bottom([RED]));
     const calm = score('out', top([WHITE], 'tshirt'), bottom([RED]));
     expect(loud.offStyle).toBe(true);
@@ -107,7 +107,7 @@ describe('beige with a light or yellow warm colour', () => {
   });
 });
 
-describe('Going out and Indoor have no style of their own', () => {
+describe('Night out has no style of its own', () => {
   it('a plain outfit is not scored below one with a print', () => {
     const plain = score('out', top([WHITE], 'tshirt'), bottom([BLACK]));
     const print = score('out', top([HOT_PINK, WHITE], 'tshirt'), bottom([BLACK]));
@@ -122,7 +122,7 @@ describe('in a list', () => {
     const closet = [print, top([WHITE], 'tshirt'), top([BLACK], 'tshirt'), red, bottom([BLACK]), shoes()];
     const list = generateOutfitCombinations(filterItems(closet, ctx('out')), ctx('out'), 6);
     const isLoud = (s: { items: Item[] }) => s.items.some((i) => i.id === red.id) && s.items.some((i) => i.id === print.id);
-    // last, or not in the list at all (since a knit is liked by Going out there are enough good outfits)
+    // last, or not in the list at all
     expect([-1, list.length - 1]).toContain(list.findIndex(isLoud));
   });
 });

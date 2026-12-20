@@ -12,8 +12,8 @@ Built as a BSc diploma work (2026).
 - **Suggest:** up to ten outfits for the day. Pieces that do not suit the weather or the chosen look are filtered out
   first. The remaining combinations are scored on colour harmony, pattern, fit, freshness and the look's garment types.
   Every card explains its score.
-- **Looks:** Everyday, Smart, Going out, Formal, Sport, Indoor, Streetwear, Minimal and Maximalist. Each look combines
-  the occasion and the style of the day.
+- **Looks:** Everyday, Formal, Night out, Sport, Streetwear and Maximalist. Each look answers where you are going today;
+  the rules of every look are in [LOOKS.md](LOOKS.md).
 - **Personal taste:** "I wore this" and "I don't like this" (with a reason) adjust later suggestions a little. Older
   feedback counts less over time.
 - **Outfits and Plan:** save outfits, build one by hand, and plan them on a calendar.

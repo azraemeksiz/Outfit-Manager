@@ -5,8 +5,7 @@ import type { RecommenderContext } from './recommender';
 import type { Item } from './types';
 
 /**
- * Going out for a man's wardrobe (user report 2026-12-14): an outfit must hold a piece the look likes, and the list
- * held only shirts. Now a fine knit counts too (a leather jacket already did); shorts stay allowed.
+ * Night out for a man's wardrobe: a shirt, a dark polo, a blazer or a leather jacket makes the evening; shorts stay allowed.
  */
 let nextId = 1;
 const piece = (category: string, type: string, color: string, over: Partial<Item> = {}): Item => ({
@@ -19,15 +18,15 @@ const ctx = (temperature: number): RecommenderContext => ({
 });
 const run = (items: Item[], t = 20) => generateOutfitCombinations(filterItems(items, ctx(t)), ctx(t));
 
-describe('Going out for a man', () => {
+describe('Night out for a man', () => {
   const closet = [
     piece('top', 'tshirt', '#f5f5f5'), piece('top', 'knit', '#1b2a4a'), piece('top', 'shirt', '#9cc3e6'),
     piece('bottom', 'jeans', '#1f2a44'), piece('bottom', 'casual-trousers', '#d9c3a0'),
     piece('shoes', 'loafers', '#5a3a22'), piece('shoes', 'sneakers', '#f5f5f5')
   ];
-  it('a fine knit outfit comes, not only shirts', () => {
+  it('a sweater with jeans or chinos is for the day, a shirt for the evening', () => {
     const tops = new Set(run(closet).flatMap((s) => s.items.filter((i) => i.category === 'top').map((i) => i.type)));
-    expect(tops.has('knit')).toBe(true);
+    expect(tops.has('knit')).toBe(false);
     expect(tops.has('shirt')).toBe(true);
   });
   it('a T-shirt with jeans comes under a leather jacket', () => {
@@ -41,8 +40,8 @@ describe('Going out for a man', () => {
   });
 });
 
-describe('Going out stays dressy (check agent 2026-12-14)', () => {
-  it('a T-shirt with chinos and sneakers alone is not a going-out outfit', () => {
+describe('Night out stays dressy', () => {
+  it('a T-shirt with chinos and sneakers alone is not a night out outfit', () => {
     expect(run([piece('top', 'tshirt', '#f5f5f5'), piece('bottom', 'casual-trousers', '#d9c3a0'), piece('shoes', 'sneakers', '#f5f5f5')])).toHaveLength(0);
   });
   it('a dress takes heels, not loafers', () => {

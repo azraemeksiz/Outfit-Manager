@@ -87,8 +87,8 @@ describe('why this outfit', () => {
   });
 
   it('the look, when every piece suits it', () => {
-    const lines = explainOutfit(outfit([tee, jeans], { colorHarmony: null }), { temperature: null, lookLabel: 'Smart', now: NOW });
-    expect(lines).toContain('Every piece suits Smart.');
+    const lines = explainOutfit(outfit([tee, jeans], { colorHarmony: null }), { temperature: null, lookLabel: 'Formal', now: NOW });
+    expect(lines).toContain('Every piece suits Formal.');
   });
 
   it('at most three sentences, the weather first', () => {
@@ -98,11 +98,4 @@ describe('why this outfit', () => {
     expect(lines[0]).toMatch(/^Right for 18°C/);
   });
 
-  it('indoors (no weather points) the weather is not mentioned', () => {
-    const lines = explainOutfit(
-      outfit([tee, jeans], { weather: 0, max: { weather: 0, color: 40, pattern: 20, silhouette: 0, history: 20, occasion: 20 } }),
-      { temperature: 20, lookLabel: 'Indoor', now: NOW }
-    );
-    expect(lines.join(' ')).not.toMatch(/°C/);
-  });
 });

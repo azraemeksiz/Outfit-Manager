@@ -39,7 +39,7 @@ describe('types that never go together', () => {
     ['sweatpants', ['blazer', 'coat', 'heels', 'loafers', 'flats', 'shirt']],
     ['leggings', ['blazer', 'shirt', 'heels']],
     ['shorts', ['coat', 'puffer', 'boots']],
-    ['trousers', ['hoodie', 'tank', 'sandals', 'slippers']],
+    ['trousers', ['hoodie', 'sandals', 'slippers']],
     ['evening-dress', ['sneakers', 'sandals', 'slippers', 'boots', 'puffer', 'denim-jacket']],
     ['tank', ['coat', 'puffer']],
     ['sandals', ['coat', 'puffer']],
@@ -63,8 +63,8 @@ describe('types that never go together', () => {
 
 describe('the author\'s exceptions', () => {
   it('shorts + blazer: not with summer-only shorts, fine when the shorts are also for spring/autumn', () => {
-    expect(typesClash([t('shorts', ['summer']), t('blazer')], 'smart')).toBe(true);
-    expect(typesClash([t('shorts', ['summer', 'spring-fall']), t('blazer')], 'smart')).toBe(false);
+    expect(typesClash([t('shorts', ['summer']), t('blazer')], 'out')).toBe(true);
+    expect(typesClash([t('shorts', ['summer', 'spring-fall']), t('blazer')], 'out')).toBe(false);
     expect(typesClash([t('shorts', ['spring-fall']), t('blazer')], 'out')).toBe(false);
     expect(typesClash([t('shorts', ['all-season']), t('blazer')], 'out')).toBe(false);
   });
@@ -84,12 +84,12 @@ describe('in the suggestions', () => {
   it('an evening dress only gets dressy shoes', () => {
     const gown = piece('dress', 'evening-dress');
     const items = [gown, piece('shoes', 'sneakers'), piece('shoes', 'boots'), piece('shoes', 'heels')];
-    const s = suggest(items, ctx('formal', 22)).find((x) => x.items.some((i) => i.id === gown.id));
+    const s = suggest(items, ctx('out', 22)).find((x) => x.items.some((i) => i.id === gown.id));
     expect(s?.items.find((i) => i.category === 'shoes')?.type).toBe('heels');
   });
 
   it('with only sneakers the evening dress is shown without shoes and flagged', () => {
-    const s = suggest([piece('dress', 'evening-dress'), piece('shoes', 'sneakers')], ctx('formal', 22))[0];
+    const s = suggest([piece('dress', 'evening-dress'), piece('shoes', 'sneakers')], ctx('out', 22))[0];
     expect(s.items.some((i) => i.category === 'shoes')).toBe(false);
     expect(s.shoesMissing).toBe(true);
   });
@@ -113,9 +113,4 @@ describe('in the suggestions', () => {
     for (const s of suggest(items, ctx('everyday', 10))) expect(typesClash(s.items, 'everyday')).toBe(false);
   });
 
-  it('at home an outfit without shoes is complete', () => {
-    const s = suggest([piece('top', 'hoodie'), piece('bottom', 'sweatpants')], ctx('indoor'))[0];
-    expect(s.shoesMissing).toBe(false);
-    expect(INCOMPLETE_OUTFIT_CAP).toBe(84);
-  });
 });

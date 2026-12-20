@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lookContext } from './looks';
 import { filterItems, generateOutfitCombinations } from './recommender';
 import type { RecommenderContext } from './recommender';
 import type { StyleId } from './styles';
@@ -52,7 +53,7 @@ describe('side pieces are chosen with the print in mind', () => {
       loudCoat,
       plainCoat
     ];
-    const result = suggest(items, ctxFor('minimal'));
+    const result = suggest(items, ctxFor('formal'));
     expect(result.length).toBeGreaterThan(0);
     for (const s of result) {
       expect(s.items.map((i) => i.id), JSON.stringify(s.scoreBreakdown)).toContain(plainCoat.id);
@@ -70,7 +71,7 @@ describe('side pieces are chosen with the print in mind', () => {
       loudShoes,
       plainShoes
     ];
-    for (const s of suggest(items, ctxFor('minimal'))) {
+    for (const s of suggest(items, ctxFor('formal'))) {
       expect(s.items.map((i) => i.id)).toContain(plainShoes.id);
     }
   });
@@ -97,7 +98,7 @@ describe('side pieces: freshness', () => {
       wornShoes,
       freshShoes
     ];
-    for (const s of suggest(items, ctxFor('minimal'))) {
+    for (const s of suggest(items, ctxFor('formal'))) {
       const ids = s.items.map((i) => i.id);
       expect(ids).toContain(freshCoat.id);
       expect(ids).toContain(freshShoes.id);
@@ -106,16 +107,18 @@ describe('side pieces: freshness', () => {
 
   it('freshness never beats a clearly better colour match', () => {
     // black jacket worn yesterday, but the only other coat is bright orange against a calm outfit
-    const blackJacket = piece('outerwear', 'black jacket', ['#1a1a1a'], { last_worn_date: '2026-11-02' });
-    const orangeCoat = piece('outerwear', 'orange coat', ['#e8702a']);
+    const blackJacket = piece('outerwear', 'black jacket', ['#1a1a1a'], { type: 'coat', last_worn_date: '2026-11-02' });
+    const orangeCoat = piece('outerwear', 'orange coat', ['#e8702a'], { type: 'coat' });
     const items = [
-      piece('top', 'tee', ['#f5f5f5'], { fit: 'regular' }),
-      piece('bottom', 'jeans', ['#d2b48c'], { fit: 'regular' }),
-      piece('shoes', 'sneakers', ['#f5f5f5']),
+      piece('top', 'shirt', ['#f5f5f5'], { type: 'shirt', fit: 'regular' }),
+      piece('bottom', 'chinos', ['#d2b48c'], { type: 'casual-trousers', fit: 'regular' }),
+      piece('shoes', 'loafers', ['#f5f5f5'], { type: 'loafers' }),
       blackJacket,
       orangeCoat
     ];
-    for (const s of suggest(items, ctxFor('minimal'))) expect(s.items.map((i) => i.id)).toContain(blackJacket.id);
+    const result = suggest(items, { ...ctxFor('formal'), ...lookContext('formal') });
+    expect(result.length).toBeGreaterThan(0);
+    for (const s of result) expect(s.items.map((i) => i.id)).toContain(blackJacket.id);
   });
 });
 
@@ -165,15 +168,15 @@ describe('14 days of wearing the top suggestion', () => {
   }
 
   it('the coat and the shoes do not repeat day after day', () => {
-    const r = simulate('minimal');
-    console.log('VARIETY minimal', JSON.stringify(r));
+    const r = simulate('formal');
+    console.log('VARIETY formal', JSON.stringify(r));
     expect(r.days).toBe(14);
     expect(r.repeats.coat).toBeLessThanOrEqual(6);
     expect(r.repeats.shoes).toBeLessThanOrEqual(6);
   });
 
   it('the main pieces rotate too, and no day is a bad suggestion just for variety', () => {
-    const r = simulate('minimal');
+    const r = simulate('formal');
     expect(r.repeats.top).toBeLessThanOrEqual(3);
     expect(r.repeats.bottom).toBeLessThanOrEqual(4);
     expect(r.distinct).toBeGreaterThanOrEqual(10);

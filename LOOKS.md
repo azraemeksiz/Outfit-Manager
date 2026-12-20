@@ -1,8 +1,131 @@
-# Looks: definitions, sources and coverage
+# Looks
 
-Generated from the code on 2026-11-21 (`src/lib/looks.ts`, `src/lib/lookColors.ts`, `src/lib/styles.ts`). When a look changes, update this file.
+A look answers one question: **where are you going today?** It decides which garment types may appear, which ones are
+preferred, which colours fit and how the clothes should sit. The rules live in `src/lib/looks.ts`, the colours in
+`src/lib/lookColors.ts` and the colour, print and fit profiles in `src/lib/styles.ts`. When a look changes, update this file.
 
-## 1. Grounding: Western dress codes
+| Look | When do I wear it? |
+|---|---|
+| **Everyday** | School, shopping, coffee with friends |
+| **Formal** | A presentation, an oral exam, a job interview |
+| **Night out** | A party, a birthday, a bar, a nice dinner |
+| **Sport** | Training, a walk, a day on the move |
+| **Streetwear** | A loose, relaxed street style |
+| **Maximalist** | Colour and prints on purpose |
+
+Everyday, Formal, Night out and Sport are occasions. Streetwear and Maximalist are styles, for the days when the mood
+matters more than the place.
+
+## 1. What each look takes
+
+- **Likes:** these types earn the 20 look points.
+- **Last resort:** shown only after every other outfit of the list.
+- **Never:** the type does not appear in the look.
+
+### Everyday
+- **Likes:** T-shirt, long-sleeve top, blouse, polo, knit, jeans, casual trousers, casual dress, sneakers
+- **Also fine:** every other allowed piece, such as a shirt, hoodie, skirt or shorts; only a whole tracksuit is not Everyday
+- **Over it:** denim jacket, cardigan, light jacket; in the cold a puffer or long coat
+- **Never:** suit trousers, pencil / office skirt, blazer, satin / lace / corset top, party skirt, evening dress
+- **Colours:** neutrals, denim, muted and pastel tones; nothing is pushed back
+
+### Formal
+- **Likes:** button-up shirt, sleeveless blouse, suit trousers, pencil / office skirt, smart dress, loafers, flats, heels
+- **Fine:** plain casual trousers (chinos) in black, white, grey, navy, beige, brown or olive; boots in the cold
+- **After the shirts:** a knit, and only a plain one in black, white, grey, navy or beige, with suit trousers, chinos or a pencil skirt;
+  a cardigan comes after a blazer
+- **Over it:** blazer, trench; in the cold a long coat, also over a pencil skirt or a smart dress with tights
+- **Never:** every casual type (T-shirt, jeans, hoodie, sneakers, shorts, ...), polo, blouse without buttons, satin / lace / corset top, party skirt, evening dress
+- **Colours:** black, navy, grey, white, beige, brown and deep tones; bright colours and denim blue are pushed back; a bright or red coat or blazer is used only when there is no calmer one
+- **Also:** a neutral base with at most one accent, at most one calm print, no two warm colours together
+
+### Night out
+- **Every outfit needs an evening piece:** satin / lace / corset top, halter top, shirt, blouse, sleeveless blouse, skirt,
+  party skirt, smart dress, leather jacket, blazer, a dark polo, or a plain dark knit with dark fabric trousers. A tank or long-sleeve top comes with one of
+  these (a tank under a blazer, for example) and only plain; a T-shirt only plain and in black, white, grey, navy or beige.
+- **In the cold:** a satin, halter or sleeveless top goes under a long coat with covered legs; a skirt goes under a long
+  coat with a covered top and tights, a smart dress with tights. Without a long coat they stay at home, unless they are tagged
+  Winter; a satin or lace top that is not tagged for summer may also go under a puffer.
+- **Likes:** the evening pieces, dark suit trousers, dark jeans, heels, boots
+- **Last resort:** T-shirt, light knit, light trousers and jeans, shorts, sneakers, evening dress; a puffer comes after a long coat, and a denim jacket,
+  light jacket or cardigan after a leather jacket or blazer
+- **Never:** hoodie, sweatshirt, sweatpants, leggings, cargo trousers, slippers, raincoat (the jacket of the look and an umbrella)
+- **Prints:** at most one printed piece per outfit
+- **Colours:** black, deep tones and red; pastel is pushed back. A bright or red coat, blazer or jacket is used only when there is no calmer one
+
+### Sport
+- **Likes:** T-shirt, tank, hoodie, sweatshirt, sweatpants, shorts, leggings, sneakers
+- **Over it:** light jacket; in the cold a puffer
+- **Never:** everything that is not sportswear
+- **Colours:** neutrals, bright colours, red
+- **Also:** the fit does not count
+
+### Streetwear
+- **Every outfit needs a street piece:** hoodie, sweatshirt, sweatpants, cargo trousers, denim shorts, or any loose top or bottom.
+  Regular basics with regular jeans are Everyday.
+- **Shape:** loose on loose earns all the fit points, a loose bottom with another top 80%; a slim or regular bottom gets none
+- **Order:** the best outfits come first, even when they share a piece
+- **Likes:** hoodie, sweatshirt, tank, sneakers; a T-shirt and every bottom only when they are loose
+- **Last resort:** a shirt, knit or polo, unless it is loose; cardigan, sandals
+- **Over it:** denim, leather or light jacket; in the cold a puffer
+- **Never:** suit trousers, pencil skirt, blazer, long coat, trench, satin / lace / corset top, halter top, blouse, sleeveless blouse, party skirt,
+  dresses, leggings, heels, flats, loafers, slippers
+- **Colours:** black, white, grey, olive, brown, beige, bright colours and red; pastel is pushed back
+- **Also:** one statement piece is welcome
+
+### Maximalist
+- **Every outfit is daring:** a printed top, bottom or dress, or a colourful top with a colourful bottom. The coat and shoes do not
+  count, so a black shirt with black trousers stays out. Leopard and black-and-white prints count as prints.
+- **Order:** print on print first, then a print with a colour, then a print with a plain neutral
+- **Likes:** no type more than another; colour and print decide
+- **Never:** evening dress, slippers
+- **Colours:** bright, red, deep and pastel
+
+In every look, dressy pieces (satin or halter top, party skirt) never meet sweatpants, leggings or a hoodie, and a satin or halter top
+never meets cargo trousers.
+
+Every look except Maximalist also keeps two rules: one statement piece per outfit, and no beige next to a colour it washes out.
+
+When no outfit suits the look, the page says what to add, or that the colours are in the way, instead of showing a weak outfit.
+
+## 2. Everyone's closet
+
+No look depends on a skirt, a dress or heels. Formal works with a shirt, chinos and loafers; Night out with a shirt and
+dark jeans, or a dark knit and dark trousers. On 16 random closets without skirts, dresses and heels, at 5 and 20 °C, Formal, Night out,
+Everyday, Streetwear and Maximalist always gave at least one outfit. Sport stayed empty in 2 of 32 lists, because those
+closets had too little sportswear.
+
+## 3. Weather (all looks)
+
+The user sets a cold threshold (C) and a heat threshold (H).
+
+| Temperature | Outerwear | Left out |
+|---|---|---|
+| Below C | Long coat or puffer (required) | Short sleeves, skirts, shorts, dresses, ballet flats, sandals and slippers, unless tagged Winter (a tights note appears) |
+| C to C+5 (or the user's own limit) | Light jacket or cardigan over a light top | Shorts unless tagged Winter; a tights note appears with bare legs |
+| C+5 to H | None | Sweaters fade in the last 4 degrees before H |
+| Above H | None | Sweaters, hoodies and winter-only pieces |
+
+Over a light top or a dress the look's own jacket is added between C and the light jacket limit. A jacket that clashes with the
+outfit stays at home. When no jacket fits, the card says to take one; a halter top is then not shown at all. Below C bare tops appear only in Night out, under a long coat.
+
+An outfit without a coat in the cold, or without shoes, is incomplete and gets at most 84. In the rain closed shoes come before
+sandals and ballet flats.
+
+## 4. Coverage and scores
+
+Measured on the synthetic closet of `analysis/closet.ts` (182 pieces of 31 types, random colours, 15% prints), every look at
+3, 13, 20 and 28 °C on seven days:
+
+- 163 of the 182 pieces appear at least once.
+- The other 19 are mostly pieces with few chances (dresses, cardigans, pencil skirts) that better outfits always beat.
+  The two evening dresses and both pairs of slippers are among them: a gown is a last resort, and no look favours slippers.
+- The shown scores run from about 88 to 96. A large closet gives hundreds of outfits and the list shows the best ten, so weak
+  outfits (an off-style one gets at most 69, a weak colour score at most 84) rarely reach it.
+
+A blazer is never the outer layer below the cold threshold, because it does not keep you warm.
+
+## 5. Grounding: Western dress codes
 
 The looks follow the common Western dress-code ladder used on invitations, in workplaces and in etiquette guides. The order from least to most formal is casual, smart casual, business casual, business formal, cocktail (semi-formal), black tie and white tie.
 
@@ -19,78 +142,13 @@ Sources:
 - Harrods, [Cocktail dress code guide](https://www.harrods.com/en-ma/c/stories/women/cocktail-dress-code-guide)
 - Wikipedia, [Western dress codes](https://en.wikipedia-on-ipfs.org/wiki/Western_dress_codes)
 
-The career-centre dress guides already listed in docs/archive/SOURCES.md support the Smart look.
-
-Sources differ in places. Most are etiquette or retail guides rather than academic work, and they do not agree on where "cocktail" ends and "black tie optional" begins.
+The career-centre dress guides listed in docs/archive/SOURCES.md support the Formal look. Most sources are etiquette or retail
+guides rather than academic work, and they differ on where one level ends and the next begins.
 
 | Look | Dress-code level | Grounding |
 |---|---|---|
 | Everyday | Casual | Bottom of the ladder |
-| Smart | Business casual / smart casual | Dress trousers or chinos with a shirt or knit, no sportswear |
-| Formal | Business formal; the evening dress covers black tie | Tailored pieces, dark neutral colours |
-| Going out | Semi-formal / cocktail (open question, see section 5) | Evening, dressier than office wear |
-| Sport, Indoor | Outside the ladder (activity and home) | Defined by function |
-| Streetwear, Minimal, Maximalist | Style families, not formality levels | Defined by silhouette, colour and print |
-
-## 2. What each look takes
-
-"Favours" earns the 20 look points. "Excluded" never appears in the look. "Pushed back" is used only when nothing else suits.
-
-| Look | Favours | Excluded | Colours it likes / pushes back | Extra rules |
-|---|---|---|---|---|
-| Everyday | T-shirt, long-sleeve, knit, jeans, casual trousers, sneakers, casual dress, cardigan | evening dress, tailored trousers, tailored skirt, blazer, going-out top | neutrals, denim, muted, pastel / none | none |
-| Smart | tailored and casual trousers, button-up shirt, knit, tailored skirt, smart dress, loafers, flats, cardigan, coat, blazer | tank, shorts, sweatpants, leggings, sandals, slippers, hoodie, evening dress | neutrals, deep, muted / bright, red | sneakers pushed back; calm palette (no two warm colours, no bright colour next to another shade of it) |
-| Going out | going-out top, casual skirt, smart dress, heels, boots, leather jacket, blazer, button-up shirt | sweatpants, slippers, evening dress, hoodie, leggings | black, deep, red / pastel | none |
-| Formal | blazer, evening dress, smart dress, heels, tailored trousers, tailored skirt, button-up shirt, loafers, coat | every casual type (formality 1), chinos, cardigan | black, navy, grey, white, deep / bright, pastel, denim | formal palette: neutral base, one fitting accent, little print |
-| Sport | T-shirt, tank, hoodie, sweatpants, shorts, leggings, sneakers | everything except T-shirt, long-sleeve, hoodie, tank, sweatpants, shorts, leggings, puffer, sneakers | neutrals, bright, red / none | fit does not count |
-| Indoor | sweatpants, hoodie, T-shirt, long-sleeve, leggings, slippers, cardigan | everything except home clothes (also knit, tank, shorts, casual dress) | soft neutrals, muted, pastel / bright, red | no weather and no fit points; shoes optional |
-| Streetwear | hoodie, sweatpants, tank, leather, puffer, denim jacket, sneakers; T-shirt, jeans and casual trousers when loose | heels, flats, evening and smart dress, leggings, tailored trousers and skirt, blazer, loafers | neutrals, bright, red / pastel | one statement piece is favoured |
-| Minimal | knit, tailored and casual trousers, T-shirt, coat, loafers | evening dress, sweatpants, leggings, hoodie, slippers | black, white, grey, beige, navy / bright, red | no prints; at most one colour (or tones of it) next to neutrals; no loud piece |
-| Maximalist | (anything) | evening dress | bright, red, deep, pastel / none | needs some colour; similar lightness is preferred |
-
-All looks except Maximalist also follow these rules:
-- One statement piece per outfit.
-- No beige next to a colour it washes out.
-
-## 3. Weather (all looks except Indoor)
-
-The user sets a cold threshold (C) and a heat threshold (H).
-
-| Temperature | Outerwear | Left out |
-|---|---|---|
-| Below C | Long coat or puffer (required) | Short sleeves, skirts, shorts, dresses, ballet flats, sandals and slippers, unless tagged Winter (a tights note appears) |
-| C to C+5 | Light jacket or cardigan over a light top | Shorts unless tagged Winter; a tights note appears with bare legs |
-| C+5 to H | None | Sweaters fade in the last 4 degrees before H |
-| Above H | None | Sweaters, hoodies and winter-only pieces |
-
-## 4. Coverage: which pieces never reach a list
-
-The test closet has 182 pieces of 31 types, with random colours and 15% prints.
-
-**Every look at 3, 13, 20 and 28 °C, seven days each:**
-- 173 of 182 pieces appear at least once.
-- No piece is left out because of its type or the weather alone.
-- The 9 pieces never shown were always beaten by better outfits: 3 of 4 blazers, 3 casual dresses, 1 smart dress, 1 cardigan and 1 pair of sneakers.
-- Every patterned piece appeared somewhere.
-
-**One simulated month** (a user picking mostly Everyday and Smart, in autumn or in spring):
-- 137 to 142 of 200 pieces appeared.
-- Pieces go missing mainly because of the season and the looks the user picks, not because of the rules.
-
-**Why blazers are rare:** A blazer is never an outer layer below the cold threshold, because it does not keep you warm. Above the light-jacket range no outerwear is added at all. That leaves only the 5 degrees above the cold threshold, where blazers compete with coats and cardigans.
-
-## 5. Scores
-
-**Why the shown scores are high:**
-- Scores in the lists are mostly 85 to 97.
-- A 200-piece wardrobe gives hundreds of possible outfits, and the list shows the best ten.
-- Weak outfits do get low scores (off-style outfits at most 69, a weak colour score at most 84), but they rarely make the list.
-- So the score measures how good the outfit is, not its rank in the list.
-
-**Identical pieces:** Two identical pieces (for example two black boots with the same tags) always get the same score. Only their worn dates tell them apart.
-
-## 6. Open questions
-
-- **Going out:** Should it become "Cocktail / Evening" (semi-formal, grounded in section 1) and leave party outfits to Streetwear and Maximalist?
-- **Formal:** It allows the going-out top and ballet flats. Should the going-out top stay there?
-- **Blazers:** Should a blazer stay possible under a coat in the cold? Today only one outer layer is picked.
+| Formal | Business casual to business formal | Dress trousers or chinos with a button-up shirt, a neat dress, a blazer |
+| Night out | Smart casual to cocktail | Evening wear, dressier than the day, below a gala |
+| Sport | Outside the ladder | Defined by the activity |
+| Streetwear, Maximalist | Outside the ladder | Style families, defined by silhouette, colour and print |

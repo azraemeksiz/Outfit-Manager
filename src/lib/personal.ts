@@ -1,7 +1,8 @@
 import { classifyColor, itemColors } from './colorHarmony';
 import { GARMENT_TYPES } from './garmentTypes';
+import { labOf } from './colorLab';
 import { colourName } from './lookColors';
-import { getLook } from './looks';
+import { LOOKS, getLook } from './looks';
 import type { LookId } from './looks';
 import { classifySilhouette } from './silhouette';
 import type { SilhouetteType } from './silhouette';
@@ -44,15 +45,27 @@ export interface FeedbackEntry {
   reason?: DislikeReason | null;
   /** The piece the user does not like with this outfit (reason "piece"). */
   piece_id?: number | null;
+  /** With reason "colours": the shades the user picked (hex, see outfitColours); missing or null means all of them. */
+  colours?: string[] | null;
   /** With reason "weather": would the user be cold or too warm in it (K4). */
   feel?: 'cold' | 'warm' | null;
   /** The temperature the outfit was suggested for (°C), when known. */
   temperature?: number | null;
 }
 
+export interface ShadeTaste {
+  key: string;
+  /** One shade, or two that do not go together. */
+  hexes: string[];
+  /** -1 .. 1, as for the other features. */
+  value: number;
+}
+
 export interface Taste {
   /** Learned preference of each feature, -1 (disliked) .. 1 (liked). */
   features: Map<string, number>;
+  /** Shades the user picked as wrong, alone or two together, matched by how alike colours look (see shadeMatch). */
+  shades: ShadeTaste[];
   /** Outfits the user does not want to see for now: `<look>|<outfit key>`, or `*|<outfit key>` for every look. */
   hidden: Set<string>;
   /** A piece the user does not want with a given rest of an outfit (see avoidKey). */
@@ -65,6 +78,8 @@ export const MAX_PERSONAL_POINTS = 10;
 export const MAX_LIKED_POINTS = 5;
 /** A dislike says more than a wear: people wear what is clean, they only reject on purpose. */
 const SIGNAL_WEIGHT: Record<FeedbackSignal, number> = { worn: 1, dislike: 1.5 };
+/** A dislike that names the colours says even more: one answer is enough to show up in Settings. */
+const NAMED_COLOUR_WEIGHT = 2;
 /** How much evidence counts as "a few times": a higher value makes the taste move more slowly. */
 const SHRINKAGE = 3;
 
@@ -148,6 +163,57 @@ function featuresOf(items: FeedbackPiece[], look: string | null, withTypes = tru
   return [...pairs, ...types, ...fit, ...print];
 }
 
+/** Colour distance (CIELAB) up to which two shades count as the same, and from which they have nothing in common. */
+const SAME_SHADE = 12;
+const OTHER_SHADE = 32;
+
+/** 0..1: how alike two colours look. Red and burgundy do not match, two brick reds do. */
+export function shadeLikeness(a: string, b: string): number {
+  const x = labOf(a);
+  const y = labOf(b);
+  if (!x || !y) return 0;
+  const d = Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b);
+  return Math.min(1, Math.max(0, (OTHER_SHADE - d) / (OTHER_SHADE - SAME_SHADE)));
+}
+
+/** A colour name with its shade, for the user to read: "bright red", "soft red", "dark olive". */
+export function shadeName(hex: string): string {
+  const base = learnedColor(hex);
+  const lab = labOf(hex);
+  if (!base || !lab) return 'colour';
+  // these names already say how light or dark the colour is
+  if (['black', 'white', 'navy', 'burgundy', 'mint', 'mustard', 'rust', 'lilac'].includes(base) || /^(light|dark) /.test(base)) return base;
+  if (lab.L >= 75) return `light ${base}`;
+  if (lab.L < 32) return `dark ${base}`;
+  if (['grey', 'beige', 'brown', 'denim', 'olive'].includes(base)) return base;
+  return lab.C >= 65 ? `bright ${base}` : lab.C < 35 ? `soft ${base}` : base;
+}
+
+/** At most this many colours are offered in the question "Which colours?". */
+const MAX_COLOURS_ASKED = 8;
+
+/** The colours the user can pick in an outfit: every colour of every piece, prints included, shoes left out; alike shades once. */
+export function outfitColours(items: FeedbackPiece[]): { name: string; hex: string }[] {
+  const perPiece = mainPieces(items).map((i) => itemColors({ ...i, name: '' } as Item));
+  // the main colour of each piece first, then the other colours of the prints
+  const hexes = [...perPiece.map((c) => c[0]), ...perPiece.flatMap((c) => c.slice(1))].filter((h): h is string => !!h && !!labOf(h));
+  const out: string[] = [];
+  for (const hex of hexes) if (!out.some((o) => shadeLikeness(o, hex) === 1)) out.push(hex);
+  return out.slice(0, MAX_COLOURS_ASKED).map((hex) => ({ hex, name: shadeName(hex) }));
+}
+
+/** 0..1: how much an outfit shows these shades; two shades must both be there. */
+function shadeMatch(hexes: string[], items: FeedbackPiece[]): number {
+  const own = mainPieces(items).flatMap((i) => itemColors({ ...i, name: '' } as Item));
+  return own.length ? Math.min(...hexes.map((h) => Math.max(...own.map((o) => shadeLikeness(h, o))))) : 0;
+}
+
+/** Two lists of shades say the same: each shade has a close one in the other list. */
+const sameShades = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x) => b.some((y) => shadeLikeness(x, y) >= 0.5)) && b.every((y) => a.some((x) => shadeLikeness(x, y) >= 0.5));
+
+const shadesOfKey = (key: string) => (key.startsWith('shade:') ? key.slice('shade:'.length).split('+') : null);
+
 /** The colour names of an outfit's main pieces (shoes left out), sorted and without repeats. */
 function colourNames(items: FeedbackPiece[]): string[] {
   return [
@@ -193,7 +259,7 @@ export function feedbackEntry(
   signal: FeedbackSignal,
   items: Item[],
   look: LookId | null,
-  why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null; temperature?: number | null } = {}
+  why: { reason?: DislikeReason | null; pieceId?: number | null; feel?: 'cold' | 'warm' | null; temperature?: number | null; colours?: string[] | null } = {}
 ): FeedbackEntry {
   return {
     signal,
@@ -201,6 +267,7 @@ export function feedbackEntry(
     ...(why.reason === 'weather' && why.feel ? { feel: why.feel } : {}),
     ...(typeof why.temperature === 'number' ? { temperature: why.temperature } : {}),
     ...(signal === 'dislike' && why.reason ? { reason: why.reason } : {}),
+    ...(why.reason === 'colours' && why.colours?.length ? { colours: why.colours } : {}),
     ...(why.reason === 'piece' && why.pieceId != null ? { piece_id: why.pieceId } : {}),
     outfit_key: outfitKey(items),
     items: items.map(({ id, category, type, selected_color, colors, fit, is_patterned }) => ({ id, category, type, selected_color, colors, fit, is_patterned }))
@@ -217,7 +284,22 @@ function ageWeight(e: FeedbackEntry, now: number): number {
   return Number.isFinite(days) && days > 0 ? Math.pow(0.5, days / TASTE_HALF_LIFE_DAYS) : 1;
 }
 
-export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): Taste {
+/** What one answer says: a single shade, or every two of the picked ones. A name from an older row stands for the piece with it. */
+function pickedShades(e: FeedbackEntry): string[][] {
+  const own = mainPieces(e.items ?? []).flatMap((i) => itemColors({ ...i, name: '' } as Item));
+  const hexes = (e.colours ?? []).map((c) => (c.startsWith('#') ? c : own.find((h) => learnedColor(h) === c))).filter((h): h is string => !!h).sort();
+  return hexes.length < 2 ? hexes.map((h) => [h]) : hexes.flatMap((a, i) => hexes.slice(i + 1).map((b) => [a, b]));
+}
+
+/**
+ * Preferences the user removed in Settings, with the moment of it (profiles.taste_edits): feedback from before that
+ * no longer counts for this preference, so it can be learned again from newer choices.
+ */
+export type Forgotten = Record<string, string>;
+
+export function buildTaste(entries: FeedbackEntry[], now: number = Date.now(), forgotten: Forgotten = {}): Taste {
+  // a row without a date was saved in this visit, so it is newer than any removal
+  const counts = (e: FeedbackEntry, key: string) => !forgotten[key] || !e.created_at || Date.parse(e.created_at) > Date.parse(forgotten[key]);
   const liked = new Map<string, number>();
   const disliked = new Map<string, number>();
   const hidden = new Set<string>();
@@ -225,6 +307,8 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
   // colour -> the different partner colours it was seen with, per signal
   // (the weight of a partner is the age weight of its newest feedback, so old single colours fade too)
   const partners: Record<FeedbackSignal, Map<string, Map<string, number>>> = { worn: new Map(), dislike: new Map() };
+  // the shades the user picked, with the evidence against them
+  const picked: { hexes: string[]; neg: number }[] = [];
   for (const e of entries) {
     const reason = e.signal === 'dislike' ? (e.reason ?? 'colours') : null;
     const recent = !e.created_at || now - new Date(e.created_at).getTime() <= HIDE_DAYS * 86400000;
@@ -235,14 +319,26 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
     if (reason === 'weather') continue;
     // a style is wrong for one look; colours are the same in every look
     if (reason && recent) hidden.add(`${reason === 'style' && e.look ? e.look : '*'}|${e.outfit_key}`);
-    const counts = e.signal === 'worn' ? liked : disliked;
+    const sums = e.signal === 'worn' ? liked : disliked;
+    if (reason === 'colours' && e.colours?.length) {
+      for (const hexes of pickedShades(e)) {
+        const removed = Object.keys(forgotten).some((key) => sameShades(shadesOfKey(key) ?? [], hexes) && !counts(e, key));
+        if (removed) continue;
+        const known = picked.find((x) => sameShades(x.hexes, hexes));
+        const neg = NAMED_COLOUR_WEIGHT * ageWeight(e, now);
+        if (known) known.neg += neg;
+        else picked.push({ hexes, neg });
+      }
+      continue;
+    }
     const w = SIGNAL_WEIGHT[e.signal] * ageWeight(e, now);
-    const features = featuresOf(e.items ?? [], e.look, e.signal === 'worn' || reason === 'style');
+    const features = featuresOf(e.items ?? [], knownLook(e.look), e.signal === 'worn' || reason === 'style');
     const learned = reason === 'style' ? features.filter((f) => !f.startsWith('colour:')) : features;
-    for (const f of learned) counts.set(f, (counts.get(f) ?? 0) + w);
+    for (const f of learned) if (counts(e, f)) sums.set(f, (sums.get(f) ?? 0) + w);
     if (reason === 'style') continue;
     const names = colourNames(e.items ?? []);
     for (const a of names) {
+      if (!counts(e, `colour:${a}`)) continue;
       const seen = partners[e.signal].get(a) ?? new Map<string, number>();
       const age = ageWeight(e, now);
       for (const b of names) if (b !== a) seen.set(b, Math.max(seen.get(b) ?? 0, age));
@@ -263,7 +359,13 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now()): 
     if (Math.max(partners.worn.get(name)?.size ?? 0, partners.dislike.get(name)?.size ?? 0) < PAIRS_FOR_A_COLOUR) continue;
     features.set(`colour:${name}`, (pos - neg) / (pos + neg + SHRINKAGE));
   }
-  return { features, hidden, avoid };
+  // wearing outfits with those shades speaks for them again
+  const worn = entries.filter((e) => e.signal === 'worn');
+  const shades = picked.map(({ hexes, neg }) => {
+    const pos = worn.reduce((sum, e) => sum + SIGNAL_WEIGHT.worn * ageWeight(e, now) * shadeMatch(hexes, e.items ?? []), 0);
+    return { key: `shade:${hexes.join('+')}`, hexes, value: (pos - neg) / (pos + neg + SHRINKAGE) };
+  });
+  return { features, shades, hidden, avoid };
 }
 
 /**
@@ -277,8 +379,10 @@ export function personalPoints(items: Item[], look: LookId | null | undefined, t
   const average = (list: string[]) => list.reduce((sum, f) => sum + (taste.features.get(f) ?? 0), 0) / list.length;
   const colours = [...features.filter((f) => f.startsWith('colour:')), ...singles];
   // One colour the user does not like is enough to lower an outfit: liked colours next to it do not cancel it.
-  const worstColour = Math.min(0, ...singles.map((f) => taste.features.get(f) ?? 0));
-  const colourPart = colours.length ? (worstColour < 0 ? Math.min(average(colours), worstColour) : average(colours)) : null;
+  // The same for two colours that do not go together: the other colours of the outfit do not thin that out.
+  const values = [...colours.map((f) => taste.features.get(f) ?? 0), ...taste.shades.map((s) => s.value * shadeMatch(s.hexes, items)).filter((v) => v !== 0)];
+  const worstColour = Math.min(0, ...values);
+  const colourPart = values.length ? Math.min(values.reduce((a, b) => a + b, 0) / values.length, worstColour < 0 ? worstColour : Infinity) : null;
   const types = features.filter((f) => f.startsWith('type:'));
   // Fit and print count once something was learned about them in this look; then an unseen shape or level is neutral (0).
   const learnedIn = (kind: string) => !!look && [...taste.features.keys()].some((k) => k.startsWith(`${kind}:${look}:`));
@@ -311,25 +415,34 @@ const PRINT_WORDS: Record<PrintLevel, string> = { plain: 'plain outfits', one: '
 const typeLabel = (id: string) =>
   (Object.values(GARMENT_TYPES).flatMap((l) => l ?? []).find((t) => t.id === id)?.label ?? id).toLowerCase();
 const lookLabel = (id: string) => getLook(id as LookId).label;
+/** Feedback given in a look that no longer exists says nothing about the looks of today (its colours still count). */
+const knownLook = (look: string | null | undefined) => (look && LOOKS.some((l) => l.id === look) ? look : null);
 
-/** What the app has learned so far, strongest first, in plain words (for the "What I have learned" list). */
-export function describeTaste(taste: Taste, limit = 6): string[] {
-  return [...taste.features.entries()]
-    .filter(([, v]) => Math.abs(v) >= SHOWN_PREFERENCE)
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+/** The sentence for one preference, or null for a key this version does not know (such as a removed look). */
+function tasteText(key: string, liked: boolean): string | null {
+  const [kind, a, b] = key.split(':');
+  if (kind === 'colour' && a) return `You ${liked ? 'like' : 'do not like'} ${a.replace('+', ' with ')}`;
+  if (!b || !knownLook(a)) return null;
+  const look = `In ${lookLabel(a)}`;
+  if (kind === 'type') return `${look} you ${liked ? 'often wear' : 'do not like'}: ${typeLabel(b)}`;
+  const what = kind === 'fit' ? SHAPE_WORDS[b as SilhouetteType] : kind === 'print' ? PRINT_WORDS[b as PrintLevel] : null;
+  if (!what) return null;
+  return `${look} you ${!liked ? 'do not like' : kind === 'fit' ? 'prefer' : 'wear'} ${what}`;
+}
+
+/** Reads the saved removals; anything that is not a date is left out. */
+export function parseForgotten(raw: unknown): Forgotten {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string' && Number.isFinite(Date.parse(v))));
+}
+
+/** The list "What the app has learned" in plain words, strongest first; picked shades come with their colours to show. */
+export function tasteRows(taste: Taste, limit = 12): { key: string; text: string; hexes?: string[] }[] {
+  const learned = [...taste.features.entries()].map(([key, value]) => ({ key, value, text: tasteText(key, value > 0), hexes: undefined as string[] | undefined }));
+  const shades = taste.shades.map(({ key, value, hexes }) => ({ key, value, hexes, text: `You ${value > 0 ? 'like' : 'do not like'} ${hexes.map(shadeName).join(' with ')}` }));
+  return [...learned, ...shades]
+    .filter((r) => Math.abs(r.value) >= SHOWN_PREFERENCE && r.text !== null)
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
     .slice(0, limit)
-    .map(([key, v]) => {
-      const [kind, a, b] = key.split(':');
-      if (kind === 'colour') {
-        const what = a.includes('+') ? a.replace('+', ' with ') : a;
-        return v > 0 ? `You like ${what}` : `You do not like ${what}`;
-      }
-      if (kind === 'type')
-        return v > 0 ? `In ${lookLabel(a)} you often wear: ${typeLabel(b)}` : `In ${lookLabel(a)} you do not like: ${typeLabel(b)}`;
-      const shape = SHAPE_WORDS[b as SilhouetteType] ?? b;
-      if (kind === 'fit') return v > 0 ? `In ${lookLabel(a)} you prefer ${shape}` : `In ${lookLabel(a)} you do not like ${shape}`;
-      const print = PRINT_WORDS[b as PrintLevel] ?? b;
-      if (kind === 'print') return v > 0 ? `In ${lookLabel(a)} you wear ${print}` : `In ${lookLabel(a)} you do not like ${print}`;
-      return key;
-    });
+    .map(({ key, text, hexes }) => ({ key, text: text!, ...(hexes ? { hexes } : {}) }));
 }

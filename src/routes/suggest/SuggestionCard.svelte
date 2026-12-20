@@ -2,6 +2,7 @@
   import OutfitBoard from '$lib/OutfitBoard.svelte';
   import { createEventDispatcher } from 'svelte';
   import type { Suggestion } from '$lib/types';
+  import { outfitColours, shadeName } from '$lib/personal';
   import type { DislikeReason } from '$lib/personal';
   import { explainOutfit } from '$lib/explain';
   import { scoreLabel } from '$lib/scoreLabel';
@@ -18,6 +19,8 @@
   export let disliked = false;
   /** Why the user did not like it (shown on the card afterwards). */
   export let dislikedReason: DislikeReason | null = null;
+  /** The colours the user named, when only some of them were wrong. */
+  export let dislikedColours: string[] | null = null;
   /** A note after a piece was swapped. */
   export let swapNote = '';
   /** True while the last piece swap on this card can be taken back. */
@@ -28,9 +31,9 @@
   let showDetails = false;
   $: reasons = explainOutfit(suggestion, { temperature, lookLabel });
 
-  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: { reason: DislikeReason | null; feel?: 'cold' | 'warm' }; undo: void; swap: number; undoSwap: void }>();
-  /** The dislike button first asks why: 'reasons', then for one piece 'pieces'. */
-  let asking: 'reasons' | 'pieces' | 'weather' | null = null;
+  const dispatch = createEventDispatcher<{ add: void; worn: void; dislike: { reason: DislikeReason | null; feel?: 'cold' | 'warm'; colours?: string[] }; undo: void; swap: number; undoSwap: void }>();
+  /** The dislike button first asks why: 'reasons', then for one piece 'pieces', for the colours 'colours'. */
+  let asking: 'reasons' | 'colours' | 'pieces' | 'weather' | null = null;
   const REASONS: { id: DislikeReason; label: string }[] = [
     { id: 'colours', label: 'The colours' },
     { id: 'style', label: 'The style' }
@@ -39,6 +42,22 @@
     asking = null;
     dispatch('dislike', feel ? { reason, feel } : { reason });
   };
+  $: colours = outfitColours(suggestion.items);
+  let picked: string[] = [];
+  const togglePicked = (hex: string) => (picked = picked.includes(hex) ? picked.filter((h) => h !== hex) : [...picked, hex]);
+  function sayReason(reason: DislikeReason) {
+    // with one colour there is nothing to choose
+    if (reason !== 'colours' || colours.length < 2) return say(reason);
+    picked = [];
+    asking = 'colours';
+  }
+  function sayColours(hexes: string[]) {
+    asking = null;
+    dispatch('dislike', hexes.length ? { reason: 'colours', colours: hexes } : { reason: 'colours' });
+  }
+  $: namedText = dislikedColours?.length
+    ? `Got it: ${dislikedColours.map(shadeName).join(' with ')} is not for you. We won't suggest this outfit for the next 30 days.`
+    : null;
   const dislikedText: Record<string, string> = {
     colours: "Got it: these colours together are not for you. We won't suggest this outfit for the next 30 days.",
     style: "Got it: this style is not for you in this look. We won't suggest it in this look for the next 30 days.",
@@ -67,7 +86,7 @@
 
 {#if disliked}
 <div class="rounded-lg border border-gray-200 p-4 flex items-center justify-between gap-3">
-  <p class="text-sm text-gray-500">{dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit for the next 30 days."}</p>
+  <p class="text-sm text-gray-500">{namedText ?? dislikedText[dislikedReason ?? ''] ?? "We won't suggest this outfit for the next 30 days."}</p>
   <button on:click={() => dispatch('undo')} class="text-sm text-pink-700 hover:underline">Undo</button>
 </div>
 {:else}
@@ -91,10 +110,11 @@
     {#if suggestion.restedPick}<p class="text-pink-700">Something you haven't worn in a while</p>{/if}
     {#if suggestion.scoreBreakdown.combinationStatus === 'recent_repeat'}<p class="text-gray-500">Worn recently</p>{/if}
     {#if suggestion.scoreBreakdown.offStyle}<p class="text-amber-700">Off-style: too much print or colour for this style</p>{/if}
-    {#if suggestion.coatOffLook}<p class="text-amber-700">Your coat is louder than {lookLabel} likes, but you need one today</p>{/if}
+    {#if suggestion.coatOffLook}<p class="text-amber-700">Your coat does not quite match this outfit, but you need one today</p>{/if}
     {#if suggestion.layersHint}<p class="text-amber-700">Cold day: wear a warm layer underneath and take a hat</p>{/if}
     {#if suggestion.tightsHint}<p class="text-amber-700">Wear tights underneath</p>{/if}
-    {#if suggestion.outerwearMissing}<p class="text-red-600">It's cold, but no suitable coat in your wardrobe</p>{/if}
+    {#if suggestion.outerwearMissing}<p class="text-red-600">It's cold, and you have no clean coat that suits this look</p>{/if}
+    {#if suggestion.jacketMissing}<p>It's cool: take a light jacket (none in your closet fits this outfit)</p>{/if}
     {#if suggestion.shoesMissing}<p class="text-red-600">No suitable shoes in your wardrobe for this look</p>{/if}
   </div>
 
@@ -153,12 +173,29 @@
         <p class="text-sm text-gray-600 mb-2">What don't you like? Your answer shapes the next suggestions.</p>
         <div class="flex flex-wrap gap-2">
           {#each REASONS as r}
-            <button on:click={() => say(r.id)} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">{r.label}</button>
+            <button on:click={() => sayReason(r.id)} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">{r.label}</button>
           {/each}
           <button on:click={() => (asking = 'weather')} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">Not for today's weather</button>
           <button on:click={() => (asking = 'pieces')} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">One piece</button>
           <button on:click={() => say(null)} class="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-700">Skip</button>
           <button on:click={() => (asking = null)} class="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-700">Cancel</button>
+        </div>
+      </div>
+    {:else if asking === 'colours'}
+      <div class="mt-3 border-t border-gray-100 pt-3">
+        <p class="text-sm text-gray-600 mb-2">Which colours? Pick one, or the ones that do not go together.</p>
+        <div class="flex flex-wrap gap-2">
+          {#each colours as c}
+            <button on:click={() => togglePicked(c.hex)} aria-pressed={picked.includes(c.hex)}
+              class="px-3 py-1.5 rounded-md bg-white border text-sm text-gray-700 inline-flex items-center gap-2 {picked.includes(c.hex) ? 'border-gray-900 font-medium' : 'border-gray-300 hover:border-gray-500'}">
+              <span class="w-3.5 h-3.5 rounded-full border border-gray-200" style="background: {c.hex}"></span>{c.name}
+            </button>
+          {/each}
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button on:click={() => sayColours(picked)} disabled={!picked.length} class="px-3 py-1.5 rounded-md text-white text-sm disabled:opacity-40" style="background: var(--accent);">Done</button>
+          <button on:click={() => sayColours([])} class="px-3 py-1.5 rounded-md bg-white border border-gray-300 text-sm text-gray-700 hover:border-gray-500">All together</button>
+          <button on:click={() => (asking = 'reasons')} class="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-700">Back</button>
         </div>
       </div>
     {:else if asking === 'weather'}

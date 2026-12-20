@@ -46,17 +46,15 @@ export interface LookColors {
 
 export const LOOK_COLORS: Record<LookId, LookColors> = {
   everyday: { loves: ['black', 'white', 'grey', 'navy', 'denim', 'beige', 'brown', 'olive', 'muted', 'pastel'], avoids: [] },
-  smart: { loves: ['navy', 'grey', 'beige', 'white', 'black', 'brown', 'olive', 'deep', 'muted'], avoids: ['bright', 'red'] },
   out: { loves: ['black', 'deep', 'red'], avoids: ['pastel'] },
-  formal: { loves: ['black', 'navy', 'grey', 'white', 'deep'], avoids: ['bright', 'pastel', 'denim'] },
+  // pastel is neutral: a light blue or pale pink shirt is a classic
+  formal: { loves: ['black', 'navy', 'grey', 'white', 'beige', 'brown', 'deep'], avoids: ['bright', 'denim'] },
   sport: { loves: ['black', 'white', 'grey', 'navy', 'bright', 'red'], avoids: [] },
-  indoor: { loves: ['beige', 'grey', 'white', 'navy', 'olive', 'muted', 'pastel'], avoids: ['bright', 'red'] },
   streetwear: { loves: ['black', 'white', 'grey', 'olive', 'brown', 'beige', 'bright', 'red'], avoids: ['pastel'] },
-  minimal: { loves: ['black', 'white', 'grey', 'beige', 'navy'], avoids: ['bright', 'red'] },
   maximalist: { loves: ['bright', 'red', 'deep', 'pastel'], avoids: [] }
 };
 
-/** A main piece (not the shoes) in a saturated colour: Minimal keeps these quiet. */
+/** A main piece (not the shoes) in a saturated colour. */
 export function hasLoudMainPiece(items: Item[]): boolean {
   return items.some((item) => {
     if (item.category === 'shoes') return false;
@@ -109,11 +107,6 @@ const mainColour = (item: Item) => {
   return hex ? colourName(hex) : null;
 };
 
-/** The different non-neutral colours of an outfit's main pieces (shoes left out). */
-export function outfitColourNames(items: Item[]): string[] {
-  return [...new Set(mainPieces(items).map(mainColour).filter((n): n is string => !isNeutralName(n)))];
-}
-
 /**
  * Two shades of one colour where one of them is bright (burgundy with a bright red): bold tonal dressing,
  * fine for going out, too loud for a calm look.
@@ -139,6 +132,13 @@ function washesOutWithBeige(hex: string): boolean {
 export function hasWashedOutPair(items: Item[]): boolean {
   const mains = mainPieces(items).map((i) => itemColors(i)[0]).filter((c): c is string => !!c);
   return mains.some((c) => colorFamily(c) === 'beige') && mains.some(washesOutWithBeige);
+}
+
+/** Looks where the coat or jacket is the quiet part: a bright or red one is used only when there is no other. */
+const QUIET_COAT_LOOKS: LookId[] = ['out', 'formal'];
+export function isLoudCoat(item: Item, look: LookId): boolean {
+  if (item.category !== 'outerwear' || !QUIET_COAT_LOOKS.includes(look)) return false;
+  return itemColors(item).some((hex) => ['bright', 'red'].includes(colorFamily(hex) ?? ''));
 }
 
 const LOVED = 1;
@@ -185,9 +185,10 @@ export function lookColorScore(items: Item[], look: LookId): number {
     const each = (item.category === 'shoes' ? SHOES_WEIGHT : 1) / families.length;
     for (const [hex, f] of families) {
       const degree = 0.5 + 0.5 * familyStrength(hex, f);
-      const value = table.loves.includes(f)
+      const loudCoat = (f === 'red' || f === 'bright') && isLoudCoat(item, look);
+      const value = table.loves.includes(f) && !loudCoat
         ? NEUTRAL + (LOVED - NEUTRAL) * degree
-        : table.avoids.includes(f)
+        : table.avoids.includes(f) || loudCoat
           ? NEUTRAL - (NEUTRAL - PUSHED_BACK) * degree
           : NEUTRAL;
       total += each;

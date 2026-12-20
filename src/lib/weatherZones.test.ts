@@ -64,10 +64,11 @@ const lightJackets = () => [
 ];
 
 describe('boots in the cold (below the coat threshold)', () => {
-  for (const look of ['everyday', 'streetwear', 'smart', 'minimal', 'out'] as LookId[]) {
+  for (const look of ['everyday', 'streetwear', 'out'] as LookId[]) {
     it(`${look} at -5 C picks boots over sneakers and loafers`, () => {
-      const tops = look === 'smart' ? [...knits(), ...shirts()] : knits();
-      const bottoms = look === 'smart' || look === 'minimal' ? smartBottoms() : jeans();
+      const tops = look === 'out' ? [...knits(), ...shirts()] : knits();
+      // Streetwear needs a loose piece
+      const bottoms = look === 'out' ? smartBottoms() : look === 'streetwear' ? jeans().map((j) => ({ ...j, fit: 'loose' as const })) : jeans();
       const list = suggest([...tops, ...bottoms, ...coats(), ...shoes('sneakers', 'loafers', 'boots')], ctx(look, -5));
       expect(list.length).toBeGreaterThan(0);
       expect(typesOf('shoes', list).every((t) => t === 'boots'), `${look}: ${typesOf('shoes', list)}`).toBe(true);
@@ -126,8 +127,8 @@ describe('the jacket suits the look', () => {
     for (const t of got) expect(['denim-jacket', 'cardigan', 'light-jacket']).toContain(t);
   });
 
-  it('Smart: blazer, cardigan or trench', () => {
-    const got = spring('smart', shirts(), smartBottoms());
+  it('Formal: blazer, cardigan or trench', () => {
+    const got = spring('formal', shirts(), smartBottoms());
     expect(got.length).toBeGreaterThan(0);
     for (const t of got) expect(['blazer', 'cardigan', 'trench']).toContain(t);
   });
@@ -136,12 +137,12 @@ describe('the jacket suits the look', () => {
     const got = spring('streetwear', tees().map((t) => ({ ...t, fit: 'loose' as const })));
     expect(got.length).toBeGreaterThan(0);
     for (const t of got) expect(['denim-jacket', 'leather-jacket', 'light-jacket']).toContain(t);
-    const cold = typesOf('outerwear', suggest([...knits(), ...jeans(), ...coats(), ...shoes('boots')], ctx('streetwear', -5)));
+    const cold = typesOf('outerwear', suggest([...knits(), ...jeans().map((j) => ({ ...j, fit: 'loose' as const })), ...coats(), ...shoes('boots')], ctx('streetwear', -5)));
     expect(cold.length).toBeGreaterThan(0);
     expect(cold.every((t) => t === 'puffer')).toBe(true);
   });
 
-  it('Going out takes the coat over the puffer in the cold', () => {
+  it('Night out takes the coat over the puffer in the cold', () => {
     const cold = typesOf('outerwear', suggest([...shirts(), ...jeans(), ...coats(), ...shoes('boots')], ctx('out', -5)));
     expect(cold.length).toBeGreaterThan(0);
     expect(cold.every((t) => t === 'coat')).toBe(true);

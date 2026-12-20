@@ -39,12 +39,10 @@ describe('denim shorts (jorts)', () => {
     expect(typesClash([jorts(), piece('shoes', 'heels')], 'out')).toBe(true);
     expect(typesClash([jorts(), piece('shoes', 'heels')], 'maximalist')).toBe(false);
   });
-  it('looks: not Smart or Formal, favoured by Streetwear, allowed for Going out', () => {
+  it('looks: not Formal, favoured by Streetwear when loose, allowed for Night out', () => {
     const c = (look: LookId) => filterItems([jorts()], ctx(look, 28)).length;
-    expect(c('smart')).toBe(0);
     expect(c('formal')).toBe(0);
     expect(c('out')).toBe(1);
-    expect(c('indoor')).toBe(1); // like shorts (user decision 2026-12-15)
-    expect(getLook('streetwear').favored).toContain('denim-shorts');
+    expect(getLook('streetwear').favoredWhenLoose).toContain('denim-shorts');
   });
 });

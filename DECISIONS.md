@@ -205,3 +205,29 @@ outfit hidden), weather (nothing learned, the outfit may come back), one piece (
 again, and the card swaps it right away for the best other piece of its kind that goes with the rest: swapPiece). Skipped or old
 rows count as colours. Two nullable columns (reason, piece_id); without them the dislike is still saved and the reason kept for the visit.
 Tests: personalK2.test.ts (12) and three page tests.
+
+## 13. Six looks with a clear "when do I wear this" (2026-12-19)
+
+Problem: several looks gave the same outfits (Smart, Minimal and Everyday), jeans and bright sweaters reached the neat looks, and
+Formal was often empty for a closet without tailored trousers.
+Choice: Everyday, Formal, Night out, Sport, Streetwear, Maximalist (LOOKS.md). Smart became part of Formal, which now means a
+presentation, an exam or an interview and takes chinos. Minimal and Indoor left. Night out needs an evening piece in every outfit.
+A main piece can now be a last resort: it comes after every other outfit of the list. Feedback saved for a look that no longer
+exists still counts for colours, not for types.
+Measured (32 lists on small random closets without skirts, dresses and heels): empty Formal lists 6 -> 0; knits in Night out 53% -> 0%.
+Tests: sixLooks.test.ts.
+
+Check with other closets (2026-12-19): 16 closets (small, large, a man's, modest, all black, colourful, without a coat, ...) x 6 looks x
+5 temperatures x dry and rain x 2 settings = 1920 lists. Found and fixed: a clashing jacket in the closet removed good outfits, Everyday
+refused ordinary clothes, a man's dark sweater never counted for Night out, wrong advice on empty lists. Tests: otherClosets.test.ts.
+
+### Small closets and daring outfits (2026-12-19)
+
+- An outfit worn lately steps back in the order (15 points the day after, fading over 14 days); its score stays real. In simulated
+  12-piece closets the repeats within a week went from 4.2 to 0.4 in 14 days.
+- A piece may come back up to five times when the list would stay short (three before), so two pairs of trousers fill a list.
+- Streetwear: loose on loose earns all the fit points, a loose bottom with another top 80%, another bottom none. Streetwear and
+  Maximalist show their best outfits first, even when two of them share a piece.
+- Formal: a plain black, white, grey, navy or beige sweater goes with chinos too, after the shirts. The app cannot see how dressy a
+  sweater is, so the rule looks at colour and print.
+- Maximalist: every outfit has a print, or colour in both the top and the bottom; print on print leads.

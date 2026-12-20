@@ -52,32 +52,29 @@ describe('colour families', () => {
 
 describe('look colour score (liked 1, neutral 0.6, pushed back 0.2; a colour counts by how typical it is)', () => {
   it('uses the three levels for typical colours', () => {
-    expect(lookColorScore([piece(NAVY)], 'smart')).toBe(1);
-    expect(lookColorScore([piece(DENIM)], 'smart')).toBeCloseTo(0.6, 6);
-    expect(lookColorScore([piece(YELLOW)], 'smart')).toBeCloseTo(0.2, 1);
+    expect(lookColorScore([piece(NAVY)], 'formal')).toBe(1);
+    expect(lookColorScore([piece(DENIM)], 'out')).toBeCloseTo(0.6, 6);
+    expect(lookColorScore([piece(YELLOW)], 'formal')).toBeCloseTo(0.2, 1);
   });
 
   it('shoes weigh half a piece, and a print is split among its colours', () => {
-    expect(lookColorScore([piece(NAVY), piece(YELLOW, 'shoes')], 'smart')).toBeCloseTo((1 + 0.5 * 0.2) / 1.5, 2);
-    expect(lookColorScore([piece([NAVY, YELLOW])], 'smart')).toBeCloseTo(0.6, 2);
+    expect(lookColorScore([piece(NAVY), piece(YELLOW, 'shoes')], 'formal')).toBeCloseTo((1 + 0.5 * 0.2) / 1.5, 2);
+    expect(lookColorScore([piece([NAVY, YELLOW])], 'formal')).toBeCloseTo(0.6, 2);
   });
 
   it('is neutral without a usable colour', () => {
-    expect(lookColorScore([], 'smart')).toBeCloseTo(0.6, 6);
+    expect(lookColorScore([], 'formal')).toBeCloseTo(0.6, 6);
   });
 
   const prefers = (look: LookId, a: string, b: string) => expect(lookColorScore([piece(a)], look), `${look}: ${a} over ${b}`).toBeGreaterThan(lookColorScore([piece(b)], look));
 
   it('gives each look its own character', () => {
     prefers('everyday', DENIM, YELLOW);
-    prefers('smart', BURGUNDY, YELLOW);
     prefers('out', BURGUNDY, LILAC);
     prefers('out', RED, LILAC);
     prefers('formal', NAVY, YELLOW);
     prefers('sport', YELLOW, BROWN);
-    prefers('indoor', LILAC, YELLOW);
     prefers('streetwear', YELLOW, LILAC);
-    prefers('minimal', BEIGE, RED);
     prefers('maximalist', YELLOW, BLACK);
   });
 });
@@ -95,13 +92,13 @@ describe('in the outfit score', () => {
   const colourPoints = (look: LookId, a: string, b: string) =>
     computeScore(ctx(look), piece(a), piece(b, 'bottom'), null, piece(BLACK, 'shoes')).color;
 
-  it('the same burgundy and navy outfit earns more colour points in Smart than in Maximalist', () => {
-    expect(colourPoints('smart', BURGUNDY, NAVY)).toBeGreaterThan(colourPoints('maximalist', BURGUNDY, NAVY));
+  it('the same burgundy and navy outfit earns more colour points in Formal than in Maximalist', () => {
+    expect(colourPoints('formal', BURGUNDY, NAVY)).toBeGreaterThan(colourPoints('maximalist', BURGUNDY, NAVY));
   });
 
-  it('bright colours earn more in Sport and Maximalist than in Minimal', () => {
-    expect(colourPoints('sport', YELLOW, BLACK)).toBeGreaterThan(colourPoints('minimal', YELLOW, BLACK));
-    expect(colourPoints('maximalist', YELLOW, RED)).toBeGreaterThan(colourPoints('minimal', YELLOW, RED));
+  it('bright colours earn more in Sport and Maximalist than in Formal', () => {
+    expect(colourPoints('sport', YELLOW, BLACK)).toBeGreaterThan(colourPoints('formal', YELLOW, BLACK));
+    expect(colourPoints('maximalist', YELLOW, RED)).toBeGreaterThan(colourPoints('formal', YELLOW, RED));
   });
 
   it('nothing is banned: a pushed-back colour still gets points', () => {
@@ -109,53 +106,15 @@ describe('in the outfit score', () => {
   });
 
   it('two bright opposites and two warm colours are only held against the calm looks', () => {
-    const opposite = (id: 'everyday' | 'streetwear' | 'smart' | 'minimal') =>
+    const opposite = (id: 'everyday' | 'streetwear' | 'formal') =>
       scoreOutfitColorForPalette([piece(RED), piece('#28c040', 'bottom')], getStyle(id)!.palette).harmony;
     expect(opposite('everyday')).toBe('complementary-loud');
     const loud = [piece(RED), piece('#28c040', 'bottom'), piece(BLACK, 'shoes')];
     const soft = [piece(BURGUNDY), piece('#1f9e5c', 'bottom'), piece(BLACK, 'shoes')];
-    const gap = (id: 'everyday' | 'streetwear' | 'smart' | 'minimal') =>
+    const gap = (id: 'everyday' | 'streetwear' | 'formal') =>
       scoreOutfitColorForPalette(soft, getStyle(id)!.palette).score - scoreOutfitColorForPalette(loud, getStyle(id)!.palette).score;
-    expect(gap('smart')).toBeGreaterThan(gap('everyday'));
-    expect(gap('minimal')).toBeGreaterThan(gap('streetwear'));
-  });
-
-  describe('Minimal keeps its main pieces quiet', () => {
-    const outfit = (look: LookId, top: string, bottom: string, shoes = BLACK) =>
-      computeScore(ctx(look), piece(top), piece(bottom, 'bottom'), null, piece(shoes, 'shoes'));
-
-    it('a vivid red or bright main piece is off-style in Minimal', () => {
-      for (const [top, bottom] of [[WHITE, RED], [YELLOW, BLACK]]) {
-        const r = outfit('minimal', top, bottom);
-        expect(r.offStyle, `${top} ${bottom}`).toBe(true);
-        expect(r.total).toBeLessThanOrEqual(69);
-      }
-    });
-
-    it('dark burgundy or a bright pair of shoes stays possible', () => {
-      expect(outfit('minimal', WHITE, BURGUNDY).offStyle).toBe(false);
-      expect(outfit('minimal', WHITE, BLACK, RED).offStyle).toBe(false);
-    });
-
-    it('only Minimal is this strict', () => {
-      expect(outfit('smart', WHITE, RED).offStyle).toBe(false);
-      expect(outfit('everyday', WHITE, RED).offStyle).toBe(false);
-    });
-
-    it('a list shows off-style outfits only after every good one', () => {
-      const typed = (color: string, category: string, type: string) => ({ ...piece(color, category), type });
-      const red = typed(RED, 'bottom', 'trousers');
-      const closet = [
-        typed(WHITE, 'top', 'tshirt'), typed(BLACK, 'top', 'tshirt'), typed(GREY, 'top', 'tshirt'),
-        typed(BLACK, 'bottom', 'trousers'), typed(BEIGE, 'bottom', 'trousers'), red
-      ];
-      const c = ctx('minimal');
-      const usesRed = (s: { items: Item[] }) => s.items.some((i) => i.id === red.id);
-      expect(generateOutfitCombinations(filterItems(closet, c), c, 6).some(usesRed)).toBe(false);
-      const all = generateOutfitCombinations(filterItems(closet, c), c, 9);
-      expect(all.slice(0, 6).some(usesRed)).toBe(false);
-      expect(all.slice(6).every(usesRed)).toBe(true);
-    });
+    expect(gap('formal')).toBeGreaterThan(gap('everyday'));
+    expect(gap('formal')).toBeGreaterThan(gap('streetwear'));
   });
 
   it('Maximalist likes colours of similar lightness; every other look likes light-dark contrast', () => {

@@ -8,9 +8,9 @@ import type { Item } from './types';
  * 1. Universal rules, the same for every style: the harmony type of all the colours (neutral, one accent,
  *    monochrome, analogous, complementary, mixed, clash) scored with the default table.
  * 2. The style's palette, three knobs:
- *    - neutralMin / neutralMax: how much of the outfit should be neutral (Minimal mostly, Maximalist little),
+ *    - neutralMin / neutralMax: how much of the outfit should be neutral (Formal mostly, Maximalist little),
  *    - vivid: how well vivid (not muted) colour is liked, 1 = no problem,
- *    - clash: how much of a harmony problem is forgiven (Maximalist a lot, Minimal none).
+ *    - clash: how much of a harmony problem is forgiven (Maximalist a lot, Formal none).
  *
  * The numbers are starting values, to be checked with the user test.
  */
@@ -21,8 +21,6 @@ export interface PaletteProfile {
   clash: number;
   /** A calm style: two different warm colours together (pink + orange) are a clear miss. */
   calm?: boolean;
-  /** A quiet style: a main piece in a saturated colour (a vivid red trouser) is a clear miss. */
-  quietPieces?: boolean;
   /** A loud style: an outfit with no colour at all is a clear miss; odd colours together are the point. */
   loud?: boolean;
 }
@@ -79,7 +77,7 @@ function neutralFit(share: number, p: PaletteProfile): number {
 /** Colour score (0..1) of an outfit for a style palette; without a palette only the universal layer counts. */
 export function scoreOutfitColorForPalette(items: Item[], palette?: PaletteProfile | null): OutfitColorResult {
   if (!palette) return scoreOutfitColor(items);
-  // Two warm colours and two bright opposites are only held against calm styles (Smart, Formal, Minimal).
+  // Two warm colours and two bright opposites are only held against calm styles (Formal).
   // The reference palettes (Wada) do not avoid them, so the other looks leave them to the user's taste.
   const base = scoreOutfitColor(items, {}, undefined, {
     warmScale: palette.calm ? 1 - 0.5 * palette.vivid : 0,

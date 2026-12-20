@@ -9,7 +9,7 @@ import type { Item } from './types';
 
 /**
  * How far a dislike reaches (user decision 2026-12-14): it depends on the reason and it does not last for ever.
- * - style: hidden only in the look it was rejected in (a hoodie outfit can be wrong for Smart and fine for Everyday)
+ * - style: hidden only in the look it was rejected in (a hoodie outfit can be wrong for Formal and fine for Everyday)
  * - colours (or no reason): hidden in every look, because colours do not change with the look
  * - every hiding and every "not this piece with this outfit" ends after HIDE_DAYS (30) days
  */
@@ -36,13 +36,13 @@ describe('how far a dislike reaches', () => {
   });
 
   it('colours: hidden in every look', () => {
-    const taste = buildTaste([dislike([hoodie, jeans], 'colours', 'smart')], NOW);
-    expect(isHidden([hoodie, jeans], 'smart', taste)).toBe(true);
+    const taste = buildTaste([dislike([hoodie, jeans], 'colours', 'formal')], NOW);
+    expect(isHidden([hoodie, jeans], 'formal', taste)).toBe(true);
     expect(isHidden([hoodie, jeans], 'everyday', taste)).toBe(true);
   });
 
   it('no reason: as colours', () => {
-    expect(isHidden([hoodie, jeans], 'everyday', buildTaste([dislike([hoodie, jeans], null, 'smart')], NOW))).toBe(true);
+    expect(isHidden([hoodie, jeans], 'everyday', buildTaste([dislike([hoodie, jeans], null, 'formal')], NOW))).toBe(true);
   });
 
   it('after 30 days the outfit can come back', () => {

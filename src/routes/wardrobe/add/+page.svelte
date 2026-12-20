@@ -440,7 +440,7 @@
               {@const likely = typeDecision?.mode === 'ask' && typeDecision.candidates.some((c) => c.id === t.id)}
               <button type="button" on:click={() => chooseType(t.id)}
                 class="option {type === t.id ? 'option-on' : likely && !typeTouched ? 'border-pink-600 text-pink-700' : ''}">
-                {t.label}
+                {t.label}{#if t.hint}<span class="block text-xs font-normal opacity-75">{t.hint}</span>{/if}
               </button>
             {/each}
           </div>
@@ -475,6 +475,7 @@
             </button>
           {/each}
         </div>
+        <p class="hint mt-1.5">When do you wear it? Winter also means: in the cold with tights or a layer.</p>
       </div>
 
       <!-- Colour -->
@@ -497,6 +498,7 @@
           <button type="button" on:click={() => { is_patterned = false; patternSuggested = false; }} class="option {!is_patterned ? 'option-on' : ''}">Plain</button>
           <button type="button" on:click={() => { is_patterned = true; patternSuggested = false; }} class="option {is_patterned ? 'option-on' : ''}">Patterned</button>
         </div>
+        <p class="mt-1.5 text-xs text-gray-500">One colour is plain, also when it is sequin, satin, lace or knit. Stripes, checks, flowers and prints are patterned.</p>
       </div>
 
       {#if message}

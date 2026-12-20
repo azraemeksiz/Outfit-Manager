@@ -1,5 +1,7 @@
 import { GARMENT_TYPES } from './garmentTypes';
-import { isStatementPiece } from './lookColors';
+import { itemColors } from './colorHarmony';
+import { labOf } from './colorLab';
+import { colorFamily, isLoudCoat, isStatementPiece } from './lookColors';
 import type { SilhouetteType } from './silhouette';
 import { getStyle } from './styles';
 import type { StyleId } from './styles';
@@ -11,19 +13,16 @@ import type { Item } from './types';
  * - `exclude`: garment types that never appear in it (hard filter),
  * - `favored`: garment types that earn the full look points; every other type is neutral,
  * - `silhouette`: fit preference per outfit shape when it differs from the style's (or the look has no style),
- * - `indoor`: no coat and no weather filter (the old Indoor occasion).
+ * - `needsOneOf`: every outfit holds at least one of these (Night out: an evening piece).
  * Item occasion tags are no longer used. All lists and numbers are starting hypotheses (DECISIONS.md),
  * based on dress-code guidance where it exists and checked by the user test.
  */
 export type LookId =
   | 'everyday'
-  | 'smart'
-  | 'out'
   | 'formal'
+  | 'out'
   | 'sport'
-  | 'indoor'
   | 'streetwear'
-  | 'minimal'
   | 'maximalist';
 
 export interface Look {
@@ -35,33 +34,59 @@ export interface Look {
   favored: string[];
   /** Types favoured only in a loose fit (a loose T-shirt is street style, a regular one is not). */
   favoredWhenLoose?: string[];
-  /** Types put at the back: used only when nothing else suits (Smart: sneakers). */
+  /** Types favoured only in a dark colour (Night out: dark jeans). */
+  favoredWhenDark?: string[];
+  /** Types that are enough for the look although it does not favour them (Formal: a plain calm sweater). */
+  alsoEnough?: string[];
+  /** Any allowed outfit suits the look, unless all its main pieces are from this list (Everyday: a tracksuit). */
+  notOnly?: string[];
+  /** Every outfit needs one of these types (not counting the shoes), or one of the second list in a dark colour. */
+  needsOneOf?: string[];
+  needsOneOfWhenDark?: string[];
+  /** With needsOneOf: a loose top, bottom or dress of any type counts too (Streetwear). */
+  looseCounts?: boolean;
+  /** The fit points go to loose bottoms only, most of all under a loose top (Streetwear), instead of the silhouette table. */
+  looseBottomOnly?: boolean;
+  /** The best outfits come first, even when they share a piece; otherwise every piece has its turn first (Streetwear). */
+  bestFirst?: boolean;
+  /** With needsOneOf: a plain dark sweater counts with dark fabric trousers (Night out). */
+  darkKnitCounts?: boolean;
+  /** In the cold these may go under one of the look's coats, although they leave skin bare (Night out: a halter top). */
+  underCoat?: string[];
+  /** Types put at the back: used only when nothing else suits (Night out: sneakers, a sweater). */
   pushedBack?: string[];
+  /** Types put at the back unless they are loose (Streetwear: a shirt or a sweater). */
+  pushedBackUnlessLoose?: string[];
+  /** Types put at the back unless they are dark (Night out: light jeans, beige trousers, a pale sweater). */
+  pushedBackUnlessDark?: string[];
+  /** Types that only come plain and in a neutral colour (Formal: a sweater, chinos). */
+  plainNeutralOnly?: string[];
+  /** Only daring outfits: a printed main piece, or two colourful ones; the coat and shoes do not count (Maximalist). */
+  bold?: boolean;
+  /** At most one printed piece (shoes aside): two prints are a miss, whatever their colours (Night out). */
+  onePrint?: boolean;
+  /** Types that only come plain, in any colour (Night out: a tank). */
+  plainOnly?: string[];
+  /** What to add to the closet when no outfit suits the look; ends the sentence "Add ...". */
+  toAdd?: string;
   /** Outer layers it likes between the coat threshold and the light jacket limit (spring, autumn). */
   jackets?: string[];
   /** Outer layers it likes below the coat threshold (a long coat, a puffer). */
   coats?: string[];
-  /** Warm coats put at the back in the cold (Going out: a puffer when a long coat exists). */
+  /** Warm coats put at the back in the cold (Night out: a puffer when a long coat exists). */
   coatsPushedBack?: string[];
   /** Keeps its own shoes in the cold (Formal: heels or loafers, boots are not pushed to the front). */
   keepsShoesInCold?: boolean;
-  /** Only plain pieces: anything patterned is out of the look. */
-  plainOnly?: boolean;
-  /** At most one colour (and tones of it) next to neutrals. */
-  oneColour?: boolean;
   /** A piece that draws the eye is favoured whatever its type. */
   favorsStatement?: boolean;
   silhouette?: Record<SilhouetteType, number>;
-  indoor?: boolean;
 }
 
 const ALL_TYPES = Object.values(GARMENT_TYPES).flatMap((list) => list ?? []);
 const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
-const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'halter', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
-/** What people wear at home: comfortable pieces and slippers (or no shoes at all). */
-const HOME_TYPES = ['tshirt', 'longsleeve', 'tank', 'knit', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'denim-shorts', 'leggings', 'casual-dress', 'cardigan', 'slippers'];
+const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
 
 export const LOOKS: Look[] = [
   {
@@ -72,51 +97,59 @@ export const LOOKS: Look[] = [
     // tailored (formal) trousers and blazers are not for Everyday; casual trousers and casual jackets are fine
     exclude: ['evening-dress', 'trousers', 'tailored-skirt', 'blazer', 'dressy-top', 'party-skirt'],
     // heels stay neutral: some wear them with jeans
-    favored: ['tshirt', 'longsleeve', 'polo', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress'],
+    favored: ['tshirt', 'longsleeve', 'blouse', 'polo', 'knit', 'jeans', 'casual-trousers', 'sneakers', 'casual-dress'],
+    // any allowed piece makes an everyday outfit, except a whole tracksuit
+    notOnly: ['hoodie', 'sweatshirt', 'sweatpants', 'tank', 'halter'],
     jackets: ['denim-jacket', 'cardigan', 'light-jacket'],
     coats: ['puffer', 'coat']
   },
   {
-    // Semi-formal (was Work/School): neater than Everyday, not Formal. A plain T-shirt, jeans or sneakers can
-    // still appear (neutral), which Formal never allows.
-    id: 'smart',
-    label: 'Smart',
-    emoji: '👔',
-    style: 'smart',
-    exclude: ['tank', 'halter', 'shorts', 'denim-shorts', 'sweatpants', 'cargo', 'leggings', 'sandals', 'slippers', 'hoodie', 'sweatshirt', 'party-skirt', 'evening-dress'],
-    favored: ['trousers', 'casual-trousers', 'shirt', 'sleeveless-blouse', 'polo', 'knit', 'tailored-skirt', 'smart-dress', 'loafers', 'flats'],
-    pushedBack: ['sneakers'],
-    jackets: ['blazer', 'cardigan', 'trench'],
-    coats: ['coat']
-  },
-  {
-    // Dinner, friends, a party. An evening dress is too much here: weddings and galas are Formal.
-    id: 'out',
-    label: 'Going out',
-    emoji: '✨',
-    style: null,
-    exclude: ['sweatpants', 'cargo', 'slippers', 'evening-dress', 'hoodie', 'sweatshirt', 'leggings'],
-    // a fine knit for a man's going-out outfit (2026-12-14); not chinos or loafers: they let a T-shirt with chinos
-    // in and took the place of heels (check agent); shorts stay allowed
-    favored: ['dressy-top', 'halter', 'sleeveless-blouse', 'party-skirt', 'skirt', 'smart-dress', 'heels', 'boots', 'shirt', 'knit'],
-    jackets: ['leather-jacket', 'blazer'],
-    coats: ['coat'],
-    coatsPushedBack: ['puffer'],
-    silhouette: { fitted: 1, regular: 0.9, contrast: 0.95, relaxed: 0.75, oversized: 0.6 }
-  },
-  {
-    // Only formal pieces: every casual type and boots are out. A big blazer or wide trousers are fine,
-    // especially over or under a fitted piece. Colours: the formal style (neutral base, one fitting accent).
+    // What you wear to a presentation, an oral exam or an interview. Every casual type is out, and so are party and
+    // gala pieces. Chinos are fine with a shirt. A big blazer or wide trousers are fine, especially with a fitted piece.
     id: 'formal',
     label: 'Formal',
     emoji: '🎩',
     style: 'formal',
-    exclude: [...casualTypes, 'casual-trousers', 'cardigan', 'polo', 'party-skirt'],
-    favored: ['evening-dress', 'smart-dress', 'heels', 'trousers', 'tailored-skirt', 'shirt', 'sleeveless-blouse', 'loafers'],
-    jackets: ['blazer'],
+    exclude: [...casualTypes, 'polo', 'blouse', 'dressy-top', 'party-skirt', 'evening-dress'],
+    favored: ['shirt', 'sleeveless-blouse', 'trousers', 'tailored-skirt', 'smart-dress', 'loafers', 'flats', 'heels'],
+    // a sweater only when there is no shirt or blouse left, and only a plain neutral one
+    pushedBack: ['knit', 'cardigan'],
+    // with chinos as well as with suit trousers, whatever the coat
+    alsoEnough: ['knit'],
+    // casual trousers: plain chinos, not printed everyday trousers
+    plainNeutralOnly: ['knit', 'casual-trousers'],
+    jackets: ['blazer', 'trench'],
     coats: ['coat'],
+    underCoat: ['tailored-skirt', 'smart-dress'],
     keepsShoesInCold: true,
-    silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 }
+    silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 0.85, oversized: 0.7 },
+    toAdd: 'a shirt or blouse, and suit trousers, chinos or a pencil skirt'
+  },
+  {
+    // A party, a birthday, a bar, a nice dinner. Coffee with friends is Everyday. Every outfit needs one evening piece.
+    id: 'out',
+    label: 'Night out',
+    emoji: '✨',
+    style: null,
+    // a raincoat spoils the outfit: on a rainy evening the look's own jacket and an umbrella
+    exclude: ['sweatpants', 'cargo', 'slippers', 'hoodie', 'sweatshirt', 'leggings', 'raincoat'],
+    favored: ['dressy-top', 'halter', 'blouse', 'sleeveless-blouse', 'shirt', 'party-skirt', 'skirt', 'smart-dress', 'heels', 'boots'],
+    favoredWhenDark: ['jeans', 'trousers', 'polo'],
+    pushedBackUnlessDark: ['jeans', 'trousers', 'casual-trousers', 'knit'],
+    needsOneOf: ['dressy-top', 'halter', 'blouse', 'sleeveless-blouse', 'shirt', 'party-skirt', 'skirt', 'smart-dress', 'evening-dress', 'leather-jacket', 'blazer'],
+    needsOneOfWhenDark: ['polo'],
+    darkKnitCounts: true,
+    // a basic top is the quiet base under a blazer or leather jacket, or with a skirt: no prints, and a T-shirt only in a neutral colour
+    plainNeutralOnly: ['tshirt'],
+    plainOnly: ['longsleeve', 'tank'],
+    onePrint: true,
+    underCoat: ['halter', 'dressy-top', 'sleeveless-blouse', 'party-skirt', 'skirt', 'smart-dress'],
+    pushedBack: ['tshirt', 'shorts', 'denim-shorts', 'sneakers', 'evening-dress', 'denim-jacket', 'cardigan', 'light-jacket'],
+    jackets: ['leather-jacket', 'blazer'],
+    coats: ['coat'],
+    coatsPushedBack: ['puffer'],
+    silhouette: { fitted: 1, regular: 0.9, contrast: 0.95, relaxed: 0.75, oversized: 0.6 },
+    toAdd: 'a satin or lace top, a blouse or shirt, a skirt or a party skirt'
   },
   {
     id: 'sport',
@@ -127,18 +160,9 @@ export const LOOKS: Look[] = [
     favored: ['tshirt', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers'],
     jackets: ['light-jacket'],
     coats: ['puffer'],
+    toAdd: 'sports clothes: a T-shirt or hoodie, and sweatpants, leggings or shorts',
     // fit does not matter
     silhouette: { fitted: 1, regular: 1, contrast: 1, relaxed: 1, oversized: 1 }
-  },
-  {
-    // Fit does not matter at home: no fit criterion at all (no style, no silhouette table).
-    id: 'indoor',
-    label: 'Indoor',
-    emoji: '🏠',
-    style: null,
-    indoor: true,
-    exclude: allTypesExcept(HOME_TYPES),
-    favored: ['sweatpants', 'hoodie', 'sweatshirt', 'tshirt', 'longsleeve', 'leggings', 'slippers', 'cardigan']
   },
   {
     // Street style: loose T-shirts and trousers, sweatpants, crop tops, jackets and statement pieces.
@@ -148,26 +172,22 @@ export const LOOKS: Look[] = [
     emoji: '🧢',
     style: 'streetwear',
     // no long wool coat: in the cold a puffer
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'party-skirt', 'blazer', 'loafers', 'coat'],
-    favored: ['hoodie', 'sweatshirt', 'sweatpants', 'cargo', 'tank', 'denim-shorts', 'sneakers'],
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'party-skirt', 'blazer', 'loafers', 'coat', 'dressy-top', 'blouse', 'sleeveless-blouse', 'halter', 'casual-dress', 'trench', 'slippers'],
+    favored: ['hoodie', 'sweatshirt', 'tank', 'sneakers'],
     jackets: ['denim-jacket', 'leather-jacket', 'light-jacket'],
     coats: ['puffer'],
-    favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers'],
+    // a bottom is liked only when it is loose
+    favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers', 'sweatpants', 'cargo', 'denim-shorts', 'shorts', 'skirt'],
+    pushedBack: ['cardigan', 'sandals'],
+    pushedBackUnlessLoose: ['shirt', 'knit', 'polo'],
     favorsStatement: true,
-    silhouette: { oversized: 1, relaxed: 0.95, contrast: 0.9, regular: 0.7, fitted: 0.2 }
-  },
-  {
-    id: 'minimal',
-    label: 'Minimal',
-    emoji: '🤍',
-    style: 'minimal',
-    plainOnly: true,
-    oneColour: true,
-    // clean basics: nothing sporty or homey
-    exclude: ['evening-dress', 'sweatpants', 'leggings', 'hoodie', 'sweatshirt', 'party-skirt', 'slippers'],
-    favored: ['knit', 'trousers', 'casual-trousers', 'tshirt', 'loafers'],
-    jackets: ['trench', 'cardigan', 'blazer'],
-    coats: ['coat']
+    // regular basics with regular jeans are Everyday
+    needsOneOf: ['hoodie', 'sweatshirt', 'sweatpants', 'cargo', 'denim-shorts'],
+    looseCounts: true,
+    toAdd: 'a hoodie, cargo trousers, or a loose T-shirt or jeans (set the fit to Loose)',
+    // loose on loose gets all the fit points, a loose bottom with another top most of them; another bottom gets none
+    looseBottomOnly: true,
+    bestFirst: true
   },
   {
     // No type preference: the colour and print knobs make it loud.
@@ -175,8 +195,11 @@ export const LOOKS: Look[] = [
     label: 'Maximalist',
     emoji: '🌈',
     style: 'maximalist',
-    exclude: ['evening-dress'],
-    favored: []
+    exclude: ['evening-dress', 'slippers'],
+    favored: [],
+    bold: true,
+    bestFirst: true,
+    toAdd: 'a printed piece, or a colourful top and bottom'
   }
 ];
 
@@ -186,10 +209,10 @@ export function getLook(id: LookId): Look {
   return LOOKS.find((l) => l.id === id) ?? LOOKS.find((l) => l.id === DEFAULT_LOOK)!;
 }
 
-/** What the recommender needs from a look. "Indoor" keeps the old meaning: no coat, no weather filter. */
+/** What the recommender needs from a look. */
 export function lookContext(id: LookId): { look: LookId; occasion: string; style: StyleId | null } {
   const l = getLook(id);
-  return { look: l.id, occasion: l.indoor ? 'Indoor' : '', style: l.style };
+  return { look: l.id, occasion: '', style: l.style };
 }
 
 /** Fit preference of a look: its own table, else its style's, else none (no fit criterion). */
@@ -222,6 +245,50 @@ export function pushedBackTypes(look: Look, zone: WeatherZone = null): string[] 
   return [...(look.pushedBack ?? []), ...extra];
 }
 
+/** Types at the back that depend on the piece itself, not only on its type. */
+export function isPushedBack(p: Item, look: Look, zone: WeatherZone = null): boolean {
+  if (!p.type) return false;
+  return (
+    pushedBackTypes(look, zone).includes(p.type) ||
+    (p.fit !== 'loose' && !!look.pushedBackUnlessLoose?.includes(p.type)) ||
+    (!!look.pushedBackUnlessDark?.includes(p.type) && !isDark(p)) ||
+    isLoudCoat(p, look.id)
+  );
+}
+
+/** Lightness (CIELAB, 0..100) below which a colour counts as dark: black, navy, dark denim, burgundy. */
+const DARK_BELOW = 35;
+function isDark(p: Item): boolean {
+  const lab = labOf(itemColors(p)[0] ?? '');
+  return !!lab && lab.L < DARK_BELOW;
+}
+
+const COLOURS_OF_THEIR_OWN: (string | null)[] = ['bright', 'red', 'deep', 'pastel', 'muted'];
+/** How daring the top and bottom (or dress) are: 2 for each print, 1 for each plain colourful piece, 0 for a plain neutral. */
+export function boldness(pieces: Item[]): number {
+  return pieces
+    .filter((p) => ['top', 'bottom', 'dress'].includes(p.category))
+    .reduce((sum, p) => sum + (p.is_patterned ? 2 : itemColors(p).some((hex) => COLOURS_OF_THEIR_OWN.includes(colorFamily(hex))) ? (p.category === 'dress' ? 2 : 1) : 0), 0);
+}
+/** The least a daring look asks for: one print, or two colourful pieces. */
+const BOLD_ENOUGH = 2;
+export const isBoldEnough = (pieces: Item[], look: Look) => !look.bold || boldness(pieces) >= BOLD_ENOUGH;
+
+/** True when the outfit holds the piece the look asks for (looks without such a rule: always). */
+export function hasNeededPiece(pieces: Item[], look: Look): boolean {
+  if (!look.needsOneOf) return true;
+  const dark = (types: string[]) => pieces.some((p) => !!p.type && types.includes(p.type) && !p.is_patterned && isDark(p));
+  if (look.darkKnitCounts && dark(['knit']) && dark(['trousers', 'casual-trousers'])) return true;
+  return pieces.some(
+    (p) =>
+      !!p.type &&
+      p.category !== 'shoes' &&
+      (look.needsOneOf!.includes(p.type) ||
+        (!!look.needsOneOfWhenDark?.includes(p.type) && isDark(p)) ||
+        (!!look.looseCounts && p.fit === 'loose' && p.category !== 'outerwear'))
+  );
+}
+
 export function isFavored(p: Item, look: Look, zone: WeatherZone = null): boolean {
   if (p.category === 'outerwear') {
     const liked = zone === 'cold' ? look.coats : look.jackets;
@@ -231,6 +298,7 @@ export function isFavored(p: Item, look: Look, zone: WeatherZone = null): boolea
   if (zone === 'cold' && p.type === 'boots' && bootsAllowed(look)) return true;
   if (p.type && look.favored.includes(p.type)) return true;
   if (p.type && p.fit === 'loose' && look.favoredWhenLoose?.includes(p.type)) return true;
+  if (p.type && look.favoredWhenDark?.includes(p.type) && isDark(p)) return true;
   return !!look.favorsStatement && isStatementPiece(p);
 }
 
@@ -241,10 +309,19 @@ export function lookTypeScore(pieces: Item[], look: Look, zone: WeatherZone = nu
   return sum / pieces.length;
 }
 
+const CALM_NEUTRALS: (string | null)[] = ['black', 'white', 'grey', 'navy', 'beige'];
+/** Chinos are also neat in brown and olive. */
+const CALM_TROUSER_COLOURS: (string | null)[] = [...CALM_NEUTRALS, 'brown', 'olive'];
+const isPlainNeutral = (item: Item) => {
+  const calm = item.category === 'bottom' ? CALM_TROUSER_COLOURS : CALM_NEUTRALS;
+  return !item.is_patterned && itemColors(item).every((hex) => calm.includes(colorFamily(hex)));
+};
+
 /** True when the look never shows this piece (by its type; an old piece without a type always passes). */
 export function excludedByLook(item: Item, look: Look): boolean {
-  if (look.plainOnly && item.is_patterned) return true;
   // A piece without a type cannot be judged by a look: it waits until the user sets one (Review your pieces).
   if (!item.type && (GARMENT_TYPES[item.category as keyof typeof GARMENT_TYPES]?.length ?? 0) > 0) return true;
+  if (item.type && item.is_patterned && look.plainOnly?.includes(item.type)) return true;
+  if (item.type && look.plainNeutralOnly?.includes(item.type) && !isPlainNeutral(item)) return true;
   return !!item.type && look.exclude.includes(item.type);
 }

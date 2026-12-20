@@ -74,6 +74,8 @@ export interface Suggestion {
   type: 'top+bottom' | 'dress';
   /** True when it is cold enough to need outerwear but no suitable piece is available. */
   outerwearMissing?: boolean;
+  /** Light jacket weather, a light top or a dress, and no jacket in the closet that fits. */
+  jacketMissing?: boolean;
   /** Light jacket weather with bare legs (skirt, shorts, dress): the card suggests tights. */
   tightsHint?: boolean;
   /** One of up to two cards with a piece not worn and not shown for a while (variety over weeks). */

@@ -12,7 +12,7 @@ const clash = [piece('#d62828'), piece('#28d628'), piece('#2828d6')];
 
 describe('style tables', () => {
   it('defines the seven styles with unique ids (formal added for the Formal look, plan v4)', () => {
-    expect(STYLES.map((s) => s.id)).toEqual(['minimal', 'smart', 'streetwear', 'everyday', 'sporty', 'maximalist', 'formal']);
+    expect(STYLES.map((s) => s.id)).toEqual(['streetwear', 'everyday', 'sporty', 'maximalist', 'formal']);
   });
 
   it('gives every style a pattern profile, all values sensible', () => {
@@ -25,35 +25,35 @@ describe('style tables', () => {
     }
   });
 
-  it('pattern tolerance differs: minimal dislikes patterns, maximalist likes them', () => {
-    expect(patternScoreForStyle('minimal', 0)).toBeGreaterThan(patternScoreForStyle('minimal', 2));
+  it('pattern tolerance differs: formal dislikes patterns, maximalist likes them', () => {
+    expect(patternScoreForStyle('formal', 0)).toBeGreaterThan(patternScoreForStyle('formal', 2));
     expect(patternScoreForStyle('maximalist', 2)).toBeGreaterThan(patternScoreForStyle('maximalist', 0));
-    expect(patternScoreForStyle('minimal', 2)).toBeLessThan(patternScoreForStyle('maximalist', 2));
+    expect(patternScoreForStyle('formal', 2)).toBeLessThan(patternScoreForStyle('maximalist', 2));
   });
 
   it('the more print, the lower the score for a calm style (no longer capped at 2 pieces)', () => {
     expect(patternScoreForStyle('sporty', 5)).toBeLessThan(patternScoreForStyle('sporty', 2));
   });
 
-  it('vivid colour: streetwear and maximalist take it, minimal does not, sporty is in between', () => {
+  it('vivid colour: streetwear and maximalist take it, formal does not, sporty is in between', () => {
     const vivid = (id: Parameters<typeof getStyle>[0]) => getStyle(id)!.palette.vivid;
     expect(vivid('streetwear')).toBeGreaterThan(vivid('sporty'));
-    expect(vivid('sporty')).toBeGreaterThan(vivid('minimal'));
-    expect(vivid('maximalist')).toBeGreaterThan(vivid('minimal'));
+    expect(vivid('sporty')).toBeGreaterThan(vivid('formal'));
+    expect(vivid('maximalist')).toBeGreaterThan(vivid('formal'));
   });
 
-  it('neutral share: minimal wants the most neutral, maximalist the least (and caps it)', () => {
+  it('neutral share: formal wants the most neutral, maximalist the least (and caps it)', () => {
     const minNeutral = Math.min(...STYLES.map((s) => s.palette.neutralMin));
     const maxNeutral = Math.max(...STYLES.map((s) => s.palette.neutralMin));
     expect(getStyle('maximalist')!.palette.neutralMin).toBe(minNeutral);
-    expect(getStyle('minimal')!.palette.neutralMin).toBe(maxNeutral);
+    expect(getStyle('formal')!.palette.neutralMin).toBe(maxNeutral);
     expect(getStyle('maximalist')!.palette.neutralMax).toBeLessThan(1);
   });
 
-  it('clash is forgiven most by maximalist and not at all by minimal', () => {
+  it('clash is forgiven most by maximalist and not at all by formal', () => {
     const clashOf = (id: Parameters<typeof getStyle>[0]) => getStyle(id)!.palette.clash;
     expect(clashOf('maximalist')).toBe(Math.max(...STYLES.map((s) => s.palette.clash)));
-    expect(clashOf('minimal')).toBe(0);
+    expect(clashOf('formal')).toBe(0);
   });
 
   it('gives every style a silhouette table, all five types, values in (0, 1]', () => {
@@ -66,12 +66,12 @@ describe('style tables', () => {
     }
   });
 
-  it('silhouette preference differs: streetwear likes oversized, Everyday and minimal like regular', () => {
+  it('silhouette preference differs: streetwear likes oversized, Everyday and formal like regular', () => {
     expect(getStyle('streetwear')!.silhouetteScores.oversized).toBeGreaterThan(getStyle('streetwear')!.silhouetteScores.fitted);
     const e = getStyle('everyday')!.silhouetteScores;
     expect(e.regular).toBeGreaterThanOrEqual(Math.max(...Object.values(e)));
     expect(e.regular).toBeGreaterThan(e.oversized);
-    const m = getStyle('minimal')!.silhouetteScores;
+    const m = getStyle('formal')!.silhouetteScores;
     expect(m.regular).toBeGreaterThanOrEqual(Math.max(...Object.values(m)));
   });
 
@@ -114,16 +114,16 @@ describe('style-dependent colour scoring', () => {
   const score = (items: Item[], style: Parameters<typeof paletteForStyle>[0]) =>
     scoreOutfitColorForPalette(items, paletteForStyle(style)).score;
 
-  it('minimal prefers neutral over clashing by a wide margin', () => {
-    expect(score(neutral, 'minimal') - score(clash, 'minimal')).toBeGreaterThan(0.6);
+  it('formal prefers neutral over clashing by a wide margin', () => {
+    expect(score(neutral, 'formal') - score(clash, 'formal')).toBeGreaterThan(0.6);
   });
 
   it('maximalist prefers colourful over all-neutral', () => {
     expect(score(complementary, 'maximalist')).toBeGreaterThan(score(neutral, 'maximalist'));
   });
 
-  it('the same clashing outfit scores higher for maximalist than for minimal', () => {
-    expect(score(clash, 'maximalist')).toBeGreaterThan(score(clash, 'minimal'));
+  it('the same clashing outfit scores higher for maximalist than for formal', () => {
+    expect(score(clash, 'maximalist')).toBeGreaterThan(score(clash, 'formal'));
   });
 
   it('without a style only the universal harmony table is used', () => {

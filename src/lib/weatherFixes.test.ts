@@ -198,7 +198,7 @@ describe('coat weather: nothing that leaves arms or legs bare', () => {
     expect(fitsWeather(piece('bottom', 'skirt', ['spring-fall']), cold11(13))).toBe(true);
   });
 
-  it('Going out at 2 C: no spring skirt with a t-shirt under a puffer', () => {
+  it('Night out at 2 C: no spring skirt with a t-shirt under a puffer', () => {
     const items = [
       piece('top', 'tshirt', ['summer', 'spring-fall'], { fit: 'regular' }),
       piece('top', 'longsleeve', ['spring-fall'], { fit: 'slim' }),
@@ -214,9 +214,6 @@ describe('coat weather: nothing that leaves arms or legs bare', () => {
     for (const s of list) expect(s.items.map((i) => i.type)).not.toContain('tshirt');
   });
 
-  it('Indoor ignores the weather', () => {
-    expect(fitsWeather(piece('top', 'tshirt', ['summer']), { ...cold11(2), occasion: 'Indoor' })).toBe(true);
-  });
 });
 
 describe('an outfit without shoes is incomplete', () => {

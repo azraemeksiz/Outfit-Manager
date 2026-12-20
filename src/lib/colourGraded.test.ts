@@ -8,7 +8,7 @@ import type { Item } from './types';
 
 /**
  * Graded look colours (2026-11-21): a colour a look likes or pushes back counts by how typical it is (a soft brick
- * red costs less in Smart than a signal red).
+ * red costs less in Formal than a signal yellow).
  */
 let nextId = 1;
 const piece = (category: string, type: string, color: string): Item => ({
@@ -44,15 +44,15 @@ describe('colour rules', () => {
 
   it('classic pairs stay near the top', () => {
     expect(score('everyday', '#f5f5f5', '#111111').color).toBeGreaterThanOrEqual(27);
-    expect(score('smart', '#1b2a4a', '#d9c3a0').color).toBeGreaterThanOrEqual(24);
+    expect(score('formal', '#1b2a4a', '#d9c3a0').color).toBeGreaterThanOrEqual(24);
   });
 });
 
 describe('a look colour counts by how typical it is', () => {
   const top = (hex: string) => [piece('top', 'longsleeve', hex), piece('bottom', 'casual-trousers', '#808080')];
 
-  it('Smart pushes back a signal red more than a soft brick red', () => {
-    expect(lookColorScore(top('#b5524a'), 'smart')).toBeGreaterThan(lookColorScore(top('#ff1a1a'), 'smart'));
+  it('Formal pushes back a signal yellow more than a soft mustard', () => {
+    expect(lookColorScore(top('#c9a84a'), 'formal')).toBeGreaterThan(lookColorScore(top('#ffd400'), 'formal'));
   });
 
   it('Maximalist likes a signal red more than a soft one', () => {
@@ -60,6 +60,6 @@ describe('a look colour counts by how typical it is', () => {
   });
 
   it('neutrals score as before', () => {
-    expect(lookColorScore(top('#111111'), 'smart')).toBe(1);
+    expect(lookColorScore(top('#111111'), 'formal')).toBe(1);
   });
 });
