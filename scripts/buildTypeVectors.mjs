@@ -18,7 +18,7 @@ function average(vectors) {
 }
 
 const out = {};
-for (const t of Object.values(GARMENT_TYPES).flat()) {
+for (const t of Object.values(GARMENT_TYPES).flat().filter((t) => !t.pickedByHand)) {
   const inputs = tokenizer([t.prompt].flat().map((p) => `a photo of ${p}`), { padding: 'max_length', truncation: true });
   const { text_embeds } = await textModel(inputs);
   out[t.id] = average(text_embeds.normalize().tolist()).map((x) => Math.round(x * 1e4) / 1e4);

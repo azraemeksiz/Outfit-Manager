@@ -4,6 +4,8 @@
   import { lightJacketLimit } from '$lib/comfortZones';
   import { buildTaste, parseForgotten, tasteRows } from '$lib/personal';
   import type { FeedbackEntry, Forgotten } from '$lib/personal';
+  import { calendarFeedback } from '$lib/calendarTaste';
+  import type { CalendarEntry, Item } from '$lib/types';
 
   /** Below this the user needs a warm coat. */
   let coldThreshold = 15;
@@ -14,12 +16,13 @@
   let loading = true;
   let saving = false;
   let message = '';
-  /** What the app has learned from the "worn" and "dislike" buttons, in plain words. */
+  /** What the app has learned from the "worn" and "dislike" buttons and the calendar, in plain words. */
   let feedback: FeedbackEntry[] = [];
   /** Preferences the user removed from that list. */
   let forgotten: Forgotten = {};
   let tasteError = '';
-  $: rows = tasteRows(buildTaste(feedback, Date.now(), forgotten));
+  let pieceNames = new Map<number, string>();
+  $: rows = tasteRows(buildTaste(feedback, Date.now(), forgotten), 12, pieceNames);
 
   /** Takes one preference off the list, saved at once; newer choices can teach it again. */
   async function forget(key: string) {
@@ -74,7 +77,22 @@
         .from('outfit_feedback')
         .select('*')
         .eq('user_id', user.id);
-      if (saved) feedback = saved as FeedbackEntry[];
+      // the calendar teaches too, over the same six months as on the Suggest page
+      const now = new Date();
+      const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const from = new Date(now);
+      from.setMonth(from.getMonth() - 6);
+      const { data: wardrobe } = await supabase.from('items').select('*').eq('user_id', user.id);
+      const { data: calendar } = await supabase
+        .from('calendar_entries')
+        .select('date, is_worn, outfits(item_list)')
+        .eq('user_id', user.id)
+        .gte('date', iso(from))
+        .lte('date', iso(now));
+      const pieces = (wardrobe ?? []) as Item[];
+      pieceNames = new Map(pieces.map((i) => [i.id, i.name]));
+      const taps = (saved ?? []) as FeedbackEntry[];
+      feedback = [...taps, ...calendarFeedback((calendar ?? []) as unknown as CalendarEntry[], pieces, taps, iso(now))];
       // a query of its own: before the migration this column is missing, and the rest must still load
       const { data: own } = await supabase.from('profiles').select('taste_edits').eq('id', user.id).single();
       forgotten = parseForgotten(own?.taste_edits);
@@ -224,7 +242,7 @@
       <section class="mt-10">
         <h2 class="text-2xl font-semibold text-gray-900">What the app has learned</h2>
         <p class="text-sm text-gray-500 mt-1">
-          From the outfits you wore or did not like. Is something wrong? Remove it with ×.
+          From the outfits you wore, planned in the calendar or did not like. Is something wrong? Remove it with ×.
         </p>
         {#if tasteError}<p class="mt-3 text-sm text-red-600">{tasteError}</p>{/if}
         {#if rows.length}

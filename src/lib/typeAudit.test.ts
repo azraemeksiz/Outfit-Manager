@@ -13,13 +13,14 @@ import type { Item } from './types';
 const ALL = Object.values(GARMENT_TYPES).flatMap((l) => l ?? []).map((t) => t.id);
 /** Types a look neither likes nor excludes nor puts at the back, on purpose. */
 const NEUTRAL: Record<LookId, string[]> = {
-  everyday: ['shirt', 'sleeveless-blouse', 'hoodie', 'sweatshirt', 'halter', 'tank', 'cargo', 'sweatpants', 'shorts', 'denim-shorts', 'skirt', 'leggings', 'smart-dress', 'leather-jacket', 'trench', 'raincoat', 'heels', 'flats', 'loafers', 'boots', 'sandals', 'slippers'],
+  everyday: ['shirt', 'sleeveless-blouse', 'hoodie', 'sweatshirt', 'halter', 'tank', 'cargo', 'sweatpants', 'shorts', 'denim-shorts', 'skirt', 'skort', 'leggings', 'smart-dress', 'leather-jacket', 'trench', 'raincoat', 'heels', 'flats', 'loafers', 'boots', 'sandals', 'slippers'],
   formal: ['casual-trousers', 'boots'],
-  out: ['longsleeve', 'tank', 'tailored-skirt', 'casual-dress', 'trench', 'flats', 'loafers', 'sandals'],
+  out: ['longsleeve', 'tank', 'skort', 'tailored-skirt', 'casual-dress', 'trench', 'flats', 'loafers', 'sandals'],
   sport: ['longsleeve', 'raincoat'],
-  streetwear: ['longsleeve', 'raincoat', 'boots'],
+  // the party skirt only comes with a loose T-shirt (lookPairs.test.ts)
+  streetwear: ['longsleeve', 'raincoat', 'boots', 'party-skirt'],
   // colour and print decide, so every type that is not excluded
-  maximalist: ALL.filter((t) => !['evening-dress', 'slippers'].includes(t))
+  maximalist: ALL.filter((t) => !['evening-dress', 'slippers', 'leggings', 'sweatpants'].includes(t))
 };
 const item = (type: string) => ({ id: 1, name: type, category: 'top', type }) as Item;
 
@@ -30,7 +31,7 @@ describe('every type has its place in every look', () => {
     expect(ALL.filter((t) => !placed.includes(t)).sort()).toEqual([...NEUTRAL[id]].sort());
   });
   it('Streetwear has no dressy or delicate pieces', () => {
-    for (const t of ['dressy-top', 'sleeveless-blouse', 'halter', 'party-skirt', 'casual-dress', 'trench', 'slippers']) expect(getLook('streetwear').exclude, t).toContain(t);
+    for (const t of ['dressy-top', 'sleeveless-blouse', 'halter', 'casual-dress', 'trench', 'slippers']) expect(getLook('streetwear').exclude, t).toContain(t);
   });
   it('dressy pieces never meet sweatpants, leggings or a hoodie, whatever the look', () => {
     for (const [a, b] of [['dressy-top', 'sweatpants'], ['dressy-top', 'leggings'], ['halter', 'sweatpants'], ['party-skirt', 'hoodie'], ['party-skirt', 'sweatshirt']])

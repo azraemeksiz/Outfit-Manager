@@ -11,9 +11,52 @@ npx vite-node --root . analysis/<script>.ts
 | Script | What it measures |
 |---|---|
 | `closet.ts` | Builds a reproducible synthetic wardrobe: 182 pieces, 31 types, fixed random seed. The other scripts use it. |
-| `weights.ts` | Weight analysis of the look scoring, described below. |
+| `sensitivity.ts` | How much the suggestions depend on the point weights, described below. |
+| `weights.ts` | The first weight analysis (2026-11-26, with the earlier set of looks). |
 
-## Weight analysis (`weights.ts`, 2026-11-26)
+## Sensitivity of the weights (`sensitivity.ts`, 2026-12-20)
+
+**Question.** The points (weather 10, colour 30, pattern 15, fit 15, freshness 10, look type 20) are set by hand. Does the result depend on
+the exact numbers, and is the score better than a random choice?
+
+**Method.** Six looks at 5, 15, 20 and 30 °C, with 8 synthetic wardrobes of about 45 pieces (192 lists) and 4 of about 90 (96 lists).
+Half of the pieces were worn in the last 40 days. New lists are judged with today's weights.
+
+| | 45 pieces | 90 pieces |
+|---|---|---|
+| Mean score: first three suggestions | 90.2 | 93.0 |
+| Mean score: whole list | 87.2 | 89.6 |
+| Mean score: random outfit that the hard rules allow | 83.5 | 83.6 |
+| Mean score: worst tenth of the allowed outfits | 68.6 | 68.7 |
+| A suggestion among the first three beats this share of the allowed outfits | 84% | 94% |
+
+| Change | list kept (45 / 90) | points lost in the first three (45 / 90) | order of all outfits, Spearman (45 / 90) |
+|---|---|---|---|
+| none, but one day later | 62% / 40% | 0.0 / -0.1 | |
+| one weight x 0.5 or x 1.5 | 75-83% / 59-70% | 0.1-0.3 / 0.1-0.4 | 0.92-0.97 / 0.93-0.98 |
+| all weights random +-20% (8 draws) | 75-85% / 59-74% | 0.1-0.3 / 0.1-0.3 | 0.93-0.97 / 0.96-0.98 |
+| all weights random +-50% (8 draws) | 75-83% / 59-72% | 0.0-0.2 / 0.0-0.3 | 0.91-0.96 / 0.92-0.97 |
+| all weights equal | 73% / 57% | 0.2 / 0.4 | 0.92 / 0.93 |
+| without colour | 68% / 48% | 0.6 / 1.4 | 0.77 / 0.76 |
+| without fit | 71% / 52% | 0.8 / 0.9 | 0.89 / 0.91 |
+| without pattern | 73% / 61% | 0.3 / 0.5 | 0.88 / 0.91 |
+| without look type | 73% / 53% | 0.1 / 0.6 | 0.92 / 0.94 |
+| without freshness | 75% / 57% | 0.2 / 0.6 | 0.91 / 0.92 |
+| without weather | 83% / 67% | 0.1 / 0.2 | 0.96 / 0.97 |
+
+Fixed values inside the criteria (45 pieces), list kept: share of the look in the colour score 0.4 or 0.8: 87%; neutral type 0.4 / 0.8:
+92% / 84%; neutral colour 0.4 / 0.8: 87% / 84%; repeat penalty 5 / 15: 89% / 95%; off-style limit 0.4 / 0.6: 100% / 93%.
+
+**What it shows.**
+1. The exact numbers are not critical: a changed weight swaps outfits for others that score almost the same, and changes the list less
+   than one day does.
+2. Colour matters most for the order, weather least: the hard rules have already removed what does not suit the weather.
+3. The hard rules do most of the work. A random allowed outfit already scores about 84; the score lifts the first three by 7 to 9 points.
+
+**Limits.** The score judges itself here, so this shows robustness, not whether people like the outfits. Only the user study can show that.
+The wardrobes are synthetic.
+
+## First weight analysis (`weights.ts`, 2026-11-26)
 
 **Question.** Are the hand-set point weights reasonable? With a look, the points are weather 10, colour 30, pattern 15, fit 15, freshness 10 and look type 20.
 

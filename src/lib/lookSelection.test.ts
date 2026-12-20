@@ -63,7 +63,7 @@ describe('an outfit that does not suit the look is not shown', () => {
   });
 
   it('a look without favourites takes any outfit that is not off-style', () => {
-    expect(suggest([{ ...piece('top', 'tshirt', '#d62828'), is_patterned: true }, jeans(), sneakers()], ctx('maximalist')).length).toBe(1);
+    expect(suggest([{ ...piece('top', 'tshirt', '#d62828'), is_patterned: true }, { ...jeans(), is_patterned: true }, sneakers()], ctx('maximalist')).length).toBe(1);
   });
 
   it('an old piece without a type is left out until it gets one', () => {

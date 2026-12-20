@@ -21,6 +21,8 @@ export interface GarmentType {
   /** A few words for a type that is easily mixed up with another; shown under its name in the forms. */
   hint?: string;
   prompt: string | string[];
+  /** A photo cannot show this type (a skort looks like a skirt): never guessed, so it has no text vector. */
+  pickedByHand?: boolean;
   formality: Formality;
   seasons?: string[];
   /** Occasion tags that fit the type, when the formality alone is too coarse (sneakers, loafers). */
@@ -56,9 +58,11 @@ export const GARMENT_TYPES: Partial<Record<Category, GarmentType[]>> = {
     // 2026-12-15: cargo trousers were taken for tailored trousers and came up in Formal
     { id: 'cargo', label: 'Cargo trousers', hint: 'big pockets on the legs', prompt: 'a pair of loose cargo trousers with large side pockets', formality: 1, seasons: ['all-season'] },
     { id: 'sweatpants', label: 'Sweatpants / joggers', hint: 'soft, elastic waist', prompt: 'a pair of sweatpants or joggers', formality: 1, occasions: ['Casual', 'Sport'] },
-    { id: 'shorts', label: 'Shorts', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
-    { id: 'denim-shorts', label: 'Denim shorts (jorts)', prompt: 'a pair of short blue denim shorts cut above the knee', formality: 1, seasons: ['summer'] },
-    { id: 'skirt', label: 'Skirt (casual)', hint: 'denim, pleated, everyday', prompt: ['a denim skirt', 'a pleated skirt', 'a mini skirt', 'a flowy skirt'], formality: 1 },
+    { id: 'shorts', label: 'Sport / fabric shorts', hint: 'every pair that is not denim', prompt: 'a pair of shorts', formality: 1, seasons: ['summer'] },
+    { id: 'denim-shorts', label: 'Denim shorts (jorts)', hint: 'any denim, short or long', prompt: ['a pair of denim shorts', 'a pair of shorts'], formality: 1, seasons: ['summer'] },
+    { id: 'skirt', label: 'Skirt (casual)', hint: 'denim, pleated, everyday', prompt: ['a denim skirt', 'a jean skirt', 'a denim mini skirt', 'a mini skirt'], formality: 1 },
+    // looks like a skirt in a photo, so the user picks it
+    { id: 'skort', label: 'Skort', hint: 'a skirt with shorts underneath', prompt: 'a skort', pickedByHand: true, formality: 1, seasons: ['summer', 'spring-fall'] },
     { id: 'party-skirt', label: 'Party skirt (satin, sequin)', hint: 'shiny fabric', prompt: ['a sequin skirt', 'a satin skirt', 'a metallic skirt'], formality: 2 },
     { id: 'tailored-skirt', label: 'Pencil / office skirt', hint: 'straight, to the knee', prompt: 'a formal tailored pencil skirt', formality: 3 },
     { id: 'leggings', label: 'Leggings', prompt: 'a pair of skin-tight stretchy leggings', formality: 1 }

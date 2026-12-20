@@ -17,6 +17,7 @@ const fake = vi.hoisted(() => ({
   deletes: [] as string[],
   feedback: [] as Record<string, unknown>[],
   feedbackError: null as { message: string } | null,
+  calendar: [] as Record<string, unknown>[],
   todayEntry: null as { id: number } | null,
   profile: { cold_threshold_pref: 15, heat_threshold_pref: 25, light_outerwear_max_pref: null as number | null },
   outfitError: null as { message: string } | null,
@@ -26,10 +27,15 @@ vi.mock('$app/navigation', () => ({ goto: fake.goto }));
 
 vi.mock('$lib/supabase', () => {
   const query = (table: string) => {
+    let columns = '*';
     const q: Record<string, unknown> = {
-      select: () => q,
+      select: (c = '*') => {
+        columns = c;
+        return q;
+      },
       eq: () => q,
       gte: () => q,
+      lte: () => q,
       in: () => q,
       delete: () => {
         fake.deletes.push(table);
@@ -58,7 +64,7 @@ vi.mock('$lib/supabase', () => {
       },
       then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
         Promise.resolve({
-          data: table === 'items' ? fake.items : table === 'calendar_entries' ? [] : table === 'outfit_feedback' ? fake.feedback : null
+          data: table === 'items' ? fake.items : table === 'calendar_entries' ? fake.calendar.map(({ is_worn, ...row }) => (columns.includes('is_worn') ? { ...row, is_worn } : row)) : table === 'outfit_feedback' ? fake.feedback : null
         }).then(resolve, reject)
     };
     return q;
@@ -654,4 +660,26 @@ describe('Suggest page: memory of the first cards (check agent 2026-12-14)', () 
   });
   // that today's entry does not change today's list is tested in src/lib/shownMemory.test.ts
 
+});
+
+it('an outfit the calendar says was worn yesterday does not lead the list after a reload', async () => {
+  const top = (id: number) => piece(id, { name: `top ${id}`, category: 'top', type: 'tshirt', selected_color: '#f5f5f5', colors: ['#f5f5f5'] });
+  fake.items = [top(1), top(2), piece(3, { category: 'bottom', type: 'jeans', selected_color: '#111111', colors: ['#111111'] }), piece(4, { category: 'shoes', type: 'sneakers', selected_color: '#f5f5f5', colors: ['#f5f5f5'] })];
+  const firstTop = async () => {
+    await open();
+    await press('Suggest outfits');
+    await waitForText('Outfit 2');
+    const text = pageText();
+    const first = text.indexOf('top 1') < text.indexOf('top 2') ? 1 : 2;
+    unmount(app!);
+    app = null;
+    document.body.innerHTML = '';
+    return first;
+  };
+  const lead = await firstTop();
+  const d = new Date(Date.now() - 86400000);
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  fake.calendar = [{ date, is_worn: true, outfits: { item_list: [{ id: lead, category: 'top' }, { id: 3, category: 'bottom' }] } }];
+  expect(await firstTop()).not.toBe(lead);
+  fake.calendar = [];
 });

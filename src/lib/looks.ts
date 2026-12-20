@@ -1,7 +1,7 @@
 import { GARMENT_TYPES } from './garmentTypes';
-import { itemColors } from './colorHarmony';
+import { classifyColor, itemColors } from './colorHarmony';
 import { labOf } from './colorLab';
-import { colorFamily, isLoudCoat, isStatementPiece } from './lookColors';
+import { colorFamily, colourName, hasVividSameHue, isLoudCoat, isStatementPiece } from './lookColors';
 import type { SilhouetteType } from './silhouette';
 import { getStyle } from './styles';
 import type { StyleId } from './styles';
@@ -86,7 +86,7 @@ const ALL_TYPES = Object.values(GARMENT_TYPES).flatMap((list) => list ?? []);
 const casualTypes = ALL_TYPES.filter((t) => t.formality === 1).map((t) => t.id);
 const allTypesExcept = (keep: string[]) => ALL_TYPES.map((t) => t.id).filter((id) => !keep.includes(id));
 
-const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
+const SPORT_TYPES = ['tshirt', 'longsleeve', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'skort', 'leggings', 'sneakers', 'puffer', 'light-jacket', 'raincoat'];
 
 export const LOOKS: Look[] = [
   {
@@ -157,7 +157,7 @@ export const LOOKS: Look[] = [
     emoji: '👟',
     style: 'sporty',
     exclude: allTypesExcept(SPORT_TYPES),
-    favored: ['tshirt', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'leggings', 'sneakers'],
+    favored: ['tshirt', 'tank', 'hoodie', 'sweatshirt', 'sweatpants', 'shorts', 'skort', 'leggings', 'sneakers'],
     jackets: ['light-jacket'],
     coats: ['puffer'],
     toAdd: 'sports clothes: a T-shirt or hoodie, and sweatpants, leggings or shorts',
@@ -172,14 +172,15 @@ export const LOOKS: Look[] = [
     emoji: '🧢',
     style: 'streetwear',
     // no long wool coat: in the cold a puffer
-    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'party-skirt', 'blazer', 'loafers', 'coat', 'dressy-top', 'blouse', 'sleeveless-blouse', 'halter', 'casual-dress', 'trench', 'slippers'],
+    exclude: ['heels', 'flats', 'evening-dress', 'smart-dress', 'leggings', 'trousers', 'tailored-skirt', 'blazer', 'loafers', 'coat', 'dressy-top', 'blouse', 'sleeveless-blouse', 'halter', 'casual-dress', 'trench', 'slippers'],
     favored: ['hoodie', 'sweatshirt', 'tank', 'sneakers'],
     jackets: ['denim-jacket', 'leather-jacket', 'light-jacket'],
     coats: ['puffer'],
     // a bottom is liked only when it is loose
-    favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers', 'sweatpants', 'cargo', 'denim-shorts', 'shorts', 'skirt'],
-    pushedBack: ['cardigan', 'sandals'],
-    pushedBackUnlessLoose: ['shirt', 'knit', 'polo'],
+    favoredWhenLoose: ['tshirt', 'jeans', 'casual-trousers', 'sweatpants', 'cargo', 'denim-shorts', 'shorts', 'skirt', 'skort'],
+    // a shirt is street style open over a T-shirt, which the app cannot show
+    pushedBack: ['cardigan', 'sandals', 'shirt'],
+    pushedBackUnlessLoose: ['knit', 'polo'],
     favorsStatement: true,
     // regular basics with regular jeans are Everyday
     needsOneOf: ['hoodie', 'sweatshirt', 'sweatpants', 'cargo', 'denim-shorts'],
@@ -195,11 +196,12 @@ export const LOOKS: Look[] = [
     label: 'Maximalist',
     emoji: '🌈',
     style: 'maximalist',
-    exclude: ['evening-dress', 'slippers'],
+    // sportswear bottoms make a loud outfit look careless
+    exclude: ['evening-dress', 'slippers', 'leggings', 'sweatpants'],
     favored: [],
     bold: true,
     bestFirst: true,
-    toAdd: 'a printed piece, or a colourful top and bottom'
+    toAdd: 'printed or brightly coloured pieces to wear together'
   }
 ];
 
@@ -263,16 +265,41 @@ function isDark(p: Item): boolean {
   return !!lab && lab.L < DARK_BELOW;
 }
 
-const COLOURS_OF_THEIR_OWN: (string | null)[] = ['bright', 'red', 'deep', 'pastel', 'muted'];
-/** How daring the top and bottom (or dress) are: 2 for each print, 1 for each plain colourful piece, 0 for a plain neutral. */
-export function boldness(pieces: Item[]): number {
-  return pieces
-    .filter((p) => ['top', 'bottom', 'dress'].includes(p.category))
-    .reduce((sum, p) => sum + (p.is_patterned ? 2 : itemColors(p).some((hex) => COLOURS_OF_THEIR_OWN.includes(colorFamily(hex))) ? (p.category === 'dress' ? 2 : 1) : 0), 0);
+/** Chroma (CIELAB) from which a colour is a real colour here: an off-white with a hint of blue or a dusty brown is not. */
+const VIVID_CHROMA = 25;
+/** Lightness (CIELAB) below which a colour is too dark to be daring: burgundy is a calm colour. */
+const VIVID_LIGHTNESS = 30;
+/** The different vivid colours of a piece, by name (pink, orange, green ...). */
+function vividColours(p: Item): string[] {
+  const names = itemColors(p)
+    .filter((hex) => {
+      const lab = labOf(hex);
+      return classifyColor(hex)?.kind === 'chromatic' && !!lab && lab.C >= VIVID_CHROMA && lab.L >= VIVID_LIGHTNESS;
+    })
+    .map(colourName)
+    .filter((n): n is string => !!n);
+  return [...new Set(names)];
 }
-/** The least a daring look asks for: one print, or two colourful pieces. */
+/** How daring one piece is: 2 for a print in two vivid colours, 1 for any other print or a plain vivid colour, 0 for a plain neutral. */
+const pieceBoldness = (p: Item) => (p.is_patterned ? (vividColours(p).length >= 2 ? 2 : 1) : vividColours(p).length ? 1 : 0);
+export const isBoldPiece = (p: Item) => pieceBoldness(p) > 0;
+/**
+ * How daring an outfit is. A printed dress is a top and a bottom at once, so it counts 2. A coat only helps when there is
+ * something daring under it; shoes never count.
+ */
+export function boldness(pieces: Item[]): number {
+  const core = pieces
+    .filter((p) => ['top', 'bottom', 'dress'].includes(p.category))
+    .reduce((sum, p) => sum + (p.category === 'dress' && p.is_patterned ? 2 : pieceBoldness(p)), 0);
+  return core ? core + pieces.filter((p) => p.category === 'outerwear' && isBoldPiece(p)).length : 0;
+}
+/** How many different vivid colours the outfit mixes (shoes left out). */
+export const vividColourCount = (pieces: Item[]) => new Set(pieces.filter((p) => p.category !== 'shoes').flatMap(vividColours)).size;
+/** The least a daring look asks for: two daring pieces (prints or vivid colours), or one print in several vivid colours. */
 const BOLD_ENOUGH = 2;
-export const isBoldEnough = (pieces: Item[], look: Look) => !look.bold || boldness(pieces) >= BOLD_ENOUGH;
+/** Two shades of one colour, one of them bright (burgundy with a bright red), are daring too. */
+export const isBoldEnough = (pieces: Item[], look: Look) =>
+  !look.bold || boldness(pieces) >= BOLD_ENOUGH || hasVividSameHue(pieces.filter((p) => p.category !== 'outerwear'));
 
 /** True when the outfit holds the piece the look asks for (looks without such a rule: always). */
 export function hasNeededPiece(pieces: Item[], look: Look): boolean {

@@ -6,7 +6,7 @@ import type { Item } from './types';
 
 /** User report 2026-12-19: Maximalist showed a black shirt with black trousers. It is for daring outfits, print on print. */
 let nextId = 1;
-const BLACK = '#151515', WHITE = '#f5f5f5', RED = '#d62828', GREEN = '#1f9d55', DENIM = '#4a6a95';
+const BLACK = '#151515', WHITE = '#f5f5f5', RED = '#d62828', GREEN = '#1f9d55', PINK = '#f27ab5', DENIM = '#4a6a95';
 const piece = (category: string, type: string, colors: string[], printed = false): Item => ({
   id: nextId++, name: `${type} ${colors[0]}${printed ? ' print' : ''}`, category, type, selected_color: colors[0], colors, fit: category === 'shoes' ? null : 'regular',
   seasons: [], status: 'Clean', occasions: [], is_patterned: printed
@@ -30,9 +30,45 @@ describe('Maximalist is never plain', () => {
     expect(run([piece('top', 'shirt', [RED]), piece('bottom', 'jeans', [DENIM]), redShoes()])).toHaveLength(0);
     expect(run([piece('top', 'shirt', [RED]), piece('bottom', 'trousers', [GREEN]), redShoes()])).toHaveLength(1);
   });
-  it('a print is enough, also a black and white or a leopard one', () => {
-    expect(run([piece('top', 'shirt', [BLACK, WHITE], true), piece('bottom', 'trousers', [BLACK]), redShoes()])).toHaveLength(1);
-    expect(run([piece('top', 'tshirt', [WHITE]), leopard(), piece('shoes', 'sneakers', [WHITE])])).toHaveLength(1);
+  // User report 2026-12-20: a brown-orange printed shirt with black, floral trousers with white, a pink sweater with white: all normal.
+  it('one print or one colour with neutrals is a normal outfit, also when the white has a hint of blue', () => {
+    const s = [redShoes(), piece('outerwear', 'puffer', [BLACK])];
+    expect(run([piece('top', 'shirt', ['#cb8254', '#98532c', '#5f2d17'], true), piece('bottom', 'trousers', [BLACK]), ...s], 5)).toHaveLength(0);
+    expect(run([piece('top', 'shirt', [WHITE]), piece('bottom', 'casual-trousers', ['#402020', '#c0c0a0', '#604020'], true), ...s], 5)).toHaveLength(0);
+    for (const white of ['#e6e6f2', '#eceaf6']) expect(run([piece('top', 'knit', [PINK]), piece('bottom', 'sweatpants', [white]), ...s], 5), white).toHaveLength(0);
+  });
+  it('two daring pieces are enough: prints without colour, or a print with a colour', () => {
+    expect(run([piece('top', 'shirt', [BLACK, WHITE], true), leopard(), redShoes()])).toHaveLength(1);
+    expect(run([piece('top', 'knit', [PINK]), leopard(), redShoes()])).toHaveLength(1);
+  });
+  it('a pink and green flower jacket lifts one daring piece, not a plain outfit', () => {
+    const jacket = () => piece('outerwear', 'puffer', ['#3a9a62', '#ee7fd8', '#e0207a'], true);
+    const black = () => piece('bottom', 'trousers', [BLACK]);
+    const list = run([piece('top', 'knit', [PINK]), black(), piece('outerwear', 'puffer', [BLACK]), jacket(), redShoes()], 5);
+    expect(list).toHaveLength(1);
+    expect(list[0].items.find((i) => i.category === 'outerwear')!.is_patterned).toBe(true);
+    expect(run([piece('top', 'shirt', [BLACK]), black(), jacket(), redShoes()], 5)).toHaveLength(0);
+  });
+  it('sport or fabric shorts never come with a shirt, a party top or heels; denim shorts do (user report 2026-12-20)', () => {
+    const list = (top: string, bottom: string, shoes: string) =>
+      run([{ ...loudTop(), type: top }, { ...leopard(), type: bottom }, piece('shoes', shoes, [RED])], 28).map((s) => s.items.map((i) => i.type).join('+'));
+    for (const top of ['shirt', 'dressy-top']) expect(list(top, 'shorts', 'sneakers'), top).toEqual([]);
+    expect(list('dressy-top', 'denim-shorts', 'heels')).toEqual(['dressy-top+denim-shorts+heels']);
+    expect(list('tank', 'shorts', 'heels')).toEqual(['tank+shorts']); // shown without shoes, the card says so
+    expect(list('tank', 'shorts', 'sneakers')).toEqual(['tank+shorts+sneakers']);
+    expect(list('shirt', 'denim-shorts', 'heels')).toEqual(['shirt+denim-shorts+heels']);
+  });
+  it('burgundy is too dark to be daring', () => {
+    expect(run([piece('top', 'blouse', ['#5a141c']), leopard(), redShoes()])).toHaveLength(0);
+  });
+  it('a print in several vivid colours with a plain piece only fills the list', () => {
+    const bottoms = [piece('bottom', 'trousers', [BLACK]), piece('bottom', 'trousers', [GREEN]), leopard()];
+    const list = run([piece('top', 'knit', ['#e04060', '#e06020'], true), ...bottoms, redShoes()]);
+    expect(list.map((s) => s.items[1].id)).toEqual([bottoms[2].id, bottoms[1].id, bottoms[0].id]);
+  });
+  it('more vivid colours together come first: pink with orange and green before pink with pink', () => {
+    const top = piece('top', 'knit', [PINK]), pink = piece('bottom', 'trousers', [PINK]), mixed = piece('bottom', 'trousers', ['#f28c28', GREEN], true);
+    expect(run([top, pink, mixed, redShoes()])[0].items[1].id).toBe(mixed.id);
   });
   it('print on print leads, then a print with a colour, then a print with a neutral', () => {
     const tops = [loudTop()];
@@ -41,8 +77,9 @@ describe('Maximalist is never plain', () => {
     expect(list.map((s) => s.items[1].id)).toEqual([bottoms[2].id, bottoms[1].id, bottoms[0].id]);
     expect(list[0].score).toBeGreaterThan(list[2].score);
   });
-  it('a colourful or printed dress counts alone, a black one does not', () => {
-    expect(run([piece('dress', 'casual-dress', [RED]), redShoes()])).toHaveLength(1);
+  it('a printed dress counts alone, a plain one does not', () => {
+    expect(run([piece('dress', 'casual-dress', [RED, WHITE], true), redShoes()])).toHaveLength(1);
+    expect(run([piece('dress', 'casual-dress', [RED]), redShoes()])).toHaveLength(0);
     expect(run([piece('dress', 'casual-dress', [BLACK]), redShoes()])).toHaveLength(0);
   });
   it('an empty list asks for a print', () => {

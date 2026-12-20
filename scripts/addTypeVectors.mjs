@@ -7,7 +7,7 @@ import { GARMENT_TYPES } from '../src/lib/garmentTypes.ts';
 
 const file = new URL('../src/lib/typeVectors.json', import.meta.url);
 const out = JSON.parse(fs.readFileSync(file, 'utf8'));
-const missing = Object.values(GARMENT_TYPES).flat().filter((t) => !out[t.id]);
+const missing = Object.values(GARMENT_TYPES).flat().filter((t) => !out[t.id] && !t.pickedByHand);
 if (missing.length) {
   const MODEL_ID = 'Marqo/marqo-fashionCLIP';
   const tokenizer = await tf.AutoTokenizer.from_pretrained(MODEL_ID);

@@ -54,7 +54,7 @@ matters more than the place.
 - **Colours:** black, deep tones and red; pastel is pushed back. A bright or red coat, blazer or jacket is used only when there is no calmer one
 
 ### Sport
-- **Likes:** T-shirt, tank, hoodie, sweatshirt, sweatpants, shorts, leggings, sneakers
+- **Likes:** T-shirt, tank, hoodie, sweatshirt, sweatpants, shorts, skort, leggings, sneakers
 - **Over it:** light jacket; in the cold a puffer
 - **Never:** everything that is not sportswear
 - **Colours:** neutrals, bright colours, red
@@ -66,23 +66,35 @@ matters more than the place.
 - **Shape:** loose on loose earns all the fit points, a loose bottom with another top 80%; a slim or regular bottom gets none
 - **Order:** the best outfits come first, even when they share a piece
 - **Likes:** hoodie, sweatshirt, tank, sneakers; a T-shirt and every bottom only when they are loose
-- **Last resort:** a shirt, knit or polo, unless it is loose; cardigan, sandals
+- **Last resort:** a shirt; a knit or polo, unless it is loose; cardigan, sandals
 - **Over it:** denim, leather or light jacket; in the cold a puffer
-- **Never:** suit trousers, pencil skirt, blazer, long coat, trench, satin / lace / corset top, halter top, blouse, sleeveless blouse, party skirt,
-  dresses, leggings, heels, flats, loafers, slippers
+- **Never:** suit trousers, pencil skirt, blazer, long coat, trench, satin / lace / corset top, halter top, blouse, sleeveless blouse, dresses,
+  leggings, heels, flats, loafers, slippers; a party skirt comes only with a loose T-shirt
 - **Colours:** black, white, grey, olive, brown, beige, bright colours and red; pastel is pushed back
 - **Also:** one statement piece is welcome
 
 ### Maximalist
-- **Every outfit is daring:** a printed top, bottom or dress, or a colourful top with a colourful bottom. The coat and shoes do not
-  count, so a black shirt with black trousers stays out. Leopard and black-and-white prints count as prints.
-- **Order:** print on print first, then a print with a colour, then a print with a plain neutral
+- **Every outfit holds two daring pieces:** prints or vivid colours, as top and bottom, or one of them with a daring coat. A printed
+  dress counts alone, and so does a print in several vivid colours, but that one comes last with a plain piece. Shoes do not count.
+  One ordinary print or one colour with neutrals is a normal outfit and stays out.
+- **Vivid:** CIELAB chroma 25 and lightness 30 or more, so burgundy, dusty tones and an off-white with a hint of blue do not count.
+  Burgundy with a bright red does: two shades of one colour, one of them bright.
+  Leopard, camouflage and black-and-white prints count as prints.
+- **Order:** print on print first; every extra vivid colour (pink with orange and green) moves an outfit further up
 - **Likes:** no type more than another; colour and print decide
-- **Never:** evening dress, slippers
+- **Never:** evening dress, slippers, leggings, sweatpants; sport or fabric shorts with a button-up shirt, a blouse, a satin / lace / corset or
+  halter top, heels, loafers or flats (denim shorts go with them); a party or halter top with suit trousers; heels with a puffer;
+  a party top in coat weather, unless it is tagged for winter
 - **Colours:** bright, red, deep and pastel
 
 In every look, dressy pieces (satin or halter top, party skirt) never meet sweatpants, leggings or a hoodie, and a satin or halter top
-never meets cargo trousers.
+never meets cargo trousers. Other pairs that never come up:
+
+- leggings with a shirt, blouse, heels, loafers or sandals
+- cargo trousers with a blouse, sleeveless blouse, loafers, flats or heels
+- a pencil skirt with a T-shirt, sneakers or sandals (a tank is fine)
+- a party skirt with a polo, or with a loose T-shirt outside Streetwear
+- in Everyday: sweatpants with a polo, and slippers with jeans, trousers, a skirt, a smart dress, a shirt or a blouse
 
 Every look except Maximalist also keeps two rules: one statement piece per outfit, and no beige next to a colour it washes out.
 

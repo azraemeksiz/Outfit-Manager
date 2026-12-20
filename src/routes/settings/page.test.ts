@@ -7,25 +7,33 @@ import Page from './+page.svelte';
 const fake = vi.hoisted(() => ({
   signOut: vi.fn(async () => ({ error: null })),
   feedback: [] as unknown[],
+  items: [] as unknown[],
+  calendar: [] as unknown[],
   updates: [] as Record<string, unknown>[],
   updateError: null as { message: string } | null
 }));
 
 vi.mock('$lib/supabase', () => {
+  const query = (table: string) => {
   const q: Record<string, unknown> = {};
+  const rows = () => (table === 'items' ? fake.items : table === 'calendar_entries' ? fake.calendar : fake.feedback);
   Object.assign(q, {
     select: () => q,
-    eq: () => Object.assign(Promise.resolve({ data: fake.feedback, error: null }), q),
+    eq: () => Object.assign(Promise.resolve({ data: rows(), error: null }), q),
+    gte: () => q,
+    lte: () => Promise.resolve({ data: rows(), error: null }),
     update: (row: Record<string, unknown>) => {
       fake.updates.push(row);
       return { eq: async () => ({ error: fake.updateError }) };
     },
     single: async () => ({ data: null, error: null })
   });
+  return q;
+  };
   return {
     supabase: {
       auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'someone@example.com' } } }), signOut: fake.signOut },
-      from: () => q
+      from: query
     }
   };
 });
@@ -49,6 +57,17 @@ it('shows the signed-in email and signs out', async () => {
   await tick();
   expect(assign).toHaveBeenCalledWith('/login');
   vi.unstubAllGlobals();
+});
+
+it('a piece worn again and again in the calendar is listed as a favourite', async () => {
+  const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const list = [{ id: 1, name: 'x', category: 'top' }, { id: 2, name: 'y', category: 'bottom' }];
+  fake.items = [{ id: 1, name: 'pink sweater', category: 'top', selected_color: '#f27ab5' }];
+  fake.calendar = [3, 8, 13].map((n) => ({ date: day(n), is_worn: true, outfits: { item_list: list } }));
+  app = mount(Page, { target: document.body });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('A favourite of yours: pink sweater'));
+  fake.items = [];
+  fake.calendar = [];
 });
 
 describe('what the app has learned can be removed', () => {

@@ -12,6 +12,8 @@ Kod: `src/lib/personal.ts`. Testler: `personal.test.ts`, `personalK1.test.ts`, `
 | Ne yaptın | Ne öğreniliyor | O kombine ne oluyor |
 |---|---|---|
 | **I wore this today** | O look'ta: renk ikilileri (ör. lacivert+bej), parça türleri, fit (bol üst + bol alt gibi), desen seviyesi (düz / 1 desenli / daha fazla) | Takvime "giyildi" yazılır; tazelik (freshness) yüzünden birkaç gün geri düşer |
+| **Takvim** | Giyildi işaretli kombin tam, günü geçmiş plan yarım ağırlıkla: renkler ve favori parçalar, bütün look'larda | Bugünün ve ileriki günlerin planı sayılmaz; "I wore this today" iki kez sayılmaz |
+| **Favori parça** | Yakın zamanda yaklaşık 3 kez giyilen parça | Her look'ta küçük artı puan; 3. günden sonra yeniden öne çıkabilir |
 | **Don't like → The colours** | Sadece o renk ikilisi eksi alır | O kombin (aynı üst + alt) bir daha hiç önerilmez |
 | **Don't like → The style** | O look'ta türler, fit ve desen seviyesi eksi alır (renkler değil) | Bir daha önerilmez |
 | **Don't like → Not for today's weather → Too cold / Too warm** | Zevk öğrenilmez; o günün sıcaklığı ve kombinde ceket/kaban olup olmadığı kaydedilir (K4) | Başka bir gün yine çıkabilir |

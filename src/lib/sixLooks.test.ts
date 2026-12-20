@@ -119,8 +119,8 @@ describe('Night out: a party, a bar, a nice dinner', () => {
 });
 
 describe('Streetwear and Maximalist', () => {
-  it('Streetwear keeps a regular shirt or sweater for the end; a loose one is fine', () => {
-    for (const t of ['shirt', 'knit']) {
+  it('Streetwear keeps a regular sweater or polo for the end; a loose one is fine', () => {
+    for (const t of ['knit', 'polo']) {
       expect(isPushedBack(piece('top', t), LOOKS.find((l) => l.id === 'streetwear')!), t).toBe(true);
       expect(isPushedBack(piece('top', t, BLACK, { fit: 'loose' }), LOOKS.find((l) => l.id === 'streetwear')!), t).toBe(false);
     }

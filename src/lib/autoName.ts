@@ -13,6 +13,7 @@ const SHORT: Record<string, string> = {
   'Sweatpants / joggers': 'joggers',
   'Denim shorts (jorts)': 'jorts',
   'Skirt (casual)': 'skirt',
+  'Sport / fabric shorts': 'shorts',
   'Pencil / office skirt': 'pencil skirt',
   'Trench / light coat': 'trench',
   'Flats / ballet flats': 'flats',
@@ -30,7 +31,9 @@ const CATEGORY_WORD: Record<string, string> = {
 };
 
 export function autoName(hex: string | null | undefined, typeLabel: string | null | undefined, category: string): string {
-  const colour = hex ? learnedColor(hex) : null;
+  // 'denim' is the name of a colour family (a medium blue): a plain blue T-shirt is not a denim T-shirt
+  const learned = hex ? learnedColor(hex) : null;
+  const colour = learned === 'denim' ? 'blue' : learned;
   const thing = typeLabel ? (SHORT[typeLabel] ?? typeLabel.toLowerCase()) : (CATEGORY_WORD[category] ?? 'piece');
   const text = colour ? `${colour} ${thing}` : thing;
   return text.charAt(0).toUpperCase() + text.slice(1);

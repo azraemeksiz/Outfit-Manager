@@ -14,6 +14,7 @@
   import { GARMENT_TYPES } from '$lib/garmentTypes';
   import { markWorn, outfitItemList } from '$lib/wornToday';
   import { buildTaste, feedbackEntry, parseForgotten } from '$lib/personal';
+  import { calendarFeedback } from '$lib/calendarTaste';
   import { dayOutlook } from '$lib/forecast';
   import { nextHours } from '$lib/dayWeather';
   import { cached, readCache, WEATHER_MAX_AGE } from '$lib/cache';
@@ -64,7 +65,9 @@
   let feedback: FeedbackEntry[] = [];
   /** Learned preferences the user removed in Settings. */
   let forgotten: Forgotten = {};
-  $: taste = buildTaste(feedback, Date.now(), forgotten);
+  /** What the calendar taught: worn outfits, and plans whose day has passed. */
+  let fromCalendar: FeedbackEntry[] = [];
+  $: taste = buildTaste([...feedback, ...fromCalendar], Date.now(), forgotten);
   /** Card index -> id of the saved dislike, so it can be undone. */
   let dislikedCards: Record<number, number> = {};
   /** Card index -> the reason given, for the text on the card. */
@@ -249,13 +252,15 @@
       sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
       const { data: histData } = await supabase
         .from('calendar_entries')
-        .select('date, outfits(item_list)')
+        .select('date, is_worn, outfits(item_list)')
         .eq('user_id', user.id)
-        .eq('is_worn', true)
-        .gte('date', sixMonthsAgo.toISOString().split('T')[0]);
+        .gte('date', sixMonthsAgo.toISOString().split('T')[0])
+        .lte('date', todayIso());
       if (histData) {
         // supabase infers outfits as an array, but the many-to-one join returns a single object
-        wornHistory = histData as unknown as CalendarEntry[];
+        const calendar = histData as unknown as CalendarEntry[];
+        wornHistory = calendar.filter((e) => e.is_worn);
+        fromCalendar = calendarFeedback(calendar, (data ?? []) as Item[], feedback, todayIso());
         userProfile = buildUserStyleProfile(wornHistory);
       }
     }
@@ -311,7 +316,7 @@
     const saved = await saveFeedback('dislike', suggestion, { reason: 'piece', pieceId });
     if (!saved) return;
     swapUndo = { ...swapUndo, [index]: { previous: suggestion, feedbackId: saved.id } };
-    const ctx = { ...currentContext(), taste: buildTaste(feedback, Date.now(), forgotten) };
+    const ctx = { ...currentContext(), taste: buildTaste([...feedback, ...fromCalendar], Date.now(), forgotten) };
     const swapped = swapPiece(suggestion, pieceId, filterItems(items, ctx), ctx);
     const old = suggestion.items.find((i) => i.id === pieceId);
     if (swapped) {

@@ -16,8 +16,10 @@ describe('garment types', () => {
   });
 
   it('has a precomputed text vector for every type (run scripts/buildTypeVectors.mjs after a change)', () => {
-    for (const t of all) expect(vec[t!.id], `vector for ${t!.id}`).toBeTruthy();
-    expect(Object.keys(vec).length).toBe(all.length);
+    // a type that a photo cannot show is picked by hand and has no vector
+    const guessed = all.filter((t) => !t!.pickedByHand);
+    for (const t of guessed) expect(vec[t!.id], `vector for ${t!.id}`).toBeTruthy();
+    expect(Object.keys(vec).length).toBe(guessed.length);
   });
 
   it('looks types up and gives their formality', () => {

@@ -4,11 +4,11 @@ import { occasionClash } from './occasions';
 import { patternLoad } from './patternLoad';
 import { getStyle, paletteForStyle, patternScoreForStyle } from './styles';
 import type { StyleId } from './styles';
-import { excludedByLook, getLook, hasNeededPiece, isBoldEnough, isFavored, isPushedBack, lookContext as occasionLookContext, lookSilhouette, lookTypeScore } from './looks';
+import { excludedByLook, getLook, hasNeededPiece, isBoldEnough, isBoldPiece, isFavored, isPushedBack, lookContext as occasionLookContext, lookSilhouette, lookTypeScore, vividColourCount } from './looks';
 import type { Look, LookId, WeatherZone } from './looks';
 import { hasTwoStatementPieces, hasVividSameHue, hasWashedOutPair, lookColorScore } from './lookColors';
 import { typesClash } from './pairRules';
-import { MAX_PERSONAL_POINTS, isAvoided, isHidden, personalPoints } from './personal';
+import { MAX_PERSONAL_POINTS, isAvoided, isFavouritePiece, isHidden, personalPoints } from './personal';
 import type { Taste } from './personal';
 import { hasWarmPair } from './colorHarmony';
 import { SILHOUETTE_UNKNOWN_SCORE } from './silhouette';
@@ -224,6 +224,8 @@ function fitsWeatherAlone(item: Item, ctx: RecommenderContext): boolean {
   if (hot && (isHeavyTop(item) || isWinterPiece(item))) return false;
   // Coat weather: nothing that leaves arms or legs bare.
   if (cold && leavesSkinBare(item)) return false;
+  // A party top goes out in the cold only in a look made for it (Night out, under a coat).
+  if (cold && item.type === 'dressy-top' && ctx.look && !getLook(ctx.look).underCoat?.includes(item.type) && !normalizeSeasons(item).includes('winter')) return false;
   // Light jacket weather: shorts only when the user tagged them for winter (worn with tights).
   if (outerwearMode(ctx) === 'light' && isShorts(item) && !normalizeSeasons(item).includes('winter')) return false;
 
@@ -237,8 +239,8 @@ function fitsWeatherAlone(item: Item, ctx: RecommenderContext): boolean {
   return true;
 }
 
-const BARE_TYPES = ['tshirt', 'polo', 'tank', 'halter', 'sleeveless-blouse', 'skirt', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts', 'flats', 'sandals', 'slippers'];
-const BARE_LEG_TYPES = ['skirt', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts'];
+const BARE_TYPES = ['tshirt', 'polo', 'tank', 'halter', 'sleeveless-blouse', 'skirt', 'skort', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts', 'flats', 'sandals', 'slippers'];
+const BARE_LEG_TYPES = ['skirt', 'skort', 'party-skirt', 'tailored-skirt', 'shorts', 'denim-shorts'];
 /** Shorts, denim shorts included. */
 const isShorts = (item: Item) => item.type === 'shorts' || item.type === 'denim-shorts';
 
@@ -422,6 +424,8 @@ export const FRESHNESS_STEPS: [number, number][] = [
 ];
 /** Never worn: high but below long-unworn, so new pieces get tried without crowding out forgotten ones. */
 export const FRESHNESS_NEVER_WORN = 0.8;
+/** A favourite piece is back sooner: from the third day after it was worn it counts as rested this much. */
+export const FRESHNESS_FAVOURITE = 0.85;
 
 export function scoreHistoryNorm(item: Item, ctx: RecommenderContext): number {
   if (!item.last_worn_date) return FRESHNESS_NEVER_WORN;
@@ -431,7 +435,7 @@ export function scoreHistoryNorm(item: Item, ctx: RecommenderContext): number {
   // Malformed or future dates cannot be a real "last worn" day: treat the piece as never worn.
   if (Number.isNaN(days) || days < 0) return FRESHNESS_NEVER_WORN;
   for (const [maxDays, score] of FRESHNESS_STEPS) {
-    if (days <= maxDays) return score;
+    if (days <= maxDays) return days > FRESHNESS_STEPS[0][0] && isFavouritePiece(item.id, ctx.taste) ? Math.max(score, FRESHNESS_FAVOURITE) : score;
   }
   return 1.0;
 }
@@ -738,6 +742,8 @@ function sideValue(candidate: Item, base: Item[], ctx: RecommenderContext, weath
     SIDE_FRESHNESS_WEIGHT * scoreHistoryNorm(candidate, ctx) +
     (look ? SIDE_LOOK_WEIGHT * lookTypeScore([candidate], look, weatherZone(ctx)) : 0) -
     (look && isPushedBack(candidate, look, weatherZone(ctx)) ? SIDE_LOOK_WEIGHT * 2 : 0) +
+    // a daring look wants the daring coat, not the black one
+    (look?.bold && candidate.category === 'outerwear' && isBoldPiece(candidate) ? SIDE_LOOK_WEIGHT : 0) +
     // the learned taste: a coat in a colour the user keeps rejecting is not picked
     (ctx.taste ? SIDE_TASTE_WEIGHT * (personalPoints(outfit, ctx.look, ctx.taste) / MAX_PERSONAL_POINTS) : 0) +
     // a rainy day: a raincoat or trench comes first among the jackets
@@ -994,6 +1000,11 @@ export const REPEAT_PENALTY = 10;
 
 /** Maximalist: print on print moves ahead this many points in the order (the score stays real). */
 const PRINT_ON_PRINT_LEAD = 12;
+/** ... and one daring piece with a plain neutral top or bottom moves back this many, also under a loud coat: it only fills the list. */
+const ONE_DARING_PIECE_STEP_BACK = 20;
+/** ... and so does every vivid colour after the first one (pink with orange and green), up to this many. */
+const EXTRA_COLOUR_LEAD = 4;
+const MAX_EXTRA_COLOURS = 3;
 
 const CORE_CATEGORIES = new Set(['top', 'bottom', 'dress']);
 /**
@@ -1158,6 +1169,8 @@ function selectDiverse(combinations: Suggestion[], limit: number, ctx: Recommend
       // The learned taste also counts for the order: a score that reached 100 could not show it otherwise.
       let adjusted = combo.score + combo.scoreBreakdown.personal + (ctx.look ? dailyRotation(idKey(combo), nowOf(ctx)) : 0);
       if (bold && printOnPrint(combo)) adjusted += PRINT_ON_PRINT_LEAD;
+      if (bold && combo.type !== 'dress' && combo.items.filter((i) => CORE_CATEGORIES.has(i.category) && isBoldPiece(i)).length < 2) adjusted -= ONE_DARING_PIECE_STEP_BACK;
+      if (bold) adjusted += EXTRA_COLOUR_LEAD * Math.min(MAX_EXTRA_COLOURS, Math.max(0, vividColourCount(combo.items) - 1));
       // an outfit worn lately makes room for the same pieces in other outfits
       adjusted -= worn.get(outfitKeyOf(combo)) ?? 0;
       // what led the list on the previous days steps back a little, so the next pieces get their turn

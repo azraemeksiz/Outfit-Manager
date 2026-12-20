@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoName } from './autoName';
+import { shadeName } from './personal';
 
 describe('automatic piece names', () => {
   it('colour + short type', () => {
@@ -10,5 +11,12 @@ describe('automatic piece names', () => {
   it('without a type the category is used; without a colour only the type', () => {
     expect(autoName('#ffffff', null, 'shoes')).toBe('White shoes');
     expect(autoName(null, 'Sneakers', 'shoes')).toBe('Sneakers');
+  });
+  it('a medium blue piece is blue, not denim, whatever the fabric (user report 2026-12-20)', () => {
+    for (const hex of ['#4a6fa5', '#3b6ea5', '#4682b4', '#2c5aa0']) expect(autoName(hex, 'T-shirt', 'top'), hex).toBe('Blue t-shirt');
+    expect(autoName('#4a6fa5', 'Denim jacket', 'outerwear')).toBe('Blue denim jacket');
+  });
+  it('the learned colours do not call it denim either', () => {
+    expect(shadeName('#4a6fa5')).toBe('medium blue');
   });
 });

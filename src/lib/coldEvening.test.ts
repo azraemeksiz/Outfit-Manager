@@ -84,7 +84,7 @@ describe('cool (light jacket weather)', () => {
   ];
   it.each(cases)('%s: %s gets a jacket, and without one the card says so', (look, top, bottom, jacket) => {
     // Maximalist needs a print
-    const base = [{ ...piece('top', top, [], look === 'maximalist' ? '#d62828' : '#111111'), is_patterned: look === 'maximalist' }, piece('bottom', bottom)];
+    const base = [{ ...piece('top', top, [], look === 'maximalist' ? '#d62828' : '#111111'), is_patterned: look === 'maximalist' }, { ...piece('bottom', bottom), is_patterned: look === 'maximalist' }];
     const dressed = run([...base, piece('outerwear', jacket, ['spring-fall'])], look, 13);
     expect(types(dressed)[0]).toContain(jacket);
     expect(dressed[0].jacketMissing).toBeFalsy();

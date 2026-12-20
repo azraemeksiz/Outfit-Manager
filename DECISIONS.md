@@ -230,4 +230,16 @@ refused ordinary clothes, a man's dark sweater never counted for Night out, wron
   Maximalist show their best outfits first, even when two of them share a piece.
 - Formal: a plain black, white, grey, navy or beige sweater goes with chinos too, after the shirts. The app cannot see how dressy a
   sweater is, so the rule looks at colour and print.
-- Maximalist: every outfit has a print, or colour in both the top and the bottom; print on print leads.
+- Maximalist: every outfit has two daring pieces (prints or vivid colours); one print or one colour with neutrals looked like an
+  ordinary outfit. Print on print leads, and more vivid colours together move up.
+- The calendar teaches too. An outfit marked as worn counts in full; a plan counts half once its day has passed, because it is not sure
+  that it was worn; a plan for today or later does not count. The calendar does not know the look, so colours and favourite pieces are
+  learned for every look.
+- Favourite pieces: about three recent wears make a piece a favourite. Freshness alone worked against them, so a favourite counts as
+  rested from the third day (others after two weeks), and it adds points in every look. All liking together stays at 5 points at most.
+- What goes with what is one table (LOOKS.md, tested in lookPairs.test.ts). A pair that is wrong everywhere is in NEVER_TOGETHER, a pair that
+  is wrong in one look in NEVER_TOGETHER_IN. Maximalist leaves out sportswear bottoms, because there only the colours decided.
+- Skort is a type that the user picks by hand: in a photo it looks like a skirt, so the model never suggests it.
+- Descriptions of denim shorts and skirts changed after a measurement on 297 labelled shop photos: denim shorts 1 to 8 of 8 right, denim skirts
+  1 to 9 of 11, jeans still 35 of 35, all types 256 to 269. Two other pieces were lost. The photos also served to choose the texts.
+- The colour family 'denim' (a medium blue) is called blue in names, because a piece of any fabric can have it.

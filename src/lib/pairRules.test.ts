@@ -71,7 +71,8 @@ describe('the author\'s exceptions', () => {
 
   it('Maximalist: shorts with a blazer or heels are fine, even summer shorts', () => {
     expect(typesClash([t('shorts', ['summer']), t('blazer')], 'maximalist')).toBe(false);
-    expect(typesClash([t('shorts', ['summer']), t('heels')], 'maximalist')).toBe(false);
+    expect(typesClash([t('denim-shorts', ['summer']), t('heels')], 'maximalist')).toBe(false);
+    expect(typesClash([t('shorts', ['summer']), t('heels')], 'maximalist')).toBe(true);
     expect(typesClash([t('shorts'), t('heels')], 'out')).toBe(true);
   });
 

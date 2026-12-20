@@ -39,6 +39,8 @@ export interface FeedbackEntry {
   look: string | null;
   outfit_key: string;
   items: FeedbackPiece[];
+  /** How much it counts, 1 unless given (a calendar plan whose day passed counts less, see calendarTaste.ts). Never saved. */
+  weight?: number;
   /** When the tap was saved (ISO); missing for rows saved before dates were read: they count as new. */
   created_at?: string | null;
   /** Why a dislike was given; null when skipped (and in rows saved before reasons existed). */
@@ -176,16 +178,20 @@ export function shadeLikeness(a: string, b: string): number {
   return Math.min(1, Math.max(0, (OTHER_SHADE - d) / (OTHER_SHADE - SAME_SHADE)));
 }
 
+/** The colour family 'denim' in words: pieces of any fabric can have this blue. */
+const MEDIUM_BLUE = 'medium blue';
+
 /** A colour name with its shade, for the user to read: "bright red", "soft red", "dark olive". */
 export function shadeName(hex: string): string {
   const base = learnedColor(hex);
   const lab = labOf(hex);
   if (!base || !lab) return 'colour';
+  if (base === 'denim') return MEDIUM_BLUE;
   // these names already say how light or dark the colour is
   if (['black', 'white', 'navy', 'burgundy', 'mint', 'mustard', 'rust', 'lilac'].includes(base) || /^(light|dark) /.test(base)) return base;
   if (lab.L >= 75) return `light ${base}`;
   if (lab.L < 32) return `dark ${base}`;
-  if (['grey', 'beige', 'brown', 'denim', 'olive'].includes(base)) return base;
+  if (['grey', 'beige', 'brown', 'olive'].includes(base)) return base;
   return lab.C >= 65 ? `bright ${base}` : lab.C < 35 ? `soft ${base}` : base;
 }
 
@@ -277,11 +283,12 @@ export function feedbackEntry(
 /** Feedback loses half of its weight every this many days, so a taste that changes is followed. */
 export const TASTE_HALF_LIFE_DAYS = 60;
 
-/** Weight of one entry by its age: 1 today, 0.5 after TASTE_HALF_LIFE_DAYS; an undated entry counts as new. */
+/** Weight of one entry by its age (times its own weight): 1 today, 0.5 after TASTE_HALF_LIFE_DAYS; an undated entry counts as new. */
 function ageWeight(e: FeedbackEntry, now: number): number {
-  if (!e.created_at) return 1;
+  const own = e.weight ?? 1;
+  if (!e.created_at) return own;
   const days = (now - new Date(e.created_at).getTime()) / 86400000;
-  return Number.isFinite(days) && days > 0 ? Math.pow(0.5, days / TASTE_HALF_LIFE_DAYS) : 1;
+  return Number.isFinite(days) && days > 0 ? own * Math.pow(0.5, days / TASTE_HALF_LIFE_DAYS) : own;
 }
 
 /** What one answer says: a single shade, or every two of the picked ones. A name from an older row stands for the piece with it. */
@@ -296,6 +303,19 @@ function pickedShades(e: FeedbackEntry): string[][] {
  * no longer counts for this preference, so it can be learned again from newer choices.
  */
 export type Forgotten = Record<string, string>;
+
+const pieceKey = (id: number) => `piece:${id}`;
+/** From this strength on a piece is a favourite (worn about three times lately). */
+export const FAVOURITE_PIECE = 0.45;
+/** The most points favourite pieces add to an outfit, in every look (all liking together stays under MAX_LIKED_POINTS). */
+export const FAVOURITE_POINTS = 4;
+export const isFavouritePiece = (id: number, taste: Taste | undefined) => (taste?.features.get(pieceKey(id)) ?? 0) >= FAVOURITE_PIECE;
+
+/** Points for the favourite pieces of an outfit: each main piece or shoe the user keeps choosing adds its share. */
+function favouritePoints(items: Item[], taste: Taste): number {
+  if (!items.length) return 0;
+  return (FAVOURITE_POINTS * items.filter((i) => isFavouritePiece(i.id, taste)).length) / items.length;
+}
 
 export function buildTaste(entries: FeedbackEntry[], now: number = Date.now(), forgotten: Forgotten = {}): Taste {
   // a row without a date was saved in this visit, so it is newer than any removal
@@ -335,6 +355,8 @@ export function buildTaste(entries: FeedbackEntry[], now: number = Date.now(), f
     const features = featuresOf(e.items ?? [], knownLook(e.look), e.signal === 'worn' || reason === 'style');
     const learned = reason === 'style' ? features.filter((f) => !f.startsWith('colour:')) : features;
     for (const f of learned) if (counts(e, f)) sums.set(f, (sums.get(f) ?? 0) + w);
+    // the pieces themselves, shoes included: what is worn again and again is a favourite, in every look
+    if (e.signal === 'worn') for (const { id } of e.items ?? []) if (counts(e, pieceKey(id))) liked.set(pieceKey(id), (liked.get(pieceKey(id)) ?? 0) + w);
     if (reason === 'style') continue;
     const names = colourNames(e.items ?? []);
     for (const a of names) {
@@ -395,11 +417,12 @@ export function personalPoints(items: Item[], look: LookId | null | undefined, t
   const styleParts = [types.length ? average(types) : null, valueOf('fit'), valueOf('print')].filter((p): p is number => p !== null);
   const stylePart = styleParts.length ? styleParts.reduce((a, b) => a + b, 0) / styleParts.length : null;
   const parts = [colourPart, stylePart].filter((p): p is number => p !== null);
-  if (!parts.length) return 0;
+  const favourites = favouritePoints(items, taste);
+  if (!parts.length) return Math.round(favourites);
   const mean = parts.reduce((a, b) => a + b, 0) / parts.length;
   // favourites stay favoured, but a liked outfit gains at most MAX_LIKED_POINTS, so it cannot lead every day
   // (scaled, not cut off, so a stronger favourite still ranks above a weaker one)
-  return Math.round(mean * (mean > 0 ? MAX_LIKED_POINTS : MAX_PERSONAL_POINTS)) + 0;
+  return Math.round(Math.min(MAX_LIKED_POINTS, mean * (mean > 0 ? MAX_LIKED_POINTS : MAX_PERSONAL_POINTS) + favourites)) + 0;
 }
 
 /** A learned preference is shown to the user from this strength on (about two recent wears). */
@@ -421,7 +444,7 @@ const knownLook = (look: string | null | undefined) => (look && LOOKS.some((l) =
 /** The sentence for one preference, or null for a key this version does not know (such as a removed look). */
 function tasteText(key: string, liked: boolean): string | null {
   const [kind, a, b] = key.split(':');
-  if (kind === 'colour' && a) return `You ${liked ? 'like' : 'do not like'} ${a.replace('+', ' with ')}`;
+  if (kind === 'colour' && a) return `You ${liked ? 'like' : 'do not like'} ${a.replace('denim', MEDIUM_BLUE).replace('+', ' with ')}`;
   if (!b || !knownLook(a)) return null;
   const look = `In ${lookLabel(a)}`;
   if (kind === 'type') return `${look} you ${liked ? 'often wear' : 'do not like'}: ${typeLabel(b)}`;
@@ -437,8 +460,12 @@ export function parseForgotten(raw: unknown): Forgotten {
 }
 
 /** The list "What the app has learned" in plain words, strongest first; picked shades come with their colours to show. */
-export function tasteRows(taste: Taste, limit = 12): { key: string; text: string; hexes?: string[] }[] {
-  const learned = [...taste.features.entries()].map(([key, value]) => ({ key, value, text: tasteText(key, value > 0), hexes: undefined as string[] | undefined }));
+export function tasteRows(taste: Taste, limit = 12, pieceNames: Map<number, string> = new Map()): { key: string; text: string; hexes?: string[] }[] {
+  const pieceText = (key: string, value: number) => {
+    const name = key.startsWith('piece:') && value >= FAVOURITE_PIECE ? pieceNames.get(Number(key.slice('piece:'.length))) : undefined;
+    return name ? `A favourite of yours: ${name}` : null;
+  };
+  const learned = [...taste.features.entries()].map(([key, value]) => ({ key, value, text: pieceText(key, value) ?? tasteText(key, value > 0), hexes: undefined as string[] | undefined }));
   const shades = taste.shades.map(({ key, value, hexes }) => ({ key, value, hexes, text: `You ${value > 0 ? 'like' : 'do not like'} ${hexes.map(shadeName).join(' with ')}` }));
   return [...learned, ...shades]
     .filter((r) => Math.abs(r.value) >= SHOWN_PREFERENCE && r.text !== null)
